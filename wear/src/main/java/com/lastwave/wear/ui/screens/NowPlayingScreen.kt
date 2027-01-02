@@ -1,49 +1,46 @@
 package com.lastwave.wear.ui.screens
 
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
-import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.focusable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.RowScope
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.FavoriteBorder
 import androidx.compose.material.icons.rounded.Favorite
 import androidx.compose.material.icons.rounded.Lyrics
+import androidx.compose.material.icons.rounded.MoreHoriz
 import androidx.compose.material.icons.rounded.Pause
 import androidx.compose.material.icons.rounded.PlayArrow
-import androidx.compose.material.icons.rounded.Repeat
-import androidx.compose.material.icons.rounded.RepeatOne
-import androidx.compose.material.icons.rounded.Shuffle
 import androidx.compose.material.icons.rounded.SkipNext
 import androidx.compose.material.icons.rounded.SkipPrevious
-import androidx.compose.material.icons.rounded.VolumeDown
-import androidx.compose.material.icons.rounded.VolumeUp
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.input.rotary.onRotaryScrollEvent
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -51,15 +48,15 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.repeatOnLifecycle
-import androidx.wear.compose.foundation.lazy.TransformingLazyColumn
-import androidx.wear.compose.foundation.lazy.rememberTransformingLazyColumnState
 import androidx.wear.compose.material3.AppScaffold
+import androidx.wear.compose.material3.CircularProgressIndicator
 import androidx.wear.compose.material3.FilledTonalIconButton
 import androidx.wear.compose.material3.Icon
+import androidx.wear.compose.material3.IconButton
 import androidx.wear.compose.material3.IconButtonDefaults
 import androidx.wear.compose.material3.MaterialTheme
+import androidx.wear.compose.material3.ScreenScaffold
 import androidx.wear.compose.material3.Text
-import androidx.wear.compose.material3.lazy.rememberTransformationSpec
 import androidx.wear.compose.ui.tooling.preview.WearPreviewDevices
 import androidx.wear.compose.ui.tooling.preview.WearPreviewFontScales
 import coil.compose.AsyncImage
@@ -67,9 +64,16 @@ import coil.request.ImageRequest
 import com.lastwave.core.sync.PlaybackCommand
 import com.lastwave.core.sync.WearPlaybackState
 import com.lastwave.wear.ui.theme.LastWaveWearTheme
+import kotlin.math.abs
+import kotlin.math.roundToInt
+import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 
+/** How far the crown turns for one step of volume. */
+private const val VOLUME_STEP_PX = 48f
+
+/** Everything on one page. The crown changes the volume, what is used less is behind More. */
 @Composable
 fun NowPlayingScreen(
     state: WearPlaybackState,
@@ -78,238 +82,249 @@ fun NowPlayingScreen(
     onToggleOutput: () -> Unit,
     onRetry: () -> Unit,
     onAction: (PlaybackCommand.Action) -> Unit,
-    onSeekTo: (Long) -> Unit,
     onAdjustVolume: (Float) -> Unit,
     onLyrics: () -> Unit,
-    onQueue: () -> Unit,
+    onMore: () -> Unit,
     playbackError: String? = null,
 ) {
-    val list = rememberTransformingLazyColumnState()
-    val transformationSpec = rememberTransformationSpec()
-    val position = playbackPosition(state, connected || outputOnWatch)
-    val progress = if (state.durationMs > 0) (position.toFloat() / state.durationMs).coerceIn(0f, 1f) else 0f
-    val accent = MaterialTheme.colorScheme.primary
-    val trackColor = MaterialTheme.colorScheme.surfaceContainerHigh
-    val background = MaterialTheme.colorScheme.background
-
-    Box(Modifier.fillMaxSize().background(background)) {
-        if (!state.artworkUrl.isNullOrBlank()) {
-            AsyncImage(
-                model = ImageRequest.Builder(LocalContext.current).data(state.artworkUrl).size(320).crossfade(true).build(),
-                contentDescription = null,
-                contentScale = ContentScale.Crop,
-                modifier = Modifier.fillMaxSize().alpha(0.48f),
-            )
-            Box(
-                Modifier.fillMaxSize().background(
-                    Brush.verticalGradient(
-                        listOf(
-                            background.copy(alpha = 0.36f),
-                            background.copy(alpha = 0.82f),
-                            background,
-                        ),
-                    ),
-                ),
-            )
+    Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).testTag("now-playing")) {
+        if (!connected && !outputOnWatch) {
+            WatchList("Phone not connected") { spec ->
+                item { WatchAction("Retry connection", transformationSpec = spec, onClick = onRetry) }
+                item { WatchAction("Play on this watch", "Without your phone", spec, onToggleOutput) }
+            }
+        } else {
+            Player(state, outputOnWatch, onAction, onAdjustVolume, onLyrics, onMore, connected, playbackError)
         }
-        WatchScreenScaffold(scrollState = list) { padding ->
-            TransformingLazyColumn(
-                state = list,
-                contentPadding = padding,
-                modifier = Modifier
-                    .fillMaxSize()
-                    .testTag("now-playing-list"),
+    }
+}
+
+@Composable
+private fun Player(
+    state: WearPlaybackState,
+    outputOnWatch: Boolean,
+    onAction: (PlaybackCommand.Action) -> Unit,
+    onAdjustVolume: (Float) -> Unit,
+    onLyrics: () -> Unit,
+    onMore: () -> Unit,
+    connected: Boolean,
+    playbackError: String?,
+) {
+    val position = playbackPosition(state, isActiveOutput = true, stepMs = 1_000)
+    val focus = remember { FocusRequester() }
+    val owner = LocalLifecycleOwner.current
+    val haptics = LocalHapticFeedback.current
+    var turned by remember { mutableFloatStateOf(0f) }
+    var volumeSteps by remember { mutableIntStateOf(0) }
+
+    // Runs again after Lyrics or More was closed, so the crown works right away.
+    LaunchedEffect(owner) {
+        owner.lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
+            focus.requestFocus()
+            awaitCancellation()
+        }
+    }
+    LaunchedEffect(volumeSteps) {
+        if (volumeSteps > 0) {
+            delay(1_500)
+            volumeSteps = 0
+        }
+    }
+
+    Box(
+        Modifier
+            .fillMaxSize()
+            .onRotaryScrollEvent { event ->
+                turned += event.verticalScrollPixels
+                if (abs(turned) >= VOLUME_STEP_PX) {
+                    onAdjustVolume(if (turned > 0) 0.05f else -0.05f)
+                    haptics.performHapticFeedback(HapticFeedbackType.SegmentTick)
+                    turned = 0f
+                    volumeSteps++
+                }
+                true
+            }
+            .focusRequester(focus)
+            .focusable(),
+    ) {
+        Cover(state.artworkUrl)
+        ScreenScaffold {
+            // Small round screens and large text have room for one line only.
+            val configuration = LocalConfiguration.current
+            val titleLines = if (configuration.screenHeightDp < 210 || configuration.fontScale > 1.1f) 1 else 2
+            Column(
+                modifier = Modifier.fillMaxSize().padding(top = 24.dp, bottom = 6.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
             ) {
-                if (!connected && !outputOnWatch) {
-                    item { WatchAction("Phone not connected", "Retry connection", transformationSpec, onRetry) }
-                }
-                if (outputOnWatch && !playbackError.isNullOrBlank()) {
-                    item {
-                        WatchAction("Playback error", playbackError, transformationSpec) {
-                            onAction(PlaybackCommand.Action.PLAY)
-                        }
-                    }
-                }
-                item {
-                    WatchAction(
-                        if (outputOnWatch) "Playing on this watch" else "Playing on your phone",
-                        if (outputOnWatch) "Tap to switch to phone" else "Tap to play independently",
-                        transformationSpec,
-                        onToggleOutput,
+                Column(
+                    modifier = Modifier.weight(1f).fillMaxWidth(0.76f),
+                    verticalArrangement = Arrangement.Center,
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                ) {
+                    Text(
+                        text = state.title.ifBlank { "Nothing playing" },
+                        style = MaterialTheme.typography.titleSmall,
+                        maxLines = titleLines,
+                        overflow = TextOverflow.Ellipsis,
+                        textAlign = TextAlign.Center,
                     )
-                }
-                item {
-                    Column(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 12.dp),
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                    ) {
-                        if (!state.artworkUrl.isNullOrBlank()) {
-                            AsyncImage(
-                                model = ImageRequest.Builder(LocalContext.current).data(state.artworkUrl).size(256).crossfade(true).build(),
-                                contentDescription = "${state.title} album cover",
-                                contentScale = ContentScale.Crop,
-                                modifier = Modifier
-                                    .size(96.dp)
-                                    .clip(RoundedCornerShape(20.dp)),
-                            )
-                            Spacer(Modifier.height(12.dp))
-                        }
+                    val status = when {
+                        volumeSteps > 0 -> "Volume ${(state.volumeFraction * 100).roundToInt()}%"
+                        !playbackError.isNullOrBlank() -> playbackError
+                        else -> state.artist
+                    }
+                    if (status.isNotBlank()) {
                         Text(
-                            text = state.title.ifBlank { "Nothing playing" },
-                            style = MaterialTheme.typography.titleSmall,
-                            maxLines = 2,
+                            text = status,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = if (volumeSteps == 0 && !playbackError.isNullOrBlank()) MaterialTheme.colorScheme.error
+                                else MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
                             textAlign = TextAlign.Center,
                         )
-                        if (state.artist.isNotBlank()) {
-                            Text(
-                                text = state.artist,
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                                textAlign = TextAlign.Center,
+                    }
+                }
+                Row(
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 4.dp),
+                    horizontalArrangement = Arrangement.SpaceEvenly,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    val playable = state.songId != null
+                    PlayerButton(Icons.Rounded.SkipPrevious, "Previous", enabled = playable) { onAction(PlaybackCommand.Action.SKIP_PREVIOUS) }
+                    Box(Modifier.size(64.dp), contentAlignment = Alignment.Center) {
+                        CircularProgressIndicator(
+                            progress = { if (state.durationMs > 0) (position.value.toFloat() / state.durationMs).coerceIn(0f, 1f) else 0f },
+                            modifier = Modifier.fillMaxSize(),
+                            strokeWidth = 4.dp,
+                        )
+                        FilledTonalIconButton(
+                            onClick = { onAction(PlaybackCommand.Action.TOGGLE_PLAY_PAUSE) },
+                            enabled = playable,
+                            modifier = Modifier.size(50.dp),
+                        ) {
+                            Icon(
+                                if (state.isPlaying) Icons.Rounded.Pause else Icons.Rounded.PlayArrow,
+                                contentDescription = if (state.isPlaying) "Pause" else "Play",
+                                modifier = Modifier.size(30.dp),
                             )
                         }
-                        Spacer(Modifier.height(8.dp))
-                        Canvas(
-                            Modifier
-                                .fillMaxWidth()
-                                .height(36.dp)
-                                .pointerInput(state.durationMs) {
-                                    detectTapGestures { tap ->
-                                        if (state.durationMs > 0L && size.width > 0) {
-                                            onSeekTo((tap.x / size.width * state.durationMs).toLong().coerceIn(0L, state.durationMs))
-                                        }
-                                    }
-                                },
-                        ) {
-                            val centerY = size.height / 2
-                            val bar = 4.dp.toPx()
-                            drawLine(trackColor, Offset(0f, centerY), Offset(size.width, centerY), bar)
-                            drawLine(accent, Offset(0f, centerY), Offset(size.width * progress, centerY), bar)
-                        }
-                        Text(
-                            text = "${formatTime(position)} / ${formatTime(state.durationMs)}",
-                            style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
                     }
+                    PlayerButton(Icons.Rounded.SkipNext, "Next", enabled = playable) { onAction(PlaybackCommand.Action.SKIP_NEXT) }
                 }
-                if ((connected || outputOnWatch) && state.songId != null) {
-                    item {
-                        ControlRow {
-                            TransportButton(Icons.Rounded.SkipPrevious, "Previous") {
-                                onAction(PlaybackCommand.Action.SKIP_PREVIOUS)
-                            }
-                            TransportButton(
-                                if (state.isPlaying) Icons.Rounded.Pause else Icons.Rounded.PlayArrow,
-                                if (state.isPlaying) "Pause" else "Play",
-                                active = state.isPlaying,
-                            ) {
-                                onAction(PlaybackCommand.Action.TOGGLE_PLAY_PAUSE)
-                            }
-                            TransportButton(Icons.Rounded.SkipNext, "Next") {
-                                onAction(PlaybackCommand.Action.SKIP_NEXT)
-                            }
-                        }
-                    }
-                    item {
-                        ControlRow {
-                            TransportButton(
-                                if (state.isLiked) Icons.Rounded.Favorite else Icons.Outlined.FavoriteBorder,
-                                if (state.isLiked) "Unlike" else "Like",
-                                state.isLiked,
-                            ) {
-                                onAction(PlaybackCommand.Action.TOGGLE_LIKE)
-                            }
-                            TransportButton(Icons.Rounded.Lyrics, "Lyrics", onClick = onLyrics)
-                            TransportButton(
-                                Icons.Rounded.Shuffle,
-                                if (state.shuffleEnabled) "Shuffle on" else "Shuffle off",
-                                state.shuffleEnabled,
-                            ) {
-                                onAction(PlaybackCommand.Action.TOGGLE_SHUFFLE)
-                            }
-                        }
-                    }
-                    item {
-                        ControlRow {
-                            TransportButton(
-                                if (state.repeatMode == 1) Icons.Rounded.RepeatOne else Icons.Rounded.Repeat,
-                                when (state.repeatMode) {
-                                    1 -> "Repeat one"
-                                    2 -> "Repeat all"
-                                    else -> "Repeat off"
-                                },
-                                state.repeatMode != 0,
-                            ) {
-                                onAction(PlaybackCommand.Action.CYCLE_REPEAT)
-                            }
-                            TransportButton(Icons.Rounded.VolumeDown, "Volume down") { onAdjustVolume(-0.05f) }
-                            TransportButton(Icons.Rounded.VolumeUp, "Volume up") { onAdjustVolume(0.05f) }
-                        }
-                    }
+                Row(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+                    PlayerButton(
+                        if (state.isLiked) Icons.Rounded.Favorite else Icons.Outlined.FavoriteBorder,
+                        if (state.isLiked) "Unlike" else "Like",
+                        size = 42,
+                        // Liked songs are kept on the phone.
+                        enabled = state.songId != null && connected,
+                        active = state.isLiked,
+                    ) { onAction(PlaybackCommand.Action.TOGGLE_LIKE) }
+                    PlayerButton(Icons.Rounded.Lyrics, "Lyrics", size = 42, enabled = state.songId != null, onClick = onLyrics)
+                    PlayerButton(Icons.Rounded.MoreHoriz, if (outputOnWatch) "More, playing on this watch" else "More", size = 42, onClick = onMore)
                 }
-                item { WatchAction("Queue", transformationSpec = transformationSpec, onClick = onQueue) }
             }
         }
     }
 }
 
 @Composable
-private fun ControlRow(content: @Composable RowScope.() -> Unit) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(vertical = 4.dp),
-        horizontalArrangement = Arrangement.SpaceEvenly,
-        verticalAlignment = Alignment.CenterVertically,
-        content = content,
+private fun Cover(artworkUrl: String?) {
+    if (artworkUrl.isNullOrBlank()) return
+    val background = MaterialTheme.colorScheme.background
+    AsyncImage(
+        model = ImageRequest.Builder(LocalContext.current).data(artworkUrl).size(320).crossfade(true).build(),
+        contentDescription = null,
+        contentScale = ContentScale.FillBounds,
+        modifier = Modifier.fillMaxSize().alpha(0.55f),
+    )
+    Box(
+        Modifier.fillMaxSize().background(
+            Brush.verticalGradient(listOf(background.copy(alpha = 0.5f), background.copy(alpha = 0.55f), background.copy(alpha = 0.9f))),
+        ),
     )
 }
 
 @Composable
-private fun TransportButton(
+private fun PlayerButton(
     icon: ImageVector,
     label: String,
+    size: Int = 48,
+    enabled: Boolean = true,
     active: Boolean = false,
     onClick: () -> Unit,
 ) {
-    FilledTonalIconButton(
+    IconButton(
         onClick = onClick,
-        modifier = Modifier.size(IconButtonDefaults.SmallButtonSize),
-        colors = IconButtonDefaults.filledTonalIconButtonColors(
-            containerColor = if (active) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainer,
+        enabled = enabled,
+        modifier = Modifier.size(size.dp),
+        colors = IconButtonDefaults.iconButtonColors(
             contentColor = if (active) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
         ),
     ) {
-        Icon(icon, contentDescription = label, modifier = Modifier.size(IconButtonDefaults.SmallIconSize))
+        Icon(icon, contentDescription = label, modifier = Modifier.size(if (size < 48) 22.dp else 28.dp))
     }
 }
 
 @Composable
-internal fun playbackPosition(state: WearPlaybackState, isActiveOutput: Boolean): Long {
+fun MoreScreen(
+    state: WearPlaybackState,
+    connected: Boolean,
+    outputOnWatch: Boolean,
+    onToggleOutput: () -> Unit,
+    onQueue: () -> Unit,
+    onAction: (PlaybackCommand.Action) -> Unit,
+    onSeekTo: (Long) -> Unit,
+    onAdjustVolume: (Float) -> Unit,
+) {
+    fun jump(ms: Long) = onSeekTo((state.extrapolatedPositionMs() + ms).coerceIn(0L, state.durationMs.coerceAtLeast(0L)))
+    WatchList("More") { spec ->
+        item {
+            WatchAction(
+                if (outputOnWatch) "Playing on this watch" else "Playing on your phone",
+                if (outputOnWatch) "Tap to play on your phone" else "Tap to play on this watch",
+                spec,
+                onToggleOutput,
+            )
+        }
+        item { WatchAction("Queue", "Upcoming songs", spec, onQueue) }
+        if (state.songId != null && (connected || outputOnWatch)) {
+            item { WatchAction("Shuffle", if (state.shuffleEnabled) "On" else "Off", spec) { onAction(PlaybackCommand.Action.TOGGLE_SHUFFLE) } }
+            item {
+                WatchAction("Repeat", when (state.repeatMode) { 1 -> "This song"; 2 -> "All songs"; else -> "Off" }, spec) {
+                    onAction(PlaybackCommand.Action.CYCLE_REPEAT)
+                }
+            }
+            if (state.durationMs > 0) {
+                item { WatchAction("Back 10 seconds", transformationSpec = spec) { jump(-10_000) } }
+                item { WatchAction("Forward 30 seconds", transformationSpec = spec) { jump(30_000) } }
+            }
+            val volume = "Now ${(state.volumeFraction * 100).roundToInt()}%"
+            item { WatchAction("Volume up", volume, spec) { onAdjustVolume(0.05f) } }
+            item { WatchAction("Volume down", volume, spec) { onAdjustVolume(-0.05f) } }
+        }
+    }
+}
+
+/** Read it while drawing or in derived state, so a tick does not build the whole screen again. */
+@Composable
+internal fun playbackPosition(state: WearPlaybackState, isActiveOutput: Boolean, stepMs: Long): State<Long> {
     val owner = LocalLifecycleOwner.current
-    var position by remember(state) { mutableLongStateOf(state.positionMs) }
+    val position = remember(state) { mutableLongStateOf(state.positionMs) }
     LaunchedEffect(owner, state, isActiveOutput) {
         owner.lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
-            position = state.extrapolatedPositionMs()
+            position.longValue = state.extrapolatedPositionMs()
             if (isActiveOutput && state.isPlaying && !state.isBuffering) {
                 while (isActive) {
-                    delay(250)
-                    position = state.extrapolatedPositionMs()
+                    delay(stepMs)
+                    position.longValue = state.extrapolatedPositionMs()
                 }
             }
         }
     }
     return position
 }
-
-private fun formatTime(ms: Long): String =
-    "${ms.coerceAtLeast(0) / 60000}:${((ms.coerceAtLeast(0) / 1000) % 60).toString().padStart(2, '0')}"
 
 @WearPreviewDevices
 @WearPreviewFontScales
@@ -331,10 +346,9 @@ internal fun NowPlayingScreenPreview() {
                 onToggleOutput = {},
                 onRetry = {},
                 onAction = {},
-                onSeekTo = {},
                 onAdjustVolume = {},
                 onLyrics = {},
-                onQueue = {},
+                onMore = {},
             )
         }
     }

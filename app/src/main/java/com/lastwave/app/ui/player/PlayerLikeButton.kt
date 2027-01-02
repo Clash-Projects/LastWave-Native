@@ -16,7 +16,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Favorite
 import androidx.compose.material.icons.rounded.FavoriteBorder
-import androidx.compose.material3.Icon
+import com.lastwave.app.ui.theme.ThemedIcon as Icon
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -55,7 +55,7 @@ internal fun PlayerLikeButton(
     val solidContainer = LocalPlayerButtonContainer.current
     val solidContent = LocalPlayerButtonContent.current
     val likeMotion = LocalPlayerLikeMotion.current
-    val ambientActive = LocalAmbientAnimationsActive.current
+    val ambientActive = LocalAmbientAnimationsActive.current && com.lastwave.app.ui.theme.LocalRenderingPolicy.current.decorativeMotion
     val reduceMotion = rememberPlayerReduceMotion()
     val overlayHandlesUnlike = likeMotion != null && ambientActive && !reduceMotion
     val interaction = remember { MutableInteractionSource() }

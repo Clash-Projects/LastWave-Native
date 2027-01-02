@@ -101,7 +101,7 @@
     <string name="player_android_native_haptics" formatted="false">"Androidネイティブハプティックス"</string>
     <string name="profile_settings_sub" formatted="false">"アプリの設定と音声オプション"</string>
     <string name="set_scrobbler_browser_approval_sub" formatted="false">"ブラウザで承認します。いつでも切断できます — 統計はローカルで動作し続けます。"</string>
-    <string name="set_prefer_canvas_sub" formatted="false">"Apple Music、Tidal、コミュニティアートワークの前にSpotifyに聞いてみましょう"</string>
+    <string name="set_prefer_canvas_sub" formatted="false">"Apple Music、コミュニティアートワークの前にSpotifyに聞いてみましょう"</string>
     <string name="player_audio_controls" formatted="false">"オーディオコントロール"</string>
     <string name="set_automix" formatted="false">"AutoMix"</string>
     <string name="set_autoplay_similar_songs" formatted="false">"同様の曲を自動再生する"</string>
@@ -267,7 +267,6 @@
     <string name="player_speed_and_pitch" formatted="false">"スピード &amp; ピッチ"</string>
     <string name="set_spotify_account" formatted="false">"Spotifyアカウント"</string>
     <string name="set_canvas" formatted="false">"Spotifyキャンバス（背景ビデオをループさせる）"</string>
-    <string name="set_standard_320_kbps_mp3" formatted="false">"標準 (320 kbps MP3)"</string>
     <string name="player_standard_definition" formatted="false">"標準の定義"</string>
     <string name="set_standard_quality" formatted="false">"標準品質"</string>
     <string name="player_standby_deck_empty" formatted="false">"スタンバイデッキが空です"</string>
@@ -325,7 +324,6 @@
     <string name="set_import" formatted="false">"Spotifyのプレイリスト"</string>
     <string name="profile_top_artists_tracks_recaps" formatted="false">"あなたのトップアーティストは、 &amp; リキャップを追跡します"</string>
     <string name="set_youtube_music_account" formatted="false">"YouTube音楽アカウント"</string>
-    <string name="set_download_quality_fallback_sub" formatted="false">"YouTubeの音楽は、厳密にそのままダウンロードされます(アップグレードはありません)。Dolby Atmosが選択されたときにのみダウンロードされます。そうでなければ、ダウンロードされません。 AtmosはHi-Resに戻る → CD → 320 kbps→YouTube。 Hi-Resは下位階層に、そしてYouTubeが続きます。"</string>
     <string name="set_streaming_quality_fallback_sub" formatted="false">"YouTubeの音楽は厳密にはそのまま再生されます(アップグレードはありません)。ドルビーアトモスは選択されたときにのみ再生されます。そうでなければ再生されません。 AtmosはHi-Resに戻る → CD → 320 kbps→YouTube。Hi-Resは低ロスレス層へ、そしてYouTubeは長続きします。"</string>
     <string name="player_youtube_video_link_or_id" formatted="false">"YouTube ビデオリンクまたは ID"</string>
     <string name="pl_value_folders">"%1$s フォルダ"</string>

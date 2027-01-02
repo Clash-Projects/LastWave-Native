@@ -1,5 +1,9 @@
 package com.lastwave.app.data.local
 
+import androidx.datastore.preferences.core.MutablePreferences
+import androidx.datastore.preferences.core.booleanPreferencesKey
+import androidx.datastore.preferences.core.stringPreferencesKey
+
 /**
  * In-app typeface selection (Settings -> Appearance -> App Font).
  *
@@ -12,6 +16,7 @@ enum class AppFont(
     val displayName: String,
 ) {
     GOOGLE_SANS_FLEX("google_sans_flex", "Google Sans Flex"),
+    LOCAL("local_file", "Local font"),
     SYSTEM("system", "System Default"),
     INTER("inter", "Inter"),
     PLUS_JAKARTA_SANS("plus_jakarta_sans", "Plus Jakarta Sans"),
@@ -34,10 +39,22 @@ enum class AppFont(
 
     companion object {
         fun fromId(raw: String?, legacyUseCustomFont: Boolean = true): AppFont {
+            if (raw == RETIRED_FONT) return GOOGLE_SANS_FLEX
             if (!raw.isNullOrBlank()) {
                 entries.firstOrNull { it.id == raw }?.let { return it }
             }
             return if (legacyUseCustomFont) GOOGLE_SANS_FLEX else SYSTEM
         }
+    }
+}
+
+private const val RETIRED_FONT = "ios_style"
+
+// Also run after restoring an older backup. The personal file stays in noBackupFilesDir.
+internal fun MutablePreferences.migrateRetiredFont() {
+    val key = stringPreferencesKey("lw_app_font")
+    if (asMap()[key] == RETIRED_FONT) {
+        this[key] = AppFont.GOOGLE_SANS_FLEX.id
+        this[booleanPreferencesKey("lw_use_custom_font")] = true
     }
 }

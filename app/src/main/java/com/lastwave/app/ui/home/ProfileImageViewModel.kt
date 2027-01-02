@@ -18,10 +18,17 @@ class ProfileImageViewModel @Inject constructor(
     private val preferences: ProfileImagePreferences,
 ) : ViewModel() {
     val image = preferences.image
+    val displayName = preferences.displayName
 
     fun setImage(uri: String?) {
         viewModelScope.launch {
             withContext(NonCancellable) { preferences.setImage(uri) }
+        }
+    }
+
+    fun setDisplayName(name: String?) {
+        viewModelScope.launch {
+            withContext(NonCancellable) { preferences.setDisplayName(name) }
         }
     }
 

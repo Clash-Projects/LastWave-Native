@@ -83,6 +83,6 @@ private fun MusicPlaybackService.traceMediaControlState(id: Long, phase: String)
         val state = musicPlayer.state.value
         MediaControlDiagnostics.event("$phase id=$id owner=$notificationOwnerId item=${state.currentIndex}/${state.queue.size} pos=${state.positionMs} playing=${state.isPlaying} buffering=${state.isBuffering} error=${state.error != null} cast=${state.isCasting} repeat=${state.repeatMode} shuffle=${state.shuffleEnabled} liked=${state.current?.let(trackLikeController::isLiked)} volume=${state.appVolume}")
         if (phase == "before") return
-        MediaControlDiagnostics.event("session-observed id=$id active=${mediaSession?.isActive} token=${MediaControlDiagnostics.tokenId(platformSessionToken)} state=${ownController?.playbackState?.state} foreground=$isPlaybackForeground destroyed=$isServiceDestroyed")
+        MediaControlDiagnostics.event("session-observed id=$id active=${mediaSession?.isActive} sid=${MediaControlDiagnostics.tokenId(platformSessionToken)} state=${ownController?.playbackState?.state} foreground=$isPlaybackForeground destroyed=$isServiceDestroyed")
     }.onFailure { MediaControlDiagnostics.event("snapshot-failed id=$id error=${it.javaClass.simpleName}") }
 }

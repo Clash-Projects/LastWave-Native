@@ -173,7 +173,8 @@ class SyncedVideoRepository @Inject constructor(
     private val http: OkHttpClient,
     @ApplicationContext private val appContext: Context,
 ) {
-    private val cache = ConcurrentHashMap<String, CachedVideoBundle>()
+    private data class BundleKey(val videoId: String, val sameTimeline: Boolean)
+    private val cache = ConcurrentHashMap<BundleKey, CachedVideoBundle>()
     private val envelopeReader by lazy { AudioEnvelopeReader(http, appContext.cacheDir) }
 
     /** An edit's timing never changes, so results outlive the app and a song is measured only once. */
@@ -246,7 +247,7 @@ class SyncedVideoRepository @Inject constructor(
     fun invalidate(videoId: String?) {
         if (!videoId.isNullOrBlank()) {
             // Bundles are keyed by the official video id, which can differ from the resolved one.
-            cache.entries.removeIf { (key, cached) -> key == videoId || cached.bundle.videoId == videoId }
+            cache.entries.removeIf { (key, cached) -> key.videoId == videoId || cached.bundle.videoId == videoId }
         }
     }
 
@@ -276,18 +277,20 @@ class SyncedVideoRepository @Inject constructor(
                 ?: throw IllegalStateException("No verified music video found for $trackTitle — $trackArtist")
 
             val now = System.currentTimeMillis()
-            cache[targetVideoId]?.let { cached ->
+            // A directly played upload must not inherit another song's intro offset.
+            val key = BundleKey(targetVideoId, targetVideoId == videoId)
+            cache[key]?.let { cached ->
                 if (cached.expiresAtMs > now) {
                     return@runCatching cached.bundle
                 } else {
-                    cache.remove(targetVideoId)
+                    cache.remove(key, cached)
                 }
             }
 
             val bundle = coroutineScope {
                 // Fetch SponsorBlock intro skit offset (e.g. 42.5s for Starboy) alongside the stream.
                 // The song's own upload shares its timeline, so there is no intro to skip.
-                val introOffsetMs = async { if (targetVideoId != videoId) fetchIntroOffsetMs(targetVideoId) else 0L }
+                val introOffsetMs = async { if (key.sameTimeline) 0L else fetchIntroOffsetMs(targetVideoId) }
 
                 val rawBundle = resolveBundle(targetVideoId, avoidClientName)
 
@@ -298,7 +301,7 @@ class SyncedVideoRepository @Inject constructor(
                 )
             }
 
-            cache[targetVideoId] = CachedVideoBundle(
+            cache[key] = CachedVideoBundle(
                 bundle = bundle,
                 expiresAtMs = now + CACHE_EXPIRY_MS,
             )

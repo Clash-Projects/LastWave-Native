@@ -101,7 +101,7 @@
     <string name="player_android_native_haptics" formatted="false">"natywne szczęście Androida"</string>
     <string name="profile_settings_sub" formatted="false">"Ustawienia aplikacji i opcje audio"</string>
     <string name="set_scrobbler_browser_approval_sub" formatted="false">"Zatwierdź w swojej przeglądarce. Możesz odłączyć w każdej chwili — statystyki nadal działają lokalnie."</string>
-    <string name="set_prefer_canvas_sub" formatted="false">"Sprawdzaj najpierw Spotify, przed Apple Music, Tidal i grafikami społeczności"</string>
+    <string name="set_prefer_canvas_sub" formatted="false">"Sprawdzaj najpierw Spotify, przed Apple Music i grafikami społeczności"</string>
     <string name="player_audio_controls" formatted="false">"Sterowanie dźwiękiem"</string>
     <string name="set_automix" formatted="false">"AutoMix"</string>
     <string name="set_autoplay_similar_songs" formatted="false">"Automatycznie odtwarzaj podobne utwory"</string>
@@ -267,7 +267,6 @@
     <string name="player_speed_and_pitch" formatted="false">"Prędkość &amp; Prędkość"</string>
     <string name="set_spotify_account" formatted="false">"Konto Spotify"</string>
     <string name="set_canvas" formatted="false">"Płótno Spotify (pętle filmów w tle)"</string>
-    <string name="set_standard_320_kbps_mp3" formatted="false">"Norma (320 kbps MP3)"</string>
     <string name="player_standard_definition" formatted="false">"Standardowa definicja"</string>
     <string name="set_standard_quality" formatted="false">"Standardowa jakość"</string>
     <string name="player_standby_deck_empty" formatted="false">"Pusta talia w stanie gotowości"</string>
@@ -325,7 +324,6 @@
     <string name="set_import" formatted="false">"Twoje playlisty Spotify"</string>
     <string name="profile_top_artists_tracks_recaps" formatted="false">"Twoi najlepsi artyści, utworzy &amp; recaps"</string>
     <string name="set_youtube_music_account" formatted="false">"Konto muzyczne YouTube"</string>
-    <string name="set_download_quality_fallback_sub" formatted="false">"Muzyka YouTube pobierana ściśle w taki sam sposób (nigdy nie aktualizuje). Dolby Atmos pobiera tylko po wybraniu - w przeciwnym razie nigdy nie pobiera. Atmos spada z powrotem do Hi-Res → CD → 320 kbps → YouTube. Hi-Res kroki w dół do niższych poziomów, a następnie YouTube ostatni."</string>
     <string name="set_streaming_quality_fallback_sub" formatted="false">"Muzyka YouTube odtwarza ściśle jak (nigdy nie rozbudowuje). Dolby Atmos odtwarza tylko po wybraniu - w przeciwnym razie nigdy nie odtwarza. Atmos spadnie z powrotem do Hi-Res → CD → 320 kbps → YouTube. Hi-Res przesuwa się w dół do niższych straconych poziomów, a następnie YouTube przez dłuższy czas."</string>
     <string name="player_youtube_video_link_or_id" formatted="false">"Link wideo lub ID YouTube"</string>
     <string name="pl_value_folders">"Katalogi %1$s"</string>

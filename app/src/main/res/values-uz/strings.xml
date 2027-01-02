@@ -2,8 +2,6 @@
 <resources>
     <string name="widget_name">LastWave pleyeri</string>
     <string name="widget_description">Har bir media ilovasi uchun muqova, trek tafsilotlari va ijro boshqaruvlari</string>
-    <string name="widget_obsidian_name">LastWave Obsidian shishasi</string>
-    <string name="widget_obsidian_description">Yarim shaffof chuqurlik va billur hoshiyali xira obsidian shisha pleyer</string>
     <!-- Wave home-screen widgets -->
     <string name="wave_widget_strip_name">LastWave Tasma · 3×1–4×1</string>
     <string name="wave_widget_strip_description">Yoqtirish, oldingi, ijro, keyingi va aralashtirish tugmalariga ega to‘liq muqovali pleyer; o‘lchamini 3×1 dan 4×1 gacha o‘zgartirish mumkin</string>
@@ -192,7 +190,7 @@
     <string name="settings_studio_clarity_on">Kristalldek tiniq ochiq ovoz • yengil tafsilotlar • chuqur va toza ajratish</string>
     <string name="settings_studio_clarity_off">Asl ishlov berilmagan chiqish</string>
     <string name="settings_canvas_enabled">Animatsiyali albom Canvas</string>
-    <string name="settings_canvas_enabled_sub">Apple Music, Tidal va hamjamiyatdan harakatlanuvchi muqova sikllarini strim qilish</string>
+    <string name="settings_canvas_enabled_sub">Apple Music va hamjamiyatdan harakatlanuvchi muqova sikllarini strim qilish</string>
     <string name="settings_canvas_full_bleed">To\'liq ekranli muqova</string>
     <string name="settings_canvas_full_bleed_sub">Statik va animatsiyali treklar uchun chetdan chetgacha to\'liq ekranli muqova</string>
     <string name="settings_canvas_gradient_blur">Canvas ustida gradiyent xiralashtirish</string>
@@ -682,7 +680,6 @@
     <string name="artist_sort_recent">So\'nggi</string>
     <string name="artist_sort_known">Men bilgan qo\'shiqlar</string>
     <string name="pl_filter_all">Barchasi</string>
-    <string name="pl_filter_generated">Yaratilgan</string>
     <string name="pl_filter_ytmusic">YT Music</string>
     <string name="pl_filter_spotify">Spotify</string>
     <string name="pl_filter_imported">Import qilingan</string>

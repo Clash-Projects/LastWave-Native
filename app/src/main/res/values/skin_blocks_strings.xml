@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="skin_act_back_10">Back 10 seconds</string>
+    <string name="skin_act_forward_10">Forward 10 seconds</string>
+    <string name="skin_act_back_30">Back 30 seconds</string>
+    <string name="skin_act_forward_30">Forward 30 seconds</string>
+    <string name="skin_act_restart">Start again</string>
+    <string name="skin_act_volume_up">Louder</string>
+    <string name="skin_act_volume_down">Quieter</string>
+    <string name="skin_act_mute">Mute</string>
+    <string name="skin_act_unmute">Unmute</string>
+    <string name="skin_act_speed">Speed and pitch</string>
+    <string name="skin_act_output">Play on another device</string>
+    <string name="skin_act_menu">Song menu</string>
+    <string name="skin_act_lyrics_style">Lyrics style</string>
+    <string name="skin_act_lyrics_size">Lyrics size</string>
+    <string name="skin_act_lyrics_offset">Lyrics timing</string>
+    <string name="skin_act_rotate">Rotate screen</string>
+    <string name="skin_act_close">Stop and clear the queue</string>
+    <string name="skin_act_downloads">Downloads</string>
+    <string name="skin_act_discover">Discover</string>
+    <string name="skin_block_progress">Song progress</string>
+    <string name="skin_block_volume">Volume</string>
+    <string name="skin_cmd_set">Change theme setting</string>
+    <string name="skin_cmd_link">Open in browser</string>
+    <string name="skin_cmd_app">Change app look</string>
+</resources>

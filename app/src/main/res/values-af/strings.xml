@@ -2,8 +2,6 @@
 <resources>
     <string name="widget_name">Lastwave musiekspeler</string>
     <string name="widget_description">Kunswerk, snit besonderhede en terugspeel en kontroles vir elke media toepassing</string>
-    <string name="widget_obsidian_name">Lastwave Obsidiaan Glas</string>
-    <string name="widget_obsidian_description">Matglas obsidiaan glas musiekspeler met deurskynende diepte and kristal rim</string>
     <!-- Wave home-screen widgets -->
     <string name="wave_widget_strip_name">Lastwave Strip • 3×1–4×1</string>
     <string name="wave_widget_strip_description">Volledige musiekspeler met laaik, vorige, speel, volgende en skuifel, verander grootte tussen 3×1 en 4×1</string>
@@ -193,7 +191,7 @@
     <string name="settings_studio_clarity_on">Kristalhelder oop klank • lugtige detail • diep skoon skeiding</string>
     <string name="settings_studio_clarity_off">Oorspronklike ongevormde uitset</string>
     <string name="settings_canvas_enabled">Geanimeerde albumdoek</string>
-    <string name="settings_canvas_enabled_sub">Stroom bewegende kunswerk-lusse vanaf Apple Music, Tidal en die gemeenskap</string>
+    <string name="settings_canvas_enabled_sub">Stroom bewegende kunswerk-lusse vanaf Apple Music en die gemeenskap</string>
     <string name="settings_canvas_full_bleed">Volskermkunswerk</string>
     <string name="settings_canvas_full_bleed_sub">Volskerm rand-tot-rand-kunswerk vir statiese en geanimeerde snitte</string>
     <string name="settings_canvas_gradient_blur">Gradiëntvervaging op doek</string>
@@ -683,7 +681,6 @@
     <string name="artist_sort_recent">Onlangs</string>
     <string name="artist_sort_known">Liedjies wat ek ken</string>
     <string name="pl_filter_all">Alles</string>
-    <string name="pl_filter_generated">Gegenereer</string>
     <string name="pl_filter_ytmusic">YT Music</string>
     <string name="pl_filter_spotify">Spotify</string>
     <string name="pl_filter_imported">Ingevoer</string>

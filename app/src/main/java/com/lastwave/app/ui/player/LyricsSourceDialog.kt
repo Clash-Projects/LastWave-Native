@@ -1,5 +1,7 @@
 package com.lastwave.app.ui.player
 
+import com.lastwave.app.ui.common.roundedViewport
+import com.lastwave.app.ui.skin.SkinCornerShape
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -17,8 +19,8 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Lyrics
 import androidx.compose.material.icons.rounded.Refresh
-import androidx.compose.material3.FilledTonalButton
-import androidx.compose.material3.Icon
+import com.lastwave.app.ui.theme.ThemedFilledTonalButton as FilledTonalButton
+import com.lastwave.app.ui.theme.ThemedIcon as Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -59,7 +61,7 @@ fun LyricsSourceDialog(
                 onDismiss()
             },
             modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(20.dp),
+            shape = SkinCornerShape(20.dp),
         ) {
             Row(
                 modifier = Modifier
@@ -101,7 +103,7 @@ fun LyricsSourceDialog(
         LazyColumn(
             modifier = Modifier
                 .fillMaxWidth()
-                .heightIn(max = 400.dp),
+                .heightIn(max = 400.dp).roundedViewport(),
             verticalArrangement = Arrangement.spacedBy(GroupGap),
         ) {
             itemsIndexed(

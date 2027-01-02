@@ -3,6 +3,7 @@
  */
 package com.lastwave.app.ui.feed.cards
 
+import com.lastwave.app.playback.PlayableTrack
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
@@ -31,13 +32,15 @@ fun ShelfSquareCard(
     onPlayClick: (() -> Unit)? = null,
     fallbackIcon: ImageVector = Icons.Rounded.MusicNote,
     cardWidth: Dp = rememberSquareCardWidth(),
+    isExplicit: Boolean = false,
+    queueTrack: (() -> PlayableTrack)? = null,
 ) {
     val coverHeight = cardWidth
     val art = rememberArtworkCardWidth(artworkUrl, coverHeight, cardWidth)
     Column(
         modifier = modifier
             .width(art.width)
-            .cardPressable(onClick = onClick, onLongClick = onLongClick),
+            .cardPressable(onClick = onClick, onLongClick = onLongClick, queueTrack = queueTrack),
     ) {
         Box(
             modifier = Modifier
@@ -54,6 +57,6 @@ fun ShelfSquareCard(
             )
         }
         Spacer(Modifier.height(CardTokens.coverToTextGap))
-        CardTextArea(title = title, infoLine = infoLine)
+        CardTextArea(title = title, infoLine = infoLine, isExplicit = isExplicit)
     }
 }

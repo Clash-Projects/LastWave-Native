@@ -6,7 +6,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -48,40 +48,53 @@ import coil.request.ImageRequest
 import com.lastwave.core.sync.WearPlaylistItem
 import com.lastwave.wear.ui.theme.LastWaveWearTheme
 
+/** Covers are squares: a circle would cut their corners off. */
+internal val CoverShape = RoundedCornerShape(5.dp)
+
 @Composable
 fun HomeScreen(
     connected: Boolean,
     outputOnWatch: Boolean,
     onRetry: () -> Unit,
     onNowPlaying: () -> Unit,
-    onToggleOutput: () -> Unit,
     onPlaylists: () -> Unit,
     onQueue: () -> Unit,
-    sentryEnabled: Boolean = com.lastwave.wear.WearApp.instance.isSentryEnabled,
-    onToggleSentry: (Boolean) -> Unit = { com.lastwave.wear.WearApp.instance.setSentryEnabled(it) },
+    onSettings: () -> Unit,
+    newVersion: String? = null,
+    onUpdate: () -> Unit = {},
 ) {
     WatchList("LastWave") { spec ->
+        if (newVersion != null) {
+            item { WatchAction("Version $newVersion is out", "Tap to update", spec, onUpdate) }
+        }
         if (!connected && !outputOnWatch) {
             item { WatchAction("Phone not connected", "Retry connection", spec, onRetry) }
         }
         item {
             WatchAction(
                 "Now Playing",
-                if (outputOnWatch) "Play independently" else "Control playback",
+                if (outputOnWatch) "On this watch" else "On your phone",
                 spec,
                 onNowPlaying,
             )
         }
-        item {
-            WatchAction(
-                if (outputOnWatch) "Playing on this watch" else "Playing on your phone",
-                if (outputOnWatch) "Tap to switch to phone" else "Tap to play independently",
-                spec,
-                onToggleOutput,
-            )
-        }
         item { WatchAction("Playlists", "Synced for your watch", spec, onPlaylists) }
-        item { WatchAction("Queue", "Upcoming tracks", spec, onQueue) }
+        item { WatchAction("Queue", "Upcoming songs", spec, onQueue) }
+        item { WatchAction("Settings", transformationSpec = spec, onClick = onSettings) }
+    }
+}
+
+@Composable
+fun SettingsScreen(
+    newVersion: String?,
+    onUpdate: () -> Unit,
+    sentryEnabled: Boolean = com.lastwave.wear.WearApp.instance.isSentryEnabled,
+    onToggleSentry: (Boolean) -> Unit = { com.lastwave.wear.WearApp.instance.setSentryEnabled(it) },
+) {
+    WatchList("Settings") { spec ->
+        item {
+            WatchAction("App update", newVersion?.let { "Version $it is out" } ?: "Version ${com.lastwave.wear.BuildConfig.VERSION_NAME}", spec, onUpdate)
+        }
         item {
             var reporting by remember(sentryEnabled) { mutableStateOf(sentryEnabled) }
             WatchAction(
@@ -141,10 +154,10 @@ fun BrowseScreen(
                                 .size(64)
                                 .build(),
                             contentDescription = null,
-                            contentScale = ContentScale.Crop,
+                            contentScale = ContentScale.FillBounds,
                             modifier = Modifier
                                 .size(ButtonDefaults.IconSize)
-                                .clip(CircleShape),
+                                .clip(CoverShape),
                         )
                     }
                 },
@@ -273,11 +286,9 @@ internal fun HomeScreenPreview() {
                 outputOnWatch = false,
                 onRetry = {},
                 onNowPlaying = {},
-                onToggleOutput = {},
                 onPlaylists = {},
                 onQueue = {},
-                sentryEnabled = true,
-                onToggleSentry = {},
+                onSettings = {},
             )
         }
     }

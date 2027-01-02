@@ -1,5 +1,9 @@
 package com.lastwave.app.ui.playlist
 
+import com.lastwave.app.data.localmusic.LocalOfflineRepository
+import com.lastwave.app.playback.PlayableTrack
+import com.lastwave.app.playback.toPlayableTrack
+import com.lastwave.app.ui.settings.toPlayableTrack
 import android.net.Uri
 import androidx.compose.runtime.Immutable
 import androidx.lifecycle.SavedStateHandle
@@ -100,16 +104,107 @@ class PlaylistViewModel @Inject constructor(
     private val spotifyPreferences: SpotifyPreferences,
     private val settingsPreferences: SettingsPreferences,
     private val likedSongsManager: com.lastwave.app.data.playlist.LikedSongsManager,
+    private val savedLibraryCollections: com.lastwave.app.data.playlist.SavedLibraryCollections,
+    private val innerTubeMusicApi: com.lastwave.app.data.music.InnerTubeMusicApi,
+    private val ytMusicAuthManager: com.lastwave.app.data.ytmusic.YtMusicAuthManager,
+    private val artistAlbumNavigator: com.lastwave.app.ui.navigation.ArtistAlbumNavigator,
     private val savedStateHandle: SavedStateHandle,
 ) : ViewModel() {
+
+    val savedAlbums: StateFlow<List<com.lastwave.app.data.playlist.SavedLibraryCollections.SavedLibraryAlbum>> =
+        savedLibraryCollections.albums
+    val savedArtists: StateFlow<List<com.lastwave.app.data.playlist.SavedLibraryCollections.SavedLibraryArtist>> =
+        savedLibraryCollections.artists
+
+    fun openSavedAlbum(album: com.lastwave.app.data.playlist.SavedLibraryCollections.SavedLibraryAlbum) {
+        artistAlbumNavigator.openAlbum(album.title, album.artist, album.browseId)
+    }
+
+    fun openSavedArtist(artist: com.lastwave.app.data.playlist.SavedLibraryCollections.SavedLibraryArtist) {
+        artistAlbumNavigator.openArtist(artist.name, artist.browseId)
+    }
+
+    fun removeSavedAlbum(album: com.lastwave.app.data.playlist.SavedLibraryCollections.SavedLibraryAlbum) {
+        viewModelScope.launch {
+            savedLibraryCollections.removeAlbum(album.id)
+            if (album.fromYouTube && ytMusicAuthManager.connection.value.isConnected) {
+                val playlistId = album.playlistId
+                    ?: album.browseId?.let { runCatching { innerTubeMusicApi.fetchAlbumPlaylistId(it) }.getOrNull() }
+                if (!playlistId.isNullOrBlank()) {
+                    runCatching { innerTubeMusicApi.setAlbumSaved(playlistId, saved = false) }
+                }
+            }
+        }
+    }
+
+    fun removeSavedArtist(artist: com.lastwave.app.data.playlist.SavedLibraryCollections.SavedLibraryArtist) {
+        viewModelScope.launch {
+            savedLibraryCollections.removeArtist(artist.id)
+            val browseId = artist.browseId
+            if (artist.fromYouTube && ytMusicAuthManager.connection.value.isConnected && browseId?.startsWith("UC") == true) {
+                runCatching { innerTubeMusicApi.setArtistSubscribed(browseId, subscribed = false) }
+            }
+        }
+    }
+
+    private fun refreshYouTubeCollections() {
+        val account = ytMusicAuthManager.connection.value
+        if (!account.isConnected) return
+        viewModelScope.launch {
+            val albumsResult = runCatching { innerTubeMusicApi.fetchLibraryAlbumsResult(account) }.getOrNull()
+            when (albumsResult) {
+                is com.lastwave.app.data.music.YtFetchResult.Success -> {
+                    val mapped = albumsResult.data.map { item ->
+                        com.lastwave.app.data.playlist.SavedLibraryCollections.SavedLibraryAlbum(
+                            id = com.lastwave.app.data.playlist.SavedLibraryCollections.albumKey(item.title, item.type.orEmpty(), item.browseId),
+                            title = item.title,
+                            artist = item.type.orEmpty(),
+                            artworkUrl = item.artworkUrl,
+                            browseId = item.browseId,
+                            year = item.year,
+                            fromYouTube = true,
+                        )
+                    }
+                    savedLibraryCollections.replaceYouTubeAlbums(mapped)
+                }
+                is com.lastwave.app.data.music.YtFetchResult.Empty -> {
+                    savedLibraryCollections.replaceYouTubeAlbums(emptyList())
+                }
+                else -> Unit
+            }
+        }
+        viewModelScope.launch {
+            val artistsResult = runCatching { innerTubeMusicApi.fetchLibraryArtistsResult(account) }.getOrNull()
+            when (artistsResult) {
+                is com.lastwave.app.data.music.YtFetchResult.Success -> {
+                    val mapped = artistsResult.data.map { item ->
+                        com.lastwave.app.data.playlist.SavedLibraryCollections.SavedLibraryArtist(
+                            id = com.lastwave.app.data.playlist.SavedLibraryCollections.artistKey(item.name, item.browseId),
+                            name = item.name,
+                            artworkUrl = item.artworkUrl,
+                            browseId = item.browseId,
+                            fromYouTube = true,
+                        )
+                    }
+                    savedLibraryCollections.replaceYouTubeArtists(mapped)
+                }
+                is com.lastwave.app.data.music.YtFetchResult.Empty -> {
+                    savedLibraryCollections.replaceYouTubeArtists(emptyList())
+                }
+                else -> Unit
+            }
+        }
+    }
 
     private val _uiState = MutableStateFlow(PlaylistUiState())
     val uiState: StateFlow<PlaylistUiState> = _uiState.asStateFlow()
 
     /** Songs saved for offline, for Library's Downloads card. */
-    val downloadedCount: StateFlow<Int> = trackDownloadManager.downloadedTrackDao.getAll()
-        .map { it.size }
-        .catch { emit(0) }
+    private val downloads = trackDownloadManager.downloadedTrackDao.getAll()
+        .catch { emit(emptyList()) }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+    val downloadedCount: StateFlow<Int> = downloads
+        .map { it.orEmpty().size }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), 0)
 
     /** Offline-only playlists created from local/downloaded audio files. */
@@ -130,8 +225,112 @@ class PlaylistViewModel @Inject constructor(
         viewModelScope.launch { localOfflineRepository.deletePlaylist(playlistId) }
     }
 
-    fun openDownloads() {
-        routeNavigator.navigateTo(com.lastwave.app.ui.navigation.Screen.Downloads.route)
+    private val shuffle = LibraryShuffle(viewModelScope)
+    private val spotifyShuffle = java.util.concurrent.ConcurrentHashMap<String, List<PlayableTrack>>()
+    @Volatile private var warming: kotlinx.coroutines.Job? = null
+
+    fun shuffleLibrary(
+        context: android.content.Context,
+        player: com.lastwave.app.playback.MusicPlayer,
+        localTracks: Map<String, GeneratedTrack>,
+    ) {
+        shuffle.start(load = {
+            try {
+                withContext(kotlinx.coroutines.Dispatchers.IO) { librarySongs(context, localTracks) }
+            } catch (cancel: CancellationException) {
+                throw cancel
+            } catch (error: Exception) {
+                android.util.Log.w("PlaylistViewModel", "Cannot load library shuffle", error)
+                emptyList()
+            }
+        }) { tracks ->
+            val index = libraryStartIndex(tracks, player.state.value.current)
+            if (index < 0) {
+                _uiState.update { it.copy(toastMessage = context.getString(com.lastwave.app.R.string.library_shuffle_empty)) }
+            } else {
+                player.playQueue(tracks, index, sourceLabel = context.getString(com.lastwave.app.R.string.library_shuffle_all),
+                    startShuffled = true, enableRadioContinuation = false)
+            }
+        }
+    }
+
+    private suspend fun librarySongs(context: android.content.Context, localTracks: Map<String, GeneratedTrack>): List<PlayableTrack> {
+        val network = context.getSystemService(android.net.ConnectivityManager::class.java)
+        val online = network?.getNetworkCapabilities(network.activeNetwork)
+            ?.hasCapability(android.net.NetworkCapabilities.NET_CAPABILITY_INTERNET) == true
+        val snapshot = _uiState.value
+        val pool = LibraryPool()
+        val saved = downloads.value ?: trackDownloadManager.downloadedTrackDao.getAll().first()
+        pool.add(saved.size) { saved[it].toPlayableTrack().copy(libraryOrigin = DOWNLOAD_ORIGIN) }
+        // Reuse the Library cover index. Resolve only sampled URLs and skip stale files.
+        for (offline in offlinePlaylists.value) {
+            pool.add(offline.trackUrls.size) {
+                localTracks[LocalOfflineRepository.normalizeUrl(offline.trackUrls[it])]
+                    ?.toPlayableTrack()?.copy(libraryOrigin = "offline:${offline.id}")
+            }
+        }
+        val local = if (snapshot.isLoading && snapshot.playlists.isEmpty()) playlistRepository.getAll()
+            else snapshot.playlists
+        for (playlist in local) {
+            if (!playlist.isYouTubeOnly) pool.add(playlist.tracks.size) { playlist.tracks[it].toPlayableTrack().copy(libraryOrigin = playlist.originKey) }
+        }
+        val cold = mutableListOf<suspend () -> List<PlayableTrack>>()
+        if (online) {
+            for (playlist in ytMusicLibraryManager.playlists.value) {
+                currentCoroutineContext().ensureActive()
+                val tracks = ytMusicLibraryManager.cachedShuffleDetail(playlist.id)?.tracks ?: playlist.tracks
+                pool.add(tracks.size) { tracks[it].toPlayableTrack().copy(libraryOrigin = playlist.originKey) }
+                if (tracks.isEmpty()) cold.add {
+                    ytMusicLibraryManager.loadDetail(playlist.id)?.tracks.orEmpty().map { it.toPlayableTrack().copy(libraryOrigin = playlist.originKey) }
+                }
+            }
+            if (snapshot.isSpotifySyncEnabled) for (playlist in snapshot.spotifyPlaylists) {
+                val cached = spotifyShuffle[playlist.id]
+                if (cached != null) pool.add(cached.size, cached::get)
+                else cold.add {
+                    val result = if (playlist.id == "liked") spotifyPlaylistImporter.fetchLikedSongs()
+                        else spotifyPlaylistImporter.fetchPlaylist(playlist.id)
+                    currentCoroutineContext().ensureActive()
+                    result.rows.map { PlayableTrack(it.title, it.artist, it.album, libraryOrigin = "spotify:${playlist.id}") }.also {
+                        if (it.isNotEmpty() && _uiState.value.isSpotifySyncEnabled) spotifyShuffle[playlist.id] = it
+                    }
+                }
+            }
+        }
+        val job = currentCoroutineContext()
+        val sampled = libraryCandidates(pool, online) { url ->
+            job.ensureActive()
+            when {
+                url.startsWith("/") -> java.io.File(url).canRead()
+                url.startsWith("file://") -> Uri.parse(url).path?.let { java.io.File(it).canRead() } == true
+                else -> runCatching {
+                    context.contentResolver.openFileDescriptor(Uri.parse(url), "r")?.use { true } == true
+                }.getOrDefault(false)
+            }
+        }
+        // No account-wide sync on tap. Warm one random uncached source for future taps.
+        // A cloud-only library needs the first playable response before it can start.
+        if (cold.isEmpty()) return sampled
+        suspend fun fetch(load: suspend () -> List<PlayableTrack>) = try {
+            load()
+        } catch (error: Exception) {
+            currentCoroutineContext().ensureActive()
+            emptyList<PlayableTrack>()
+        }
+        if (sampled.isNotEmpty()) {
+            if (warming?.isActive != true) warming = viewModelScope.launch(kotlinx.coroutines.Dispatchers.IO) {
+                fetch(cold.random())
+            }
+            return sampled
+        }
+        for (load in cold.shuffled()) {
+            currentCoroutineContext().ensureActive()
+            val tracks = fetch(load)
+            val remote = LibraryPool().apply { add(tracks.size, tracks::get) }
+            val sample = libraryCandidates(remote, online = true) { false }
+            if (sample.isNotEmpty()) return sample
+        }
+        return emptyList()
     }
 
     private val trackMoveVersions = mutableMapOf<Long, Long>()
@@ -193,6 +392,8 @@ class PlaylistViewModel @Inject constructor(
                 if (active) {
                     loadSpotifyPlaylists()
                 } else {
+                    warming?.cancel()
+                    spotifyShuffle.clear()
                     _uiState.update { it.copy(spotifyPlaylists = emptyList(), isSpotifyLoading = false) }
                 }
             }
@@ -330,6 +531,7 @@ class PlaylistViewModel @Inject constructor(
                     }
                 }
             }
+            refreshYouTubeCollections()
             try {
                 ytMusicLibraryManager.refresh()
             } catch (cancellation: CancellationException) {

@@ -44,6 +44,21 @@ internal fun playlistTrackDisplayIndices(
     return sorted.filter { tracks[it].name.lowercase().contains(clean) || tracks[it].artist.lowercase().contains(clean) }
 }
 
+/** One stable, unique key per row; repeats of a song get an occurrence number. */
+internal fun playlistTrackKeys(tracks: List<GeneratedTrack>): List<String> {
+    val counts = HashMap<String, Int>()
+    return tracks.map { track ->
+        val base = if (track.url.isNotBlank()) {
+            "url:${track.url}"
+        } else {
+            "t:${track.name.lowercase()}|${track.artist.lowercase()}|${track.album?.lowercase().orEmpty()}"
+        }
+        val n = counts.getOrDefault(base, 0)
+        counts[base] = n + 1
+        "$base#$n"
+    }
+}
+
 internal fun selectedPlaylistTrackIndex(tracks: List<GeneratedTrack>, sourceIndex: Int, selected: GeneratedTrack): Int? {
     fun GeneratedTrack.matchesSelected() = this == selected || (selected.url.isNotBlank() && url == selected.url)
     if (tracks.getOrNull(sourceIndex)?.matchesSelected() == true) return sourceIndex

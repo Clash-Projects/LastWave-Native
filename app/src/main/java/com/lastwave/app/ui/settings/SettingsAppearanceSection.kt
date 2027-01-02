@@ -1,5 +1,7 @@
 package com.lastwave.app.ui.settings
 
+import com.lastwave.app.ui.theme.LocalFontFile
+import com.lastwave.app.ui.skin.SkinCornerShape
 import androidx.compose.material3.HorizontalDivider
 
 import androidx.activity.compose.BackHandler
@@ -50,8 +52,6 @@ import androidx.compose.ui.text.withStyle
 import com.lastwave.app.ui.common.HeaderActionIcon
 import android.content.Intent
 import android.net.Uri
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateDpAsState
@@ -151,11 +151,11 @@ import androidx.compose.material.icons.rounded.QueueMusic
 import androidx.compose.material.icons.rounded.FileDownload
 import androidx.compose.material.icons.rounded.FormatListBulleted
 import androidx.compose.material.icons.rounded.Extension
-import androidx.compose.material3.Card
+import com.lastwave.app.ui.skin.SkinCard
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.DropdownMenu
+import com.lastwave.app.ui.skin.SkinDropdownMenu as DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.FilterChip
 import androidx.compose.foundation.combinedClickable
@@ -170,7 +170,7 @@ import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.FilledTonalIconButton
-import androidx.compose.material3.Icon
+import com.lastwave.app.ui.theme.ThemedIcon as Icon
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -395,7 +395,7 @@ internal fun ColorTile(
         animationSpec = spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessLow),
         label = "tileBorder",
     )
-    val tileShape = RoundedCornerShape(20.dp)
+    val tileShape = SkinCornerShape(20.dp)
 
     Column(
         modifier = modifier.graphicsLayer {
@@ -466,6 +466,7 @@ internal fun AppFontSelectorCard(
     position: GroupPosition = GroupPosition.SINGLE,
     isHighlighted: Boolean = false,
 ) {
+    val localFamily = LocalFontFile.family()
     var expanded by remember { mutableStateOf(false) }
     val interactionSource = remember { MutableInteractionSource() }
     val scale by rememberPressScale(interactionSource)
@@ -473,7 +474,7 @@ internal fun AppFontSelectorCard(
     val haptic = LocalHapticFeedback.current
 
     Box(modifier = Modifier.fillMaxWidth()) {
-        Card(
+        SkinCard(
             shape = shape,
             colors = CardDefaults.cardColors(
                 containerColor = if (isHighlighted) {
@@ -519,7 +520,7 @@ internal fun AppFontSelectorCard(
                     Text(
                         text = currentFont.displayName,
                         style = MaterialTheme.typography.bodySmall.copy(
-                            fontFamily = remember(currentFont) { appFontPreviewFamily(currentFont) },
+                            fontFamily = if (currentFont == AppFont.LOCAL) localFamily else appFontPreviewFamily(currentFont),
                             fontSize = 13.sp,
                         ),
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -538,7 +539,7 @@ internal fun AppFontSelectorCard(
         DropdownMenu(
             expanded = expanded,
             onDismissRequest = { expanded = false },
-            shape = RoundedCornerShape(12.dp),
+            shape = SkinCornerShape(12.dp),
             containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
             border = BorderStroke(
                 width = 1.dp,
@@ -549,8 +550,9 @@ internal fun AppFontSelectorCard(
                 .heightIn(max = 420.dp),
         ) {
             AppFont.entries.forEach { font ->
+                if (font == AppFont.LOCAL && localFamily == null) return@forEach
                 val isSelected = font == currentFont
-                val previewFamily = remember(font) { appFontPreviewFamily(font) }
+                val previewFamily = if (font == AppFont.LOCAL) localFamily else appFontPreviewFamily(font)
                 DropdownMenuItem(
                     text = {
                         Text(

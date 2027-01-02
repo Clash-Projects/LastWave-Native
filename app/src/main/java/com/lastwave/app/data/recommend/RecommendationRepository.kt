@@ -68,7 +68,9 @@ class RecommendationRepository @Inject constructor(
     }
 
     suspend fun isSpotifyActive(): Boolean =
-        settingsPreferences.settings.first().recommendationSource == RecommendationSource.SPOTIFY &&
+        // The TV app has no Spotify; a restored phone backup may still hold a session.
+        !com.lastwave.app.BuildConfig.ANDROID_TV &&
+            settingsPreferences.settings.first().recommendationSource == RecommendationSource.SPOTIFY &&
             spotifyPreferences.isConnected.first()
 
     private suspend fun spotifyTracks(

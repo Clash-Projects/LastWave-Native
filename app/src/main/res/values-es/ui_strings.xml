@@ -101,7 +101,7 @@
     <string name="player_android_native_haptics" formatted="false">"Hápticas nativas de Android"</string>
     <string name="profile_settings_sub" formatted="false">"Preferencias de aplicaciones y opciones de audio"</string>
     <string name="set_scrobbler_browser_approval_sub" formatted="false">"Aprobar en tu navegador. Puedes desconectar en cualquier momento — Las estadísticas siguen funcionando localmente."</string>
-    <string name="set_prefer_canvas_sub" formatted="false">"Preguntar primero a Spotify antes de Apple Music, Tidal y arte comunitario"</string>
+    <string name="set_prefer_canvas_sub" formatted="false">"Preguntar primero a Spotify antes de Apple Music y arte comunitario"</string>
     <string name="player_audio_controls" formatted="false">"Controles de audio"</string>
     <string name="set_automix" formatted="false">"AutoMix"</string>
     <string name="set_autoplay_similar_songs" formatted="false">"Autoreproducir canciones similares"</string>
@@ -267,7 +267,6 @@
     <string name="player_speed_and_pitch" formatted="false">"Velocidad &amp; Tono"</string>
     <string name="set_spotify_account" formatted="false">"Cuenta de Spotify"</string>
     <string name="set_canvas" formatted="false">"Spotify Canvas (Buoping background videos)"</string>
-    <string name="set_standard_320_kbps_mp3" formatted="false">"Estándar (320 kbps MP3)"</string>
     <string name="player_standard_definition" formatted="false">"Definición Estándar"</string>
     <string name="set_standard_quality" formatted="false">"Calidad estándar"</string>
     <string name="player_standby_deck_empty" formatted="false">"En espera del mazo vacío"</string>
@@ -325,7 +324,6 @@
     <string name="set_import" formatted="false">"Tus listas de reproducción de Spotify"</string>
     <string name="profile_top_artists_tracks_recaps" formatted="false">"Tus mejores artistas, pistas &amp; recaídas"</string>
     <string name="set_youtube_music_account" formatted="false">"Cuenta de música de YouTube"</string>
-    <string name="set_download_quality_fallback_sub" formatted="false">"YouTube Music descarga estrictamente tal cual (nunca actualiza). Atmos descarga Dolby sólo cuando se selecciona, de lo contrario nunca se descarga. Atmos cae de vuelta a Hi-Res → CD → 320 kbps → YouTube."</string>
     <string name="set_streaming_quality_fallback_sub" formatted="false">"YouTube Music reproduce estrictamente tal cual (nunca se actualiza). Dolby Atmos reproduce sólo cuando se selecciona, de lo contrario nunca se reproduce. Atmos cae de vuelta a Hi-Res → CD → 320 kbps → YouTube."</string>
     <string name="player_youtube_video_link_or_id" formatted="false">"Enlace o ID de vídeo de YouTube"</string>
     <string name="pl_value_folders">"Carpetas %1$s"</string>

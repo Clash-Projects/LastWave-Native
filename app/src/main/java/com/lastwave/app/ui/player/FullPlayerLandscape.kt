@@ -2,6 +2,9 @@
 
 package com.lastwave.app.ui.player
 
+import com.lastwave.app.ui.common.ExplicitTitle
+import com.lastwave.app.ui.common.explicitTitleWidth
+import com.lastwave.app.ui.skin.SkinCornerShape
 import com.lastwave.app.R
 import com.lastwave.app.data.local.SeekbarStyle
 import androidx.compose.material.icons.rounded.AddCircleOutline
@@ -24,6 +27,7 @@ import androidx.compose.ui.platform.LocalView
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
+import com.lastwave.app.ui.common.LocalPredictiveBackActive
 import com.lastwave.app.ui.common.PredictiveBackScreen
 import com.lastwave.app.playback.haptics.MusicHapticsConfig
 import com.lastwave.app.playback.haptics.MusicHapticsEngineMode
@@ -177,7 +181,7 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.LinearProgressIndicator
-import androidx.compose.material3.Icon
+import com.lastwave.app.ui.theme.ThemedIcon as Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
@@ -286,18 +290,14 @@ import com.lastwave.app.playback.isSpatialAudioCodec
 import com.lastwave.app.playback.qualityBadgeLabel
 import com.lastwave.app.playback.SignalPathReport
 import com.lastwave.app.playback.PlaybackProgressState
-import androidx.hilt.navigation.compose.hiltViewModel
 import com.lastwave.app.data.artwork.ArtworkNormalizer
 import com.lastwave.app.playback.PlayableTrack
 import com.lastwave.app.playback.toGeneratedTrack
 import com.lastwave.app.playback.resolve.MetadataLog
 import com.lastwave.app.ui.common.ArtworkImage
 import com.lastwave.app.ui.common.ArtworkViewModel
-import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.asSharedFlow
-import kotlinx.coroutines.flow.combine
 import com.lastwave.app.ui.common.ExpressiveInlineLoadingIndicator
 import com.lastwave.app.ui.common.ExpressiveMotion
 import com.lastwave.app.ui.support.SupportPromptArtwork
@@ -308,6 +308,7 @@ import com.lastwave.app.ui.common.TrackMenuTarget
 import com.lastwave.app.ui.common.GroupGap
 import com.lastwave.app.ui.common.groupPositionFor
 import com.lastwave.app.ui.common.groupShape
+import com.lastwave.app.ui.theme.LocalIosTheme
 import com.lastwave.app.ui.theme.LocalLiquidGlass
 import com.lastwave.app.ui.theme.LocalIsDarkTheme
 import com.lastwave.app.ui.theme.LiquidGlassSurface
@@ -323,20 +324,16 @@ import com.lastwave.app.ui.theme.Backdrop
 import com.lastwave.app.ui.theme.rememberLayerBackdrop
 import android.graphics.Bitmap
 import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.tween
 import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.graphics.rememberGraphicsLayer
 import androidx.compose.ui.graphics.toArgb
 import androidx.core.graphics.scale
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
-import kotlinx.coroutines.withContext
 import java.nio.IntBuffer
 import kotlin.time.Duration.Companion.seconds
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
 import kotlin.math.abs
-import kotlin.math.roundToInt
 
 
 @Composable
@@ -387,6 +384,7 @@ internal fun FullPlayerLandscape(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         SupportPromptArtwork(Modifier.weight(1f).fillMaxHeight(), accent = ambientColor) {
+        Box(Modifier.fillMaxSize()) {
         if (hideArtwork) {
             Spacer(Modifier.fillMaxSize())
         } else LandscapeArtworkPane(
@@ -404,22 +402,37 @@ internal fun FullPlayerLandscape(
             onEnterFullscreen = onEnterFullscreen,
             modifier = Modifier.fillMaxSize(),
         )
+        if (!isVideoActive) {
+            BestPartButton(
+                track = track,
+                lyricsState = lyricsState,
+                progressState = progressState ?: player.progressState,
+                lyricsOffsetMs = lyricsOffsetMs,
+                onSeek = player::seekTo,
+                modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 24.dp),
+            )
+        }
+        }
         }
 
         // Right Column: Controls & Metadata
+        BoxWithConstraints(Modifier.weight(1.15f).fillMaxHeight()) {
+        // Landscape phones are shorter than the controls, which pushed the bottom buttons off
+        // screen. Only the gaps give way, so every button keeps its touch size.
+        val short = maxHeight < if (nowPlayingMiniLyricsEnabled) 400.dp else 352.dp
+        val edge = if (short) 2.dp else 12.dp
         Column(
             modifier = Modifier
-                .weight(1.15f)
-                .fillMaxHeight()
+                .fillMaxSize()
                 .verticalScroll(rememberScrollState())
-                .padding(start = 12.dp, end = 32.dp, top = 12.dp, bottom = 12.dp),
+                .padding(start = 12.dp, end = 32.dp, top = edge, bottom = edge),
             verticalArrangement = Arrangement.Center,
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             val resolvedProgressState = progressState ?: player.progressState
 
             Column(
-                modifier = Modifier.fillMaxWidth().offset(y = (-8).dp),
+                modifier = Modifier.fillMaxWidth().offset(y = if (short) 0.dp else (-8).dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
             NowPlayingMiniLyrics(
@@ -446,19 +459,21 @@ internal fun FullPlayerLandscape(
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Column(Modifier.weight(1f)) {
-                    Text(
-                        track.title,
-                        style = MaterialTheme.typography.headlineMedium.copy(
-                            letterSpacing = (-0.35).sp,
-                            fontWeight = FontWeight.ExtraBold,
-                        ),
-                        color = playerForeground,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .playingMarquee(state.isPlaying && windowActive),
-                    )
+                    ExplicitTitle(track.isExplicit, tagColor = playerForeground) {
+                        Text(
+                            track.title,
+                            style = MaterialTheme.typography.headlineMedium.copy(
+                                letterSpacing = (-0.35).sp,
+                                fontWeight = FontWeight.ExtraBold,
+                            ),
+                            color = playerForeground,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier
+                                .explicitTitleWidth(track.isExplicit)
+                                .playingMarquee(state.isPlaying && windowActive),
+                        )
+                    }
                     Spacer(Modifier.height(4.dp))
                     val splitArtists = remember(track.artist) {
                         com.lastwave.app.util.ArtistHelper.splitArtists(track.artist)
@@ -545,8 +560,13 @@ internal fun FullPlayerLandscape(
                 }
             }
 
-            Spacer(Modifier.height(if (nowPlayingMiniLyricsEnabled) 12.dp else 18.dp))
+            Spacer(Modifier.height(if (short) 4.dp else if (nowPlayingMiniLyricsEnabled) 12.dp else 18.dp))
 
+            val inlineIosBadge = seekbarStyle != SeekbarStyle.WAVEFORM &&
+                seekbarStyle != SeekbarStyle.WAVY &&
+                !wavySeekbarEnabled &&
+                LocalIosTheme.current &&
+                com.lastwave.app.ui.skin.LocalSkin.current == null
             SeekBar(
                 progressState = resolvedProgressState,
                 isPlaying = state.isPlaying,
@@ -560,25 +580,39 @@ internal fun FullPlayerLandscape(
                 secondaryColor = ambientColor,
                 tertiaryColor = ambientColor,
                 telemetry = state.deckBlendTelemetry,
+                centerBadge = if (inlineIosBadge) {
+                    {
+                        AppleMusicQualityBadge(
+                            state = state,
+                            signalPathFlow = player.signalPath,
+                            isTranslucent = overlayControls,
+                            autoMixUi = autoMixUi,
+                            progressState = progressState,
+                            onClick = onOpenSignalPath,
+                        )
+                    }
+                } else null,
             )
 
-            Spacer(Modifier.height(0.dp))
+            if (!inlineIosBadge) {
+                Spacer(Modifier.height(0.dp))
 
-            AppleMusicQualityBadge(
-                state = state,
-                signalPathFlow = player.signalPath,
-                isTranslucent = overlayControls,
-                autoMixUi = autoMixUi,
-                progressState = progressState,
-                onClick = onOpenSignalPath,
-                modifier = Modifier.offset(y = (-2).dp),
-            )
-            Spacer(Modifier.height(if (nowPlayingMiniLyricsEnabled) 10.dp else 14.dp))
+                AppleMusicQualityBadge(
+                    state = state,
+                    signalPathFlow = player.signalPath,
+                    isTranslucent = overlayControls,
+                    autoMixUi = autoMixUi,
+                    progressState = progressState,
+                    onClick = onOpenSignalPath,
+                    modifier = Modifier.offset(y = (-2).dp),
+                )
+            }
+            Spacer(Modifier.height(if (short) 4.dp else if (nowPlayingMiniLyricsEnabled) 10.dp else 14.dp))
 
             MainControls(state, player, isTranslucent = overlayControls, design = nowPlayingDesign)
             }
 
-            Spacer(Modifier.height(if (nowPlayingMiniLyricsEnabled) 8.dp else 18.dp))
+            Spacer(Modifier.height(if (short) 0.dp else if (nowPlayingMiniLyricsEnabled) 8.dp else 18.dp))
 
             PlayerUtilityControls(
                 state = state,
@@ -587,6 +621,7 @@ internal fun FullPlayerLandscape(
                 onOpenAudioControls = onOpenAudioControls,
                 modifier = Modifier.padding(top = 4.dp),
             )
+        }
         }
     }
 }
@@ -632,25 +667,47 @@ internal fun LandscapeArtworkPane(
     var lastLikeTapTimestamp by remember { mutableLongStateOf(0L) }
     var seekResetJob by remember { mutableStateOf<Job?>(null) }
     val coroutineScope = rememberCoroutineScope()
+    val predictiveBackActive = LocalPredictiveBackActive.current
+    val latestPredictiveBackActive by rememberUpdatedState(predictiveBackActive)
+    val artworkView = LocalView.current
+    val artworkRootLeftPx = remember { FloatArray(1) }
+    val edgeBackExclusionPx = with(LocalDensity.current) { 36.dp.toPx() }
+    LaunchedEffect(predictiveBackActive) {
+        if (predictiveBackActive) {
+            isArtworkDragging = false
+            artworkDragX = 0f
+        }
+    }
 
     Box(modifier.fillMaxHeight().clipToBounds().playerLikeArtwork()) {
         Box(
             modifier = Modifier
                 .fillMaxSize()
+                    .onGloballyPositioned { coordinates ->
+                        artworkRootLeftPx[0] = coordinates.positionInRoot().x
+                    }
                     .pointerInput(track.videoId, track.title, isVideoActive) {
                         if (isVideoActive) return@pointerInput
                         awaitEachGesture {
                             val down = awaitFirstDown(requireUnconsumed = false)
+                            val downRootX = artworkRootLeftPx[0] + down.position.x
+                            val windowWidth = artworkView.width.toFloat()
+                            val nearSystemEdge = windowWidth > 0f &&
+                                (downRootX < edgeBackExclusionPx || downRootX > windowWidth - edgeBackExclusionPx)
+                            if (nearSystemEdge || latestPredictiveBackActive) return@awaitEachGesture
                             var isDrag = false
+                            var releasedNormally = false
                             val touchSlop = viewConfiguration.touchSlop
                             val initialX = down.position.x
                             val initialY = down.position.y
 
+                            try {
                             while (true) {
                                 val event = awaitPointerEvent()
                                 val change = event.changes.firstOrNull { it.id == down.id } ?: break
 
                                 if (!change.pressed) {
+                                    releasedNormally = true
                                     if (isDrag) {
                                         isArtworkDragging = false
                                         when {
@@ -708,7 +765,7 @@ internal fun LandscapeArtworkPane(
                                     break
                                 }
 
-                                if (change.isConsumed) {
+                                if (change.isConsumed || latestPredictiveBackActive) {
                                     isArtworkDragging = false
                                     artworkDragX = 0f
                                     lastLikeTapTimestamp = 0L
@@ -731,6 +788,12 @@ internal fun LandscapeArtworkPane(
                                 } else {
                                     change.consume()
                                     artworkDragX = dx
+                                }
+                            }
+                            } finally {
+                                if (!releasedNormally) {
+                                    isArtworkDragging = false
+                                    artworkDragX = 0f
                                 }
                             }
                         }
@@ -779,7 +842,7 @@ internal fun LandscapeArtworkPane(
                 BoxWithConstraints(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                     val sleeveSize = (minOf(maxWidth, maxHeight) * 0.84f).coerceAtMost(560.dp)
                     Surface(
-                        shape = RoundedCornerShape(22.dp),
+                        shape = SkinCornerShape(22.dp),
                         color = MaterialTheme.colorScheme.surfaceContainerHighest.copy(alpha = 0.88f),
                         tonalElevation = 6.dp,
                         shadowElevation = if (state.isPlaying) 28.dp else 12.dp,
@@ -819,7 +882,7 @@ internal fun LandscapeArtworkPane(
                 Box(
                     modifier = Modifier
                         .fillMaxSize()
-                        .clip(RoundedCornerShape(topStart = 32.dp, bottomStart = 32.dp, topEnd = 72.dp, bottomEnd = 72.dp))
+                        .clip(SkinCornerShape(topStart = 32.dp, bottomStart = 32.dp, topEnd = 72.dp, bottomEnd = 72.dp))
                         .background(Color.Black.copy(alpha = 0.58f)),
                     contentAlignment = Alignment.Center,
                 ) {
@@ -864,7 +927,7 @@ internal fun LandscapeArtworkPane(
                 Box(
                     modifier = Modifier
                         .fillMaxSize()
-                        .clip(RoundedCornerShape(topEnd = 32.dp, bottomEnd = 32.dp, topStart = 72.dp, bottomStart = 72.dp))
+                        .clip(SkinCornerShape(topEnd = 32.dp, bottomEnd = 32.dp, topStart = 72.dp, bottomStart = 72.dp))
                         .background(Color.Black.copy(alpha = 0.58f)),
                     contentAlignment = Alignment.Center,
                 ) {

@@ -2,9 +2,12 @@ package com.lastwave.app.playback.auto
 
 import android.support.v4.media.session.MediaSessionCompat
 import android.support.v4.media.session.PlaybackStateCompat
+import androidx.media.utils.MediaConstants
 import androidx.media3.common.Player
 import android.net.Uri
 import com.google.common.truth.Truth.assertThat
+import com.lastwave.app.playback.ACTION_LYRICS
+import com.lastwave.app.playback.MediaType
 import com.lastwave.app.playback.MusicPlayerState
 import com.lastwave.app.playback.NotificationRepeatAction
 import com.lastwave.app.playback.PlayableTrack
@@ -91,7 +94,7 @@ class AndroidAutoPlaybackTest {
     }
 
     @Test
-    fun customActionsStayWithinCarLimitAndReflectPhoneState() {
+    fun customActionsReflectPhoneState() {
         val mapped = AndroidAutoPlayback.playbackState(
             loaded.copy(shuffleEnabled = true, repeatMode = Player.REPEAT_MODE_ONE), true,
         )
@@ -99,12 +102,34 @@ class AndroidAutoPlaybackTest {
             NotificationRepeatAction.ACTION_LIKE,
             NotificationRepeatAction.ACTION_TOGGLE_REPEAT,
             AndroidAutoPlayback.ACTION_SHUFFLE,
+            ACTION_LYRICS,
+            AndroidAutoPlayback.ACTION_SPATIALISATION,
         ).inOrder()
         assertThat(mapped.customActions.map { it.name.toString() })
-            .containsExactly("Unlike song", "Repeat one", "Shuffle on").inOrder()
+            .containsExactly("Unlike song", "Repeat one", "Shuffle on", "Lyrics off", "Spatialisation off").inOrder()
         assertThat(mapped.customActions.all { it.icon != 0 }).isTrue()
-        assertThat(mapped.customActions.size).isAtMost(4)
         assertThat(AndroidAutoPlayback.playbackState(MusicPlayerState(), false).customActions).isEmpty()
+    }
+
+    @Test
+    fun episodesGetSkipAndSpeedInsteadOfMusicButtons() {
+        val episode = track.copy(mediaType = MediaType.PODCAST_EPISODE)
+        val mapped = AndroidAutoPlayback.playbackState(loaded.copy(current = episode, queue = listOf(episode)), false)
+        assertThat(mapped.customActions.map { it.action }).containsExactly(
+            AndroidAutoPlayback.ACTION_REWIND, AndroidAutoPlayback.ACTION_FORWARD, AndroidAutoPlayback.ACTION_SPEED,
+        ).inOrder()
+    }
+
+    @Test
+    fun subtitleAndPlayingRowReachTheCar() {
+        val context = org.robolectric.RuntimeEnvironment.getApplication()
+        val metadata = AndroidAutoPlayback.metadata(context, loaded, null, false, "Artist · 24/96kHz", "auto:track:x")
+        assertThat(metadata.getString(android.support.v4.media.MediaMetadataCompat.METADATA_KEY_DISPLAY_TITLE)).isEqualTo("Song")
+        assertThat(metadata.getString(android.support.v4.media.MediaMetadataCompat.METADATA_KEY_DISPLAY_SUBTITLE))
+            .isEqualTo("Artist · 24/96kHz")
+        assertThat(metadata.getString(MediaConstants.METADATA_KEY_CONTENT_ID)).isEqualTo("auto:track:x")
+        val state = AndroidAutoPlayback.playbackState(loaded, false, itemId = "auto:track:x")
+        assertThat(state.extras!!.getString(MediaConstants.PLAYBACK_STATE_EXTRAS_KEY_MEDIA_ID)).isEqualTo("auto:track:x")
     }
 
     @Test
@@ -133,15 +158,15 @@ class AndroidAutoPlaybackTest {
     }
 
     @Test
-    fun artworkIsOpaqueReadOnlyContentAndNeverExceeds512Pixels() {
+    fun artworkIsOpaqueReadOnlySquareContentAndNeverExceeds512Pixels() {
         val context = org.robolectric.RuntimeEnvironment.getApplication()
         val uri = AndroidAutoArtworkProvider.uriFor(context, "https://example.invalid/artwork.jpg")!!
         assertThat(uri.scheme).isEqualTo("content")
         assertThat(uri.authority).isEqualTo("${context.packageName}.auto.artwork")
         assertThat(uri.lastPathSegment).hasLength(64)
-        assertThat(AndroidAutoArtworkProvider.artworkSize(2048, 1024)).isEqualTo(512 to 256)
-        assertThat(AndroidAutoArtworkProvider.artworkSize(200, 300)).isEqualTo(200 to 300)
-        assertThat(AndroidAutoArtworkProvider.artworkSize(0, 0)).isEqualTo(512 to 512)
+        assertThat(AndroidAutoArtworkProvider.artworkSide(2048, 1024)).isEqualTo(512)
+        assertThat(AndroidAutoArtworkProvider.artworkSide(200, 300)).isEqualTo(300)
+        assertThat(AndroidAutoArtworkProvider.artworkSide(0, 0)).isEqualTo(512)
         assertThat(AndroidAutoArtworkProvider.uriFor(context, "file:///data/private/secret.jpg")).isNotNull()
         assertThat(AndroidAutoArtworkProvider.uriFor(context, "javascript:alert(1)")).isNull()
         assertThat(AndroidAutoArtworkProvider.uriFor(context, null)).isNull()
@@ -161,6 +186,7 @@ class AndroidAutoPlaybackTest {
         assertThat(mapped.getString(android.support.v4.media.MediaMetadataCompat.METADATA_KEY_ALBUM)).isEmpty()
         assertThat(mapped.getLong(android.support.v4.media.MediaMetadataCompat.METADATA_KEY_DURATION)).isEqualTo(42_000L)
         assertThat(mapped.getRating(android.support.v4.media.MediaMetadataCompat.METADATA_KEY_RATING).hasHeart()).isTrue()
+        assertThat(mapped.getRating(android.support.v4.media.MediaMetadataCompat.METADATA_KEY_USER_RATING).hasHeart()).isTrue()
         assertThat(Uri.parse(mapped.getString(android.support.v4.media.MediaMetadataCompat.METADATA_KEY_ALBUM_ART_URI)).scheme)
             .isEqualTo("content")
         assertThat(mapped.containsKey(android.support.v4.media.MediaMetadataCompat.METADATA_KEY_ALBUM_ART)).isFalse()

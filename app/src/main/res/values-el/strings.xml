@@ -2,8 +2,6 @@
 <resources>
     <string name="widget_name">Παίκτης LastWave</string>
     <string name="widget_description">Γραφικό, παρακολούθηση λεπτομερειών και έλεγχος αναπαραγωγής για κάθε εφαρμογή πολυμέσων</string>
-    <string name="widget_obsidian_name">LastWave Οψιδιανό Γυαλί</string>
-    <string name="widget_obsidian_description">Παγωμένος οψιανός γυάλινος παίκτης με ημιδιαφανές βάθος και κρύσταλλο χείλος</string>
     <!-- Wave home-screen widgets -->
     <string name="wave_widget_strip_name">LastWave Strip · 3×1–4×1</string>
     <string name="wave_widget_strip_description">Πλήρες εξώφυλλο με όμοιο, προηγούμενο, παιχνίδι, επόμενο και ανακάτεμα; αλλαγή μεγέθους μεταξύ 3×1 και 4×1</string>
@@ -192,7 +190,7 @@
     <string name="settings_studio_clarity_on">Κρυστάλλινος ήχος • ευάερα λεπτομέρεια • βαθύς καθαρός διαχωρισμός</string>
     <string name="settings_studio_clarity_off">Αρχική έξοδος χωρίς σχήμα</string>
     <string name="settings_canvas_enabled">Κινούμενο Άλμπουμ Καμβά</string>
-    <string name="settings_canvas_enabled_sub">Μεταδώστε κινούμενα έργα τέχνης βρόχους από την Apple Music, Tidal και κοινότητα</string>
+    <string name="settings_canvas_enabled_sub">Μεταδώστε κινούμενα έργα τέχνης βρόχους από την Apple Music και κοινότητα</string>
     <string name="settings_canvas_full_bleed">Γραφικό Πλήρους Οθόνης</string>
     <string name="settings_canvas_full_bleed_sub">Εργασίες πλήρους οθόνης για στατικές και κινούμενες τροχιές</string>
     <string name="settings_canvas_gradient_blur">Θόλωμα κλίσης σε καμβά</string>
@@ -682,7 +680,6 @@
     <string name="artist_sort_recent">Πρόσφατα</string>
     <string name="artist_sort_known">Τραγούδια που γνωρίζω</string>
     <string name="pl_filter_all">Όλα</string>
-    <string name="pl_filter_generated">Δημιουργήθηκε</string>
     <string name="pl_filter_ytmusic">YT Μουσική</string>
     <string name="pl_filter_spotify">Spotify</string>
     <string name="pl_filter_imported">Εισήχθησαν</string>

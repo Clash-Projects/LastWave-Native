@@ -9,6 +9,7 @@ import com.lastwave.app.data.addon.AddonTrack
 import com.lastwave.app.data.addon.AddonStream
 import com.lastwave.app.data.addon.HybridMediaServer
 import com.lastwave.app.data.local.SettingsPreferences
+import com.lastwave.app.data.music.SongLanguage
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
@@ -84,6 +85,7 @@ private data class TidalCandidateItem(
     val audioQuality: String = "",
     val bitDepth: Int? = null,
     val directStreamUrl: String? = null,
+    val isExplicit: Boolean? = null,
 ) {
     fun isHiResFlagged(): Boolean =
         (bitDepth ?: 0) > 16 ||
@@ -382,16 +384,7 @@ class LosslessMusicApi @Inject constructor(
         // Language markers found in YouTube/Tidal titles and album names.
         // Used to veto same-title different-language matches (bug #2) and to
         // detect ambiguous candidate sets that must fall back to YouTube.
-        private val LANGUAGE_TOKENS = setOf(
-            "telugu", "tamil", "hindi", "kannada", "malayalam", "punjabi",
-            "marathi", "gujarati", "bengali", "bhojpuri", "odia", "oriya",
-            "assamese", "urdu", "sanskrit", "haryanvi", "rajasthani", "nepali",
-            "sinhala", "sinhalese", "english", "spanish", "espanol", "french",
-            "francais", "german", "deutsch", "italian", "italiano", "portuguese",
-            "portugues", "japanese", "korean", "chinese", "mandarin", "cantonese",
-            "arabic", "turkish", "persian", "farsi", "russian", "indonesian",
-            "malay", "thai", "vietnamese", "tagalog", "filipino",
-        )
+        private val LANGUAGE_TOKENS = SongLanguage.TOKENS
         data class TitleParts(
             val words: List<String>,
             val core: String,
@@ -505,6 +498,11 @@ class LosslessMusicApi @Inject constructor(
         private val ATMOS_VERSION_MARKER = Regex(
             """(?i)[\[(]\s*(?:dolby\s+atmos|dolby|atmos|spatial\s+audio|spatial|360(?:\s*reality\s*audio)?|sony\s+360|mpeg-?\s*h)\s*[\])]|\s*[-–—]\s*(?:dolby\s+atmos|dolby|atmos|spatial\s+audio|spatial)\s*$""",
         )
+        private val EXPLICIT_VERSION_MARKER = Regex("""(?i)\bexplicit(?:\s+version)?\b""")
+        private val CLEAN_VERSION_MARKER = Regex("""(?i)[\[(]\s*clean(?:\s+version)?\s*[\])]|\s*[-–—]\s*clean(?:\s+version)?\s*$""")
+        // Exceeds MATCH_SCORE_MARGIN so orderCandidates() won't float a clean hi-res
+        // edition ahead of the explicit master.
+        private const val EXPLICIT_MATCH_BONUS = 150
 
         fun extractCoreTitle(title: String): String {
             return title
@@ -1125,6 +1123,7 @@ class LosslessMusicApi @Inject constructor(
                     audioQuality = track.audioQuality,
                     bitDepth = track.bitDepth,
                     directStreamUrl = track.directStreamUrl,
+                    isExplicit = track.explicitFlag,
                 )
             }
             .mapNotNull { item ->
@@ -1330,10 +1329,14 @@ class LosslessMusicApi @Inject constructor(
                 // Atmos is a property of the STREAM (audioMode flag or spatial
                 // URL), never of the request: a stereo fallback for an Atmos
                 // preference must be labeled (and badged) as what it is.
-                val isStreamAtmos = stream?.isDolbyAtmos == true ||
-                    (stream?.audioMode?.contains("ATMOS", ignoreCase = true) == true) ||
-                    isAtmosCodec(stream?.codec) ||
-                    isAtmosStreamUrl(rawUrl)
+                // The flag often describes the song, not these bytes, so a manifest that names a stereo codec wins.
+                val manifestCodec = manifestCodecOf(rawUrl)?.lowercase().orEmpty()
+                val isStreamAtmos = !manifestCodec.contains("flac") && !manifestCodec.contains("mp4a") && (
+                    stream?.isDolbyAtmos == true ||
+                        (stream?.audioMode?.contains("ATMOS", ignoreCase = true) == true) ||
+                        isAtmosCodec(stream?.codec) ||
+                        isAtmosStreamUrl(rawUrl)
+                    )
 
                 // Atmos isolation: a hi-res/CD/320 request must never come home
                 // as Dolby (the URL check above misses manifests whose
@@ -1348,12 +1351,11 @@ class LosslessMusicApi @Inject constructor(
                 val streamSampleRate = stream?.sampleRate ?: 0.0
                 val rawSampleRate = if (streamSampleRate > 1000.0) streamSampleRate else if (streamSampleRate > 0.0) streamSampleRate * 1000.0 else 44100.0
                 val effectiveSampleRate = manifestSampleRate?.toDouble() ?: rawSampleRate
-                val streamCodec = stream?.codec.orEmpty().lowercase()
+                val streamCodec = manifestCodec.ifBlank { stream?.codec.orEmpty().lowercase() }
                 val isLossyCodec = streamCodec.contains("mp4a") || streamCodec.contains("aac") || streamCodec.contains("mp3") || streamCodec.contains("opus")
                 val rawUrlPath = rawUrl.substringBefore('?').lowercase()
-                val manifestCodec = manifestCodecOf(rawUrl)?.lowercase().orEmpty()
                 val explicitLosslessStream = !isLossyCodec && (
-                    streamCodec.contains("flac") || manifestCodec.contains("flac") ||
+                    streamCodec.contains("flac") ||
                         rawUrlPath.endsWith(".flac") || (stream?.bitDepth ?: candidate.bitDepth ?: 0) > 16 ||
                         effectiveSampleRate > 48_000.0
                     )
@@ -1365,6 +1367,12 @@ class LosslessMusicApi @Inject constructor(
                         stream?.audioQuality.equals("low", ignoreCase = true) ||
                         q == "high" || q == "low"
                     )
+
+                // No Dolby for this song: AAC here must not beat the lossless tiers below.
+                if (wantAtmos && !isStreamAtmos && isLossyStream) {
+                    Log.i(TAG, "resolveFromAddon: candidate $trackId answered atmos with $streamCodec; trying the next candidate")
+                    continue
+                }
 
                 val isHiResFlagged = !isLossyStream && (candidate.isHiResFlagged() ||
                     stream?.quality?.contains("HI_RES", ignoreCase = true) == true ||
@@ -1534,7 +1542,7 @@ class LosslessMusicApi @Inject constructor(
         val expectedAlbumLangs = albumVersionMarkers(expectedAlbum) intersect LANGUAGE_TOKENS
         val wantedVersions = wanted.versions + expectedAlbumLangs
         val rawAlbumMarks = albumVersionMarkers(item.albumTitle)
-        val albumMarks = rawAlbumMarks + (extractLanguages(item.albumTitle) intersect wantedVersions)
+        val albumMarks = rawAlbumMarks + (SongLanguage.of(item.albumTitle) intersect wantedVersions)
         val extraAlbumVariants = rawAlbumMarks - ALBUM_NEUTRAL_VERSION_WORDS
         val effectiveVersions = got.versions + (albumMarks intersect wantedVersions) + extraAlbumVariants
         // A singer's own cut is often catalogued as "Saiyaara Reprise - Female"
@@ -1608,8 +1616,8 @@ class LosslessMusicApi @Inject constructor(
         }
 
         // Bug #2: same title + same artist in another language (Telugu vs Hindi vs Tamil)
-        val expectedLanguages = extractLanguages("$title ${expectedAlbum.orEmpty()}")
-        val candidateLanguages = extractLanguages("${item.title} ${item.albumTitle}")
+        val expectedLanguages = SongLanguage.of("$title ${expectedAlbum.orEmpty()}")
+        val candidateLanguages = SongLanguage.of("${item.title} ${item.albumTitle}")
         if (expectedLanguages.isNotEmpty() && candidateLanguages.isNotEmpty() &&
             expectedLanguages.intersect(candidateLanguages).isEmpty()
         ) {
@@ -1672,40 +1680,26 @@ class LosslessMusicApi @Inject constructor(
         }
         durationDifference?.let { score += (maxDurationDifference - it) * 5 }
         if (softVersionOnly) score -= SOFT_VERSION_PENALTY
+
+        // Prefer explicit editions by default (and clean only when explicitly requested)
+        // without rejecting the other edition when it is the only one available.
+        val targetExplicit = explicitPreference(title, expectedAlbum.orEmpty(), flag = null)
+        val candidateExplicit = explicitPreference(item.title, item.albumTitle, item.isExplicit)
+        val wantClean = targetExplicit == false
+        if (candidateExplicit != null) {
+            score += if ((candidateExplicit == false) == wantClean) EXPLICIT_MATCH_BONUS else -EXPLICIT_MATCH_BONUS
+        }
         return score
     }
 
-    private fun extractLanguages(raw: String): Set<String> {
-        if (raw.isBlank()) return emptySet()
-        val result = mutableSetOf<String>()
-        if (Regex("""\p{Script=Telugu}""").containsMatchIn(raw)) result += "telugu"
-        if (Regex("""\p{Script=Tamil}""").containsMatchIn(raw)) result += "tamil"
-        if (Regex("""\p{Script=Kannada}""").containsMatchIn(raw)) result += "kannada"
-        if (Regex("""\p{Script=Malayalam}""").containsMatchIn(raw)) result += "malayalam"
-        if (Regex("""\p{Script=Gurmukhi}""").containsMatchIn(raw)) result += "punjabi"
-        if (Regex("""\p{Script=Bengali}""").containsMatchIn(raw)) result += "bengali"
-        if (Regex("""\p{Script=Gujarati}""").containsMatchIn(raw)) result += "gujarati"
-        if (Regex("""\p{Script=Devanagari}""").containsMatchIn(raw)) result += "hindi"
-        if (Regex("""\p{Script=Hangul}""").containsMatchIn(raw)) result += "korean"
-        if (Regex("""\p{Script=Hiragana}|\p{Script=Katakana}""").containsMatchIn(raw)) result += "japanese"
-
-        val tokens = normalizeText(raw).split(' ').toSet()
-        for (token in tokens) {
-            when (token) {
-                "panjabi" -> result += "punjabi"
-                "bangla" -> result += "bengali"
-                "espanol" -> result += "spanish"
-                "francais" -> result += "french"
-                "deutsch" -> result += "german"
-                "italiano" -> result += "italian"
-                "portugues" -> result += "portuguese"
-                "farsi" -> result += "persian"
-                "sinhalese" -> result += "sinhala"
-                "filipino" -> result += "tagalog"
-                in LANGUAGE_TOKENS -> result += token
-            }
+    private fun explicitPreference(title: String, album: String, flag: Boolean?): Boolean? {
+        if (flag != null) return flag
+        val text = "$title $album"
+        return when {
+            EXPLICIT_VERSION_MARKER.containsMatchIn(text) -> true
+            CLEAN_VERSION_MARKER.containsMatchIn(title) || CLEAN_VERSION_MARKER.containsMatchIn(album) -> false
+            else -> null
         }
-        return result
     }
 
     internal fun hasAlbumOrContextOverlap(
@@ -1753,21 +1747,23 @@ class LosslessMusicApi @Inject constructor(
         title: String,
         expectedAlbum: String?,
     ): List<TidalCandidateItem>? {
-        val expectedLanguages = extractLanguages("$title ${expectedAlbum.orEmpty()}")
-        val verifiedLanguages = verified.map { extractLanguages("${it.title} ${it.albumTitle}") }
+        val expectedLanguages = SongLanguage.of("$title ${expectedAlbum.orEmpty()}")
+        val verifiedLanguages = verified.map { SongLanguage.of("${it.title} ${it.albumTitle}") }
         if (expectedLanguages.isNotEmpty()) {
             val matching = verified.filterIndexed { i, _ ->
                 verifiedLanguages[i].intersect(expectedLanguages).isNotEmpty()
             }
             if (matching.isNotEmpty()) return matching
             val matchingAll = allScored.filter {
-                extractLanguages("${it.title} ${it.albumTitle}").intersect(expectedLanguages).isNotEmpty()
+                SongLanguage.of("${it.title} ${it.albumTitle}").intersect(expectedLanguages).isNotEmpty()
             }
             if (matchingAll.isNotEmpty()) return matchingAll
-            return verified
+            // "(Hindi)" was asked for by name and no copy says it is: the untagged one is usually
+            // the film's original language, so leave it to YouTube.
+            return verified.takeIf { SongLanguage.named("$title ${expectedAlbum.orEmpty()}").isEmpty() }
         }
 
-        val allLanguages = allScored.map { extractLanguages("${it.title} ${it.albumTitle}") }
+        val allLanguages = allScored.map { SongLanguage.of("${it.title} ${it.albumTitle}") }
         if (allLanguages.flatten().toSet().size > 1) return null
 
         val hasExplicitAlbumLangTag = allScored.any {

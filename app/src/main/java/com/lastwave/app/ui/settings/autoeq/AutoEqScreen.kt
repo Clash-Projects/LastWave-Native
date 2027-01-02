@@ -1,5 +1,10 @@
 package com.lastwave.app.ui.settings.autoeq
 
+import com.lastwave.app.ui.common.roundedViewport
+import com.lastwave.app.ui.theme.LiquidSlider
+import com.lastwave.app.ui.theme.LocalIosTheme
+import com.lastwave.app.ui.skin.SkinCard
+import com.lastwave.app.ui.skin.SkinCornerShape
 import android.content.Intent
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -43,29 +48,28 @@ import androidx.compose.material.icons.rounded.Headphones
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.Share
-import androidx.compose.material3.AlertDialog
+import com.lastwave.app.ui.skin.SkinAlertDialog as AlertDialog
 import androidx.compose.material3.AssistChip
-import androidx.compose.material3.Button
+import com.lastwave.app.ui.theme.ThemedButton as Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.DropdownMenu
+import com.lastwave.app.ui.skin.SkinDropdownMenu as DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilledTonalButton
+import com.lastwave.app.ui.theme.ThemedFilledTonalButton as FilledTonalButton
 import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
+import com.lastwave.app.ui.theme.ThemedIcon as Icon
+import com.lastwave.app.ui.theme.ThemedIconButton as IconButton
 import androidx.compose.material3.LinearWavyProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.OutlinedButton
+import com.lastwave.app.ui.skin.SkinModalBottomSheet as ModalBottomSheet
+import com.lastwave.app.ui.theme.ThemedOutlinedButton as OutlinedButton
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Slider
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Switch
+import com.lastwave.app.ui.theme.ThemedSwitch as Switch
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
+import com.lastwave.app.ui.theme.ThemedTextButton as TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -370,7 +374,7 @@ private fun profileLabel(state: AutoEqState): String {
 private fun SectionCard(content: @Composable () -> Unit) {
     Surface(
         modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp),
-        shape = RoundedCornerShape(28.dp),
+        shape = SkinCornerShape(28.dp),
         color = MaterialTheme.colorScheme.surfaceContainerLow,
     ) {
         Column(Modifier.padding(20.dp)) { content() }
@@ -388,7 +392,7 @@ private fun ProfileCard(
 ) {
     Surface(
         modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp),
-        shape = RoundedCornerShape(32.dp),
+        shape = SkinCornerShape(32.dp),
         color = MaterialTheme.colorScheme.primaryContainer,
         contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
     ) {
@@ -520,7 +524,7 @@ private fun AdjustSlider(
         Text(label, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
         Text(format(local.toDouble()), style = MaterialTheme.typography.labelLarge)
     }
-    Slider(
+    LiquidSlider(
         value = local,
         onValueChange = { local = (PeqMath.roundTo(it.toDouble(), step)).toFloat() },
         onValueChangeFinished = { onCommit(local.toDouble()) },
@@ -536,7 +540,7 @@ private fun PreampRow(settings: PeqSettings, viewModel: AutoEqViewModel) {
         Text("%+.1f dB".format(Locale.ROOT, local), style = MaterialTheme.typography.labelLarge)
         TextButton(onClick = { viewModel.autoPreamp() }) { Text(stringResource(R.string.autoeq_preamp_auto)) }
     }
-    Slider(
+    LiquidSlider(
         value = local,
         onValueChange = { local = PeqMath.roundTo(it.toDouble(), 0.1).toFloat() },
         onValueChangeFinished = { viewModel.setPreamp(local.toDouble()) },
@@ -553,9 +557,9 @@ private fun FilterRow(
     onChange: (PeqFilter) -> Unit,
     onDelete: () -> Unit,
 ) {
-    Card(
+    SkinCard(
         modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
-        shape = RoundedCornerShape(18.dp),
+        shape = SkinCornerShape(18.dp),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
     ) {
         Column(Modifier.padding(horizontal = 12.dp, vertical = 8.dp)) {
@@ -708,7 +712,7 @@ private fun FilterRow(
                         Text(stringResource(R.string.autoeq_gain), style = MaterialTheme.typography.bodySmall, modifier = Modifier.weight(1f))
                         Text("%+.1f dB".format(Locale.ROOT, gain), style = MaterialTheme.typography.labelMedium)
                     }
-                    Slider(
+                    LiquidSlider(
                         value = gain,
                         onValueChange = { gain = PeqMath.roundTo(it.toDouble(), 0.1).toFloat() },
                         onValueChangeFinished = { onChange(filter.copy(gainDb = gain.toDouble())) },
@@ -752,7 +756,7 @@ private fun LogSlider(
         Text(label, style = MaterialTheme.typography.bodySmall, modifier = Modifier.weight(1f))
         Text(format(current), style = MaterialTheme.typography.labelMedium)
     }
-    Slider(
+    LiquidSlider(
         value = position,
         onValueChange = { position = it },
         onValueChangeFinished = { onCommit(current) },
@@ -889,7 +893,7 @@ private fun SearchSheet(viewModel: AutoEqViewModel, onDismiss: () -> Unit) {
     val indexState by viewModel.indexState.collectAsStateWithLifecycle()
     val busy by viewModel.busy.collectAsStateWithLifecycle()
     LaunchedEffect(Unit) { viewModel.loadIndex() }
-    ModalBottomSheet(onDismissRequest = onDismiss, sheetState = sheetState) {
+    ModalBottomSheet(dismissOnBack = true, onDismissRequest = onDismiss, sheetState = sheetState) {
         Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
             Text(stringResource(R.string.autoeq_search_title), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
             Spacer(Modifier.height(8.dp))
@@ -920,7 +924,7 @@ private fun SearchSheet(viewModel: AutoEqViewModel, onDismiss: () -> Unit) {
                 else -> Unit
             }
             if (busy) LinearWavyProgressIndicator(Modifier.fillMaxWidth())
-            LazyColumn(modifier = Modifier.fillMaxWidth().heightIn(min = 200.dp, max = 520.dp)) {
+            LazyColumn(modifier = Modifier.fillMaxWidth().heightIn(min = 200.dp, max = 520.dp).roundedViewport()) {
                 items(results, key = { it.encodedPath }) { entry ->
                     Column(
                         Modifier
@@ -931,7 +935,7 @@ private fun SearchSheet(viewModel: AutoEqViewModel, onDismiss: () -> Unit) {
                         Text(entry.name, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Medium)
                         Text(entry.subtitle, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
-                    HorizontalDivider()
+                    if (!LocalIosTheme.current) HorizontalDivider()
                 }
             }
             if (query.isNotBlank() && results.isEmpty() && indexState == AutoEqViewModel.IndexState.READY) {

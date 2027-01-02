@@ -107,6 +107,9 @@ internal fun resolveMiniLyricsLine(
 }
 
 @Composable
+internal fun compactPreviewHeight() = with(LocalDensity.current) { 32.sp.toDp() + 4.dp }
+
+@Composable
 internal fun NowPlayingMiniLyrics(
     enabled: Boolean,
     trackKey: String,
@@ -119,6 +122,7 @@ internal fun NowPlayingMiniLyrics(
     textColor: Color = LocalPlayerForeground.current.copy(alpha = 0.88f),
     textAlign: TextAlign = if (LocalLyricsAlignment.current.centered) TextAlign.Center else TextAlign.Start,
     playbackSpeed: Float = 1f,
+    compact: Boolean = false,
 ) {
     if (!enabled) return
     // Keying by track discards the outgoing track's exit state immediately so
@@ -174,10 +178,10 @@ internal fun NowPlayingMiniLyrics(
         val baseStyle = MaterialTheme.typography.bodyMedium
         val density = LocalDensity.current
         val glowRadius = with(density) { 6.dp.toPx() }
-        val textStyle = remember(baseStyle, glowRadius, textColor) {
+        val textStyle = remember(baseStyle, glowRadius, textColor, compact) {
             baseStyle.copy(
-                fontSize = 15.sp,
-                lineHeight = 20.sp,
+                fontSize = if (compact) 14.sp else 15.sp,
+                lineHeight = if (compact) 16.sp else 20.sp,
                 fontWeight = FontWeight.Bold,
                 letterSpacing = (-0.1).sp,
                 shadow = Shadow(textColor.copy(alpha = 0.4f), Offset.Zero, glowRadius),
@@ -186,7 +190,7 @@ internal fun NowPlayingMiniLyrics(
         val positionMs = remember(clock) { { framePositionMs.longValue + offsetState } }
         val alignment = if (textAlign == TextAlign.Center) Alignment.BottomCenter else Alignment.BottomStart
         // Reserve both rows at the user's font scale so line changes cannot move the controls.
-        val slotHeight = (with(density) { textStyle.lineHeight.toDp() * 2 } + 8.dp).coerceAtLeast(48.dp)
+        val slotHeight = if (compact) compactPreviewHeight() else (with(density) { textStyle.lineHeight.toDp() * 2 } + 8.dp).coerceAtLeast(48.dp)
         Box(modifier = modifier.height(slotHeight), contentAlignment = alignment) {
             AnimatedVisibility(
                 visible = isVisible,
@@ -217,7 +221,7 @@ internal fun NowPlayingMiniLyrics(
                             role = Role.Button,
                             onClick = hapticClick(action = onOpenFullLyrics),
                         )
-                        .padding(vertical = 4.dp),
+                        .padding(vertical = if (compact) 2.dp else 4.dp),
                     contentAlignment = alignment,
                 ) {
                     AnimatedContent(

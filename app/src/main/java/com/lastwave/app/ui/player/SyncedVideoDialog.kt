@@ -1,5 +1,6 @@
 package com.lastwave.app.ui.player
 
+import com.lastwave.app.ui.skin.SkinCornerShape
 import android.app.Activity
 import android.content.pm.ActivityInfo
 import android.os.SystemClock
@@ -78,9 +79,9 @@ import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.Replay10
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.FilledTonalButton
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
+import com.lastwave.app.ui.theme.ThemedFilledTonalButton as FilledTonalButton
+import com.lastwave.app.ui.theme.ThemedIcon as Icon
+import com.lastwave.app.ui.theme.ThemedIconButton as IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Slider
@@ -176,7 +177,8 @@ fun SyncedVideoPlayerDialog(
 
     val context = LocalContext.current
     val view = LocalView.current
-    val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    val videoState by viewModel.uiState.collectAsStateWithLifecycle()
+    val uiState = viewModel.stateFor(track, videoState)
     val playerState by musicPlayer.stateWithoutProgress.collectAsStateWithLifecycle()
     val progressState by musicPlayer.progressState.collectAsStateWithLifecycle()
 
@@ -189,8 +191,8 @@ fun SyncedVideoPlayerDialog(
     var doubleTapFeedback by remember { mutableStateOf<String?>(null) }
     var showQualityDialog by remember { mutableStateOf(false) }
 
-    LaunchedEffect(track) {
-        viewModel.loadVideo(track.title, track.artist, track.videoId, track.durationMs)
+    LaunchedEffect(track.videoEntry()) {
+        viewModel.loadVideo(track)
     }
 
     // Auto-hide controls in fullscreen after inactivity
@@ -434,7 +436,7 @@ fun SyncedVideoPlayerDialog(
 
             Surface(
                 modifier = contentModifier,
-                shape = if (isFullscreen) RoundedCornerShape(0.dp) else RoundedCornerShape(28.dp),
+                shape = if (isFullscreen) SkinCornerShape(0.dp) else SkinCornerShape(28.dp),
                 color = if (isFullscreen) Color.Black else MaterialTheme.colorScheme.surfaceContainerHigh,
                 tonalElevation = 6.dp,
             ) {
@@ -491,7 +493,7 @@ fun SyncedVideoPlayerDialog(
                                     Row(
                                         verticalAlignment = Alignment.CenterVertically,
                                         modifier = Modifier
-                                            .clip(RoundedCornerShape(50))
+                                            .clip(SkinCornerShape(50))
                                             .clickable { showQualityDialog = true }
                                             .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.7f))
                                             .padding(horizontal = 7.dp, vertical = 2.dp),
@@ -509,8 +511,8 @@ fun SyncedVideoPlayerDialog(
                                     }
                                 }
                             }
-                            IconButton(
-                                onClick = { viewModel.openVideoPicker(track.title, track.artist, track.videoId, track.durationMs) },
+                            if (!track.startInVideoMode) IconButton(
+                                onClick = { viewModel.openVideoPicker(track) },
                                 modifier = Modifier.size(36.dp),
                             ) {
                                 Icon(
@@ -560,7 +562,7 @@ fun SyncedVideoPlayerDialog(
                                 if (isFullscreen) Modifier.weight(1f)
                                 else Modifier
                                     .aspectRatio(16f / 9f)
-                                    .clip(RoundedCornerShape(20.dp))
+                                    .clip(SkinCornerShape(20.dp))
                             )
                             .background(Color.Black)
                             .videoTapGestures(
@@ -676,7 +678,7 @@ fun SyncedVideoPlayerDialog(
                                 )
                                 Spacer(Modifier.height(12.dp))
                                 FilledTonalButton(
-                                    onClick = { viewModel.retry(track.title, track.artist, track.videoId, track.durationMs) },
+                                    onClick = { viewModel.retry(track) },
                                     colors = ButtonDefaults.filledTonalButtonColors(
                                         containerColor = MaterialTheme.colorScheme.primary,
                                         contentColor = MaterialTheme.colorScheme.onPrimary,
@@ -697,7 +699,7 @@ fun SyncedVideoPlayerDialog(
                         doubleTapFeedback?.let { feedback ->
                             Box(
                                 modifier = Modifier
-                                    .clip(RoundedCornerShape(50))
+                                    .clip(SkinCornerShape(50))
                                     .background(Color.Black.copy(alpha = 0.65f))
                                     .padding(horizontal = 16.dp, vertical = 8.dp),
                             ) {
@@ -762,7 +764,7 @@ fun SyncedVideoPlayerDialog(
                                     Row(
                                         verticalAlignment = Alignment.CenterVertically,
                                         modifier = Modifier
-                                            .clip(RoundedCornerShape(50))
+                                            .clip(SkinCornerShape(50))
                                             .background(Color(0xFF4CAF50).copy(alpha = 0.22f))
                                             .padding(horizontal = 9.dp, vertical = 3.dp),
                                     ) {
@@ -781,8 +783,8 @@ fun SyncedVideoPlayerDialog(
                                         )
                                     }
                                     Spacer(Modifier.width(8.dp))
-                                    IconButton(
-                                        onClick = { viewModel.openVideoPicker(track.title, track.artist, track.videoId, track.durationMs) },
+                                    if (!track.startInVideoMode) IconButton(
+                                        onClick = { viewModel.openVideoPicker(track) },
                                     ) {
                                         Icon(Icons.Rounded.Search, contentDescription = textContext.getString(R.string.player_choose_a_different_video), tint = Color.White)
                                     }
@@ -791,7 +793,7 @@ fun SyncedVideoPlayerDialog(
                                     Row(
                                         verticalAlignment = Alignment.CenterVertically,
                                         modifier = Modifier
-                                            .clip(RoundedCornerShape(50))
+                                            .clip(SkinCornerShape(50))
                                             .clickable { showQualityDialog = true }
                                             .background(Color.White.copy(alpha = 0.18f))
                                             .padding(horizontal = 9.dp, vertical = 4.dp),
@@ -1024,7 +1026,7 @@ fun SyncedVideoPlayerDialog(
             onDismiss = { showQualityDialog = false },
         )
     }
-    VideoCandidatePickerDialog(viewModel, track)
+    if (!track.startInVideoMode) VideoCandidatePickerDialog(viewModel, track)
 }
 
 private enum class DialogFullscreenMode { NONE, LANDSCAPE_16_9, PORTRAIT_9_16 }

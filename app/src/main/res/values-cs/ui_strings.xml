@@ -101,7 +101,7 @@
     <string name="player_android_native_haptics" formatted="false">"Android nativní hmaty"</string>
     <string name="profile_settings_sub" formatted="false">"Nastavení aplikace a možnosti zvuku"</string>
     <string name="set_scrobbler_browser_approval_sub" formatted="false">"Schválit ve svém prohlížeči. Kdykoliv se můžete odpojit — statistiky fungují lokálně."</string>
-    <string name="set_prefer_canvas_sub" formatted="false">"Zeptejte se Spotify nejprve před Apple Music, Tidal a komunitní umělecká díla"</string>
+    <string name="set_prefer_canvas_sub" formatted="false">"Zeptejte se Spotify nejprve před Apple Music a komunitní umělecká díla"</string>
     <string name="player_audio_controls" formatted="false">"Ovládání zvuku"</string>
     <string name="set_automix" formatted="false">"AutoMix"</string>
     <string name="set_autoplay_similar_songs" formatted="false">"Automatické přehrávání podobných skladeb"</string>
@@ -267,7 +267,6 @@
     <string name="player_speed_and_pitch" formatted="false">"Rychlost &amp; Sklon"</string>
     <string name="set_spotify_account" formatted="false">"Účet Spotify"</string>
     <string name="set_canvas" formatted="false">"Spotify Canvas (Looping videa na pozadí)"</string>
-    <string name="set_standard_320_kbps_mp3" formatted="false">"Standardní (320 kbps MP3)"</string>
     <string name="player_standard_definition" formatted="false">"Standardní definice"</string>
     <string name="set_standard_quality" formatted="false">"Standardní kvalita"</string>
     <string name="player_standby_deck_empty" formatted="false">"Pohotovostní balíček je prázdný"</string>
@@ -325,7 +324,6 @@
     <string name="set_import" formatted="false">"Vaše Spotify playlist"</string>
     <string name="profile_top_artists_tracks_recaps" formatted="false">"Tvoje nejlepší umělci, stopy &amp; znovu"</string>
     <string name="set_youtube_music_account" formatted="false">"YouTube Music účet"</string>
-    <string name="set_download_quality_fallback_sub" formatted="false">"YouTube Music se stahuje striktně podle (nikdy neupgrade). Dolby Atmos se stahuje pouze při výběru — jinak se nikdy nestáhne. Atmos spadne zpět na Hi-Res → CD → 320 kbps → YouTube. Hi-Res kroky dolů na nižší úrovně, pak YouTube vydrží."</string>
     <string name="set_streaming_quality_fallback_sub" formatted="false">"YouTube Music hraje striktně jako (nikdy neupgrade). Dolby Atmos hraje pouze při výběru — jinak nikdy nehraje. Atmos padá zpět na Hi-Res → CD → 320 kbps → YouTube. Hi-Res kroky dolů pro nižší bezztrátové úrovně, pak YouTube vydrží."</string>
     <string name="player_youtube_video_link_or_id" formatted="false">"YouTube video odkaz nebo ID"</string>
     <string name="pl_value_folders">"%1$s složky"</string>

@@ -101,7 +101,7 @@
     <string name="player_android_native_haptics" formatted="false">"Android 原生觸覺"</string>
     <string name="profile_settings_sub" formatted="false">"应用程序首选项和音频选项"</string>
     <string name="set_scrobbler_browser_approval_sub" formatted="false">"在瀏覽器中批准。您可以隨時斷開連線—統計資料在本地繼續運作。"</string>
-    <string name="set_prefer_canvas_sub" formatted="false">"先詢問 Spotify，然後再問 Apple Music、Tidal 和社區藝術作品"</string>
+    <string name="set_prefer_canvas_sub" formatted="false">"先詢問 Spotify，然後再問 Apple Music 和社區藝術作品"</string>
     <string name="player_audio_controls" formatted="false">"音訊控制"</string>
     <string name="set_automix" formatted="false">"自動混音"</string>
     <string name="set_autoplay_similar_songs" formatted="false">"自動播放類似歌曲"</string>
@@ -267,7 +267,6 @@
     <string name="player_speed_and_pitch" formatted="false">"速度 &amp; 螺距"</string>
     <string name="set_spotify_account" formatted="false">"Spotify 帳戶"</string>
     <string name="set_canvas" formatted="false">"Spotify 畫布（循環背景影片）"</string>
-    <string name="set_standard_320_kbps_mp3" formatted="false">"標準（320 kbps MP3）"</string>
     <string name="player_standard_definition" formatted="false">"標準清晰度"</string>
     <string name="set_standard_quality" formatted="false">"標準品質"</string>
     <string name="player_standby_deck_empty" formatted="false">"備用甲板空"</string>
@@ -325,7 +324,6 @@
     <string name="set_import" formatted="false">"您的 Spotify 播放列表"</string>
     <string name="profile_top_artists_tracks_recaps" formatted="false">"您的頂尖藝術家，曲目 &amp; 回顧"</string>
     <string name="set_youtube_music_account" formatted="false">"YouTube Music 帳戶"</string>
-    <string name="set_download_quality_fallback_sub" formatted="false">"YouTube Music 嚴格按原樣下載（從不升級）。杜比全景聲 (Dolby Atmos) 僅在選擇時才下載，否則永遠不會下載。 Atmos 回退到 Hi-Res → CD → 320 kbps → YouTube。 Hi-Res 降到較低級別，然後是 YouTube。"</string>
     <string name="set_streaming_quality_fallback_sub" formatted="false">"YouTube Music 嚴格原樣播放（從不升級）。杜比全景聲 (Dolby Atmos) 僅在選擇時播放，否則永遠不會播放。 Atmos 回退到 Hi-Res → CD → 320 kbps → YouTube。 Hi-Res 降級到較低的無損級別，然後是 YouTube。"</string>
     <string name="player_youtube_video_link_or_id" formatted="false">"YouTube 影片連結或 ID"</string>
     <string name="pl_value_folders">"%1$s 資料夾"</string>

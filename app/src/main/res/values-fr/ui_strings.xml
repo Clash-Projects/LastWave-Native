@@ -101,7 +101,7 @@
     <string name="player_android_native_haptics" formatted="false">"haptics natifs d'Android"</string>
     <string name="profile_settings_sub" formatted="false">"Préférences de l'application et options audio"</string>
     <string name="set_scrobbler_browser_approval_sub" formatted="false">"Approuver dans votre navigateur. Vous pouvez vous déconnecter à tout moment — les statistiques continuent de fonctionner localement."</string>
-    <string name="set_prefer_canvas_sub" formatted="false">"Demandez d'abord à Spotify avant d'Apple Music, de Tidal et d'œuvres d'art communautaires"</string>
+    <string name="set_prefer_canvas_sub" formatted="false">"Demandez d'abord à Spotify avant d'Apple Music et d'œuvres d'art communautaires"</string>
     <string name="player_audio_controls" formatted="false">"Contrôles audio"</string>
     <string name="set_automix" formatted="false">"AutoMix"</string>
     <string name="set_autoplay_similar_songs" formatted="false">"Lecture automatique des chansons similaires"</string>
@@ -267,7 +267,6 @@
     <string name="player_speed_and_pitch" formatted="false">"Vitesse &amp; Pitch"</string>
     <string name="set_spotify_account" formatted="false">"Compte Spotify"</string>
     <string name="set_canvas" formatted="false">"Toile Spotify (Looping background videos)"</string>
-    <string name="set_standard_320_kbps_mp3" formatted="false">"Standard (320 kbps MP3)"</string>
     <string name="player_standard_definition" formatted="false">"Définition standard"</string>
     <string name="set_standard_quality" formatted="false">"Qualité standard"</string>
     <string name="player_standby_deck_empty" formatted="false">"Deck en veille vide"</string>
@@ -325,7 +324,6 @@
     <string name="set_import" formatted="false">"Vos playlists Spotify"</string>
     <string name="profile_top_artists_tracks_recaps" formatted="false">"Vos meilleurs artistes, suivent &amp; résumés"</string>
     <string name="set_youtube_music_account" formatted="false">"Compte de musique YouTube"</string>
-    <string name="set_download_quality_fallback_sub" formatted="false">"YouTube Music télécharge strictement tel quel (ne se met jamais à jour). Dolby Atmos ne télécharge que si sélectionné, sinon il ne se télécharge jamais. Atmos retourne à Hi-Res → CD → 320 kbps → YouTube."</string>
     <string name="set_streaming_quality_fallback_sub" formatted="false">"YouTube Music joue strictement comme étant (ne se met jamais à jour). Dolby Atmos ne joue que s’il est sélectionné — sinon il ne joue jamais. Atmos retourne à Hi-Res → CD → 320 kbps → YouTube."</string>
     <string name="player_youtube_video_link_or_id" formatted="false">"Lien vidéo YouTube ou ID"</string>
     <string name="pl_value_folders">"Dossiers %1$s"</string>

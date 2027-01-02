@@ -2,8 +2,6 @@
 <resources>
     <string name="widget_name">Última Wave Jogador</string>
     <string name="widget_description">Artwork, rastrear detalhes e controles de reprodução para cada app de mídia</string>
-    <string name="widget_obsidian_name">Vidro Obsidiana da Última Onda</string>
-    <string name="widget_obsidian_description">Vidro obsidiano congelado com profundidade translucente e borda de cristal</string>
     <!-- Wave home-screen widgets -->
     <string name="wave_widget_strip_name">Strip da Última Onda · 3×1–4×1</string>
     <string name="wave_widget_strip_description">Full-cover player com tipo, anterior, reproduzir, próxima e misturar; redimensionar entre 3×1 e 4×1</string>
@@ -192,7 +190,7 @@
     <string name="settings_studio_clarity_on">Som aberto e claro cristalino • detalhe do ar • separação limpa</string>
     <string name="settings_studio_clarity_off">Saída original sem forma</string>
     <string name="settings_canvas_enabled">Tela de Álbum Animada</string>
-    <string name="settings_canvas_enabled_sub">Loops de arte de movimento de streaming de Apple Music, Tidal e comunidade</string>
+    <string name="settings_canvas_enabled_sub">Loops de arte de movimento de streaming de Apple Music e comunidade</string>
     <string name="settings_canvas_full_bleed">Arte em tela cheia</string>
     <string name="settings_canvas_full_bleed_sub">Artes de borda na tela cheia para faixas estáticas e animadas</string>
     <string name="settings_canvas_gradient_blur">Desfoque no gradiente na tela</string>
@@ -682,7 +680,6 @@
     <string name="artist_sort_recent">Recente</string>
     <string name="artist_sort_known">Músicas que eu conheço</string>
     <string name="pl_filter_all">TODOS</string>
-    <string name="pl_filter_generated">Gerado</string>
     <string name="pl_filter_ytmusic">Música YT</string>
     <string name="pl_filter_spotify">Spotify</string>
     <string name="pl_filter_imported">Importado</string>

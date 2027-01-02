@@ -1,5 +1,21 @@
 package com.lastwave.app.data.newreleases
 
+import android.graphics.Bitmap
+import android.net.Uri
+import androidx.core.graphics.drawable.toBitmap
+import coil.imageLoader
+import coil.request.ImageRequest
+import coil.request.SuccessResult
+import com.lastwave.app.data.music.YtFetchResult
+import com.lastwave.app.data.playlist.SavedLibraryCollections
+import com.lastwave.app.data.repository.SongPlayStatsRepository
+import com.lastwave.app.ui.navigation.Screen
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.coroutineScope
+import kotlinx.serialization.encodeToString
+import kotlinx.serialization.json.Json
+import java.util.Calendar
 import android.Manifest
 import android.app.NotificationChannel
 import android.app.NotificationManager
@@ -33,7 +49,6 @@ import dagger.hilt.components.SingletonComponent
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withTimeoutOrNull
-import org.json.JSONArray
 import java.security.MessageDigest
 import java.util.concurrent.TimeUnit
 
@@ -71,6 +86,8 @@ object NewReleaseNotifications {
     internal const val CHANNEL_ID = "new_music_releases"
     internal const val PREFS = "new_release_notifications"
     private const val NOTIFICATION_ID = 6_301
+    private const val TAG_PREFIX = "lastwave.release."
+    internal const val LEDGER = "artist_release_history_v1"
 
     // In-app switch: OriginOS and some other skins hide Android's per-channel toggles.
     fun isUserEnabled(context: Context) =
@@ -78,8 +95,19 @@ object NewReleaseNotifications {
 
     // Same lock as show()'s final check + notify, so an alert can't post right after the switch turns off.
     fun setUserEnabled(context: Context, on: Boolean) = synchronized(this) {
-        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putBoolean("enabled", on).apply()
-        if (!on) NotificationManagerCompat.from(context).cancel(NOTIFICATION_ID)
+        val edit = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putBoolean("enabled", on)
+        if (!on) {
+            edit.remove(LEDGER)
+            cancelAlerts(context)
+        }
+        edit.apply()
+    }
+
+    internal fun cancelAlerts(context: Context) {
+        val manager = context.getSystemService(NotificationManager::class.java) ?: return
+        manager.cancel(NOTIFICATION_ID)
+        manager.activeNotifications.filter { it.tag?.startsWith(TAG_PREFIX) == true }
+            .forEach { manager.cancel(it.tag, it.id) }
     }
 
     fun schedule(context: Context) {
@@ -122,31 +150,52 @@ object NewReleaseNotifications {
                 ?.getNotificationChannel(CHANNEL_ID)?.importance != NotificationManager.IMPORTANCE_NONE
     }
 
-    internal fun show(context: Context, releases: List<YouTubePlaylistSummary>) {
-        if (releases.isEmpty() || !enabled(context)) return
+    internal fun destination(intent: Intent): String {
+        val uri = intent.data
+        // Also handle taps on the previous version's outstanding digest.
+        val id = uri?.lastPathSegment
+        if (uri?.scheme != "lastwave" || uri.host != "release" || id == null || !releaseId.matches(id)) {
+            return Screen.NewReleases.route
+        }
+        val title = intent.getStringExtra("title")?.take(300)?.takeIf { it.isNotBlank() }
+            ?: return Screen.NewReleases.route
+        return Screen.AlbumDetail.createRoute(title, intent.getStringExtra("artist").orEmpty().take(300), id)
+    }
+
+    internal fun show(context: Context, release: YouTubePlaylistSummary, artwork: Bitmap? = null) {
+        val artist = release.author?.takeIf { it.isNotBlank() } ?: return
+        if (!releaseId.matches(release.id) || !enabled(context)) return
         val intent = Intent(context, MainShellActivity::class.java).apply {
             action = ACTION_OPEN
+            data = Uri.Builder().scheme("lastwave").authority("release").appendPath(release.id).build()
+            putExtra("title", release.title)
+            putExtra("artist", artist)
             flags = Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP
         }
+        // Intent data and notification tag use the entire ID, even on a hash collision.
+        val id = release.id.hashCode()
         val pendingIntent = PendingIntent.getActivity(
-            context, NOTIFICATION_ID, intent, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+            context, id, intent, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
         )
-        val lines = releases.take(5).map { release ->
-            release.author?.takeIf(String::isNotBlank)?.let { "${release.title} · $it" } ?: release.title
-        }
         val notification = NotificationCompat.Builder(context, CHANNEL_ID)
-            .setSmallIcon(R.drawable.ic_wave_widget_music)
-            .setContentTitle(context.getString(R.string.release_notifications_title))
-            .setContentText(lines.first())
-            .setStyle(NotificationCompat.InboxStyle().also { style -> lines.forEach(style::addLine) })
-            .setNumber(releases.size)
+            .setSmallIcon(R.drawable.ic_lastwave_logo_mono)
+            .setContentTitle(artist)
+            .setContentText(release.title)
+            .setOnlyAlertOnce(true)
+            .setTimeoutAfter(TimeUnit.DAYS.toMillis(2))
+            .apply {
+                if (artwork != null) {
+                    setLargeIcon(artwork)
+                    setStyle(NotificationCompat.BigPictureStyle().bigPicture(artwork).setSummaryText(release.title))
+                }
+            }
             .setContentIntent(pendingIntent)
             .setAutoCancel(true)
             .setCategory(NotificationCompat.CATEGORY_RECOMMENDATION)
             .build()
         synchronized(this) {
             if (!enabled(context)) return
-            context.getSystemService(NotificationManager::class.java)?.notify(NOTIFICATION_ID, notification)
+            context.getSystemService(NotificationManager::class.java)?.notify(TAG_PREFIX + release.id, id, notification)
         }
     }
 }
@@ -156,6 +205,8 @@ object NewReleaseNotifications {
 interface NewReleaseNotificationDependencies {
     fun innerTubeMusicApi(): InnerTubeMusicApi
     fun ytMusicAuthManager(): YtMusicAuthManager
+    fun savedLibraryCollections(): SavedLibraryCollections
+    fun songPlayStatsRepository(): SongPlayStatsRepository
 }
 
 class NewReleaseNotificationWorker(context: Context, parameters: WorkerParameters) : CoroutineWorker(context, parameters) {
@@ -166,37 +217,7 @@ class NewReleaseNotificationWorker(context: Context, parameters: WorkerParameter
             val dependencies = EntryPointAccessors.fromApplication(
                 applicationContext, NewReleaseNotificationDependencies::class.java,
             )
-            val api = dependencies.innerTubeMusicApi()
-            val auth = dependencies.ytMusicAuthManager()
-            val loaded = withTimeoutOrNull(45_000) {
-                val connection = auth.awaitLoadedConnection()
-                connection to api.fetchNewReleasesPage()
-            } ?: return retryOrWait()
-            val (connection, page) = loaded
-            if (auth.connection.value != connection) return retryOrWait()
-            val releases = page.directTracks.filter { track -> track.videoId.isNotBlank() }.map { track ->
-                YouTubePlaylistSummary(id = "video:${track.videoId}", title = track.title, author = track.artist)
-            } + page.albums
-            currentCoroutineContext().ensureActive()
-            if (releases.isEmpty()) return retryOrWait()
-
-            val preferences = applicationContext.getSharedPreferences(NewReleaseNotifications.PREFS, Context.MODE_PRIVATE)
-            val audience = releaseNotificationAudience(connection, api.getEffectiveHlGl())
-            val previousIds = if (preferences.getString("audience", null) == audience) {
-                preferences.getString("seen_ids", null)?.let { encoded ->
-                    runCatching {
-                        val ids = JSONArray(encoded)
-                        List(ids.length()) { ids.getString(it) }
-                    }.getOrNull()
-                }
-            } else null
-            val snapshot = releaseNotificationSnapshot(releases, previousIds)
-            NewReleaseNotifications.show(applicationContext, snapshot.unseen)
-            val saved = preferences.edit()
-                .putString("audience", audience)
-                .putString("seen_ids", JSONArray(snapshot.seenIds).toString())
-                .commit()
-            if (saved) Result.success() else retryOrWait()
+            withTimeoutOrNull(60_000) { checkArtists(dependencies) } ?: retryOrWait()
         } catch (error: Exception) {
             currentCoroutineContext().ensureActive()
             AppLog.w("NewReleaseNotifications", "New release check will retry", error)
@@ -205,4 +226,97 @@ class NewReleaseNotificationWorker(context: Context, parameters: WorkerParameter
     }
 
     private fun retryOrWait(): Result = if (runAttemptCount < 3) Result.retry() else Result.success()
+
+    private suspend fun checkArtists(deps: NewReleaseNotificationDependencies): Result {
+        val api = deps.innerTubeMusicApi()
+        val auth = deps.ytMusicAuthManager()
+        val connection = auth.awaitLoadedConnection()
+        val audience = releaseNotificationAudience(connection, api.getEffectiveHlGl())
+        val prefs = applicationContext.getSharedPreferences(NewReleaseNotifications.PREFS, Context.MODE_PRIVATE)
+        val sameAccount = prefs.getString("audience", null) == audience
+        if (!sameAccount) NewReleaseNotifications.cancelAlerts(applicationContext)
+        val encoded = prefs.getString(NewReleaseNotifications.LEDGER, null)
+        val previous = if (sameAccount && encoded != null) {
+            runCatching { Json.decodeFromString<ReleaseLedger>(encoded) }.getOrNull()
+        } else null
+        val ledger = previous ?: ReleaseLedger()
+        val library = deps.savedLibraryCollections()
+        val audienceAtStart = library.releaseAudience()
+        val (local, muted) = audienceAtStart
+        val followed = local.mapNotNull { it.browseId }.toMutableSet()
+        // Never trust the last account's on-disk subscription mirror.
+        if (connection.isConnected) {
+            when (val result = api.fetchLibraryArtistsResult(connection)) {
+                is YtFetchResult.Success -> followed.addAll(result.data.map { it.browseId })
+                is YtFetchResult.Empty -> Unit
+                is YtFetchResult.Failure -> return retryOrWait()
+            }
+        }
+
+        val favouritesById = mutableMapOf<String, Favourite>()
+        val top = favourites(deps.songPlayStatsRepository().mostPlayedSince(days = 90, limit = 250))
+        for (artist in top) {
+            // Resolve only a short list of artist names. Play counts and listening
+            // history stay local. Two real song IDs must also match before use.
+            val results = optional { api.searchArtists(artist.name, limit = 5) } ?: continue
+            val match = results.filter { it.name.trim().equals(artist.name, ignoreCase = true) }
+                .distinctBy { it.browseId }.singleOrNull() ?: continue
+            if (match.browseId !in followed) favouritesById[match.browseId] = artist
+        }
+        val ids = (followed + favouritesById.keys).filterTo(linkedSetOf()) { channelId.matches(it) && it !in muted }
+        // Rotate large libraries, most overdue first. Never follow track or discography continuations.
+        val batch = ids.sortedBy { ledger.artists[it]?.checkedAt ?: 0L }.take(12)
+        val pages = batch.chunked(3).flatMap { group ->
+            coroutineScope {
+                group.map { id ->
+                    async {
+                        val page = optional { api.fetchArtistPage(id, releasesOnly = true) } ?: return@async null
+                        if (page.browseId == id && (id in followed || favouritesById[id]?.matches(page) == true)) page
+                        else null
+                    }
+                }.awaitAll().filterNotNull()
+            }
+        }
+        val now = System.currentTimeMillis()
+        val result = checkReleases(ledger, ids, pages, now, Calendar.getInstance().get(Calendar.YEAR))
+        val images = result.alerts.map { loadCover(it.artworkUrl) }
+        currentCoroutineContext().ensureActive()
+        if (auth.connection.value != connection || library.releaseAudience() != audienceAtStart ||
+            audience != releaseNotificationAudience(connection, api.getEffectiveHlGl())
+        ) return retryOrWait()
+        val state = Json.encodeToString(result.next)
+        synchronized(NewReleaseNotifications) {
+            if (!NewReleaseNotifications.enabled(applicationContext) ||
+                prefs.getString(NewReleaseNotifications.LEDGER, null) != encoded
+            ) return Result.success()
+            val saved = prefs.edit().putString("audience", audience)
+                .remove("seen_ids").remove("seen_release_ids")
+                .putString(NewReleaseNotifications.LEDGER, state).commit()
+            if (!saved) return retryOrWait()
+            result.alerts.forEachIndexed { index, release ->
+                NewReleaseNotifications.show(applicationContext, release, images[index])
+            }
+        }
+        return if (pages.isEmpty() && batch.isNotEmpty()) retryOrWait() else Result.success()
+    }
+
+    private suspend fun loadCover(url: String?): Bitmap? {
+        if (url == null) return null
+        val uri = Uri.parse(url)
+        val host = uri.host ?: return null
+        if (uri.scheme != "https" || listOf(".googleusercontent.com", ".ytimg.com", ".ggpht.com").none { host.endsWith(it) }) {
+            return null
+        }
+        return optional(2_500) {
+            val request = ImageRequest.Builder(applicationContext).data(url).size(384).allowHardware(false).build()
+            (applicationContext.imageLoader.execute(request) as? SuccessResult)?.drawable?.toBitmap()
+        }
+    }
+
+    private suspend fun <T> optional(timeout: Long = 7_000, load: suspend () -> T): T? = try {
+        withTimeoutOrNull(timeout) { load() }
+    } catch (_: Exception) {
+        currentCoroutineContext().ensureActive()
+        null
+    }
 }

@@ -5,6 +5,10 @@ import com.lastwave.app.data.local.awaitLoadedSession
 import com.lastwave.app.data.model.AlbumPageData
 import com.lastwave.app.data.model.ArtistAlbumItem
 import com.lastwave.app.data.music.InnerTubeMusicApi
+import com.lastwave.app.data.music.SongLanguage
+import com.lastwave.app.data.music.TextMatch
+import com.lastwave.app.data.music.YouTubeMusicEntity
+import com.lastwave.app.data.music.meaningfulArtistMatch
 import com.lastwave.app.data.network.LastFmApiService
 import com.lastwave.app.playback.PlayableTrack
 import kotlinx.coroutines.Dispatchers
@@ -18,6 +22,33 @@ import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import javax.inject.Inject
 import javax.inject.Singleton
+
+private val SOUNDTRACK_MARKER = Regex("(?i)\\b(?:soundtrack|ost|motion picture)\\b")
+
+/**
+ * The search result that is really [title] by [artist]. Same-named albums are common ("Greatest
+ * Hits"), so the artist must agree. Only a soundtrack or compilation may differ: those are listed
+ * under the composer or "Various Artists" while the song names its singer.
+ */
+internal fun pickAlbumMatch(
+    results: List<YouTubeMusicEntity>,
+    title: String,
+    artist: String,
+): YouTubeMusicEntity? {
+    fun core(name: String) = TextMatch.normalize(TextMatch.baseTitle(name))
+    fun credited(album: YouTubeMusicEntity) = artist.isBlank() || artist.equals("Various Artists", ignoreCase = true) ||
+        meaningfulArtistMatch(album.artist ?: album.subtitle.orEmpty(), artist)
+    fun sameName(album: YouTubeMusicEntity) = album.name.equals(title, ignoreCase = true) ||
+        TextMatch.normalize(title).let { it.isNotBlank() && it == TextMatch.normalize(album.name) }
+
+    val candidates = results.filterNot { SongLanguage.conflict(title, it.name) }
+    return candidates.firstOrNull { sameName(it) && credited(it) }
+        ?: candidates.firstOrNull { credited(it) && TextMatch.isSafeTitleMatch(it.name, title, artist) }
+        ?: candidates.firstOrNull {
+            (SOUNDTRACK_MARKER.containsMatchIn("$title ${it.name}") || it.artist.equals("Various Artists", ignoreCase = true)) &&
+                core(title).isNotBlank() && core(it.name) == core(title)
+        }
+}
 
 @Singleton
 class AlbumRepository @Inject constructor(
@@ -47,24 +78,16 @@ class AlbumRepository @Inject constructor(
 
             // 1. Resolve browseId if missing
             if (targetBrowseId == null) {
-                val query = if (cleanArtist.isNotBlank()) "$cleanTitle $cleanArtist" else cleanTitle
-                val searchResults = runCatching { innerTube.searchAlbums(query, limit = 5) }.getOrNull().orEmpty()
-                var match = searchResults.firstOrNull { it.name.equals(cleanTitle, ignoreCase = true) }
-                    ?: searchResults.firstOrNull()
-                if (match == null && cleanArtist.isNotBlank()) {
-                    val split = com.lastwave.app.util.ArtistHelper.splitArtists(cleanArtist)
-                    if (split.size > 1) {
-                        val secondaryResults = runCatching { innerTube.searchAlbums("$cleanTitle ${split.first()}", limit = 5) }.getOrNull().orEmpty()
-                        match = secondaryResults.firstOrNull { it.name.equals(cleanTitle, ignoreCase = true) }
-                            ?: secondaryResults.firstOrNull()
-                    }
-                    if (match == null) {
-                        val titleOnlyResults = runCatching { innerTube.searchAlbums(cleanTitle, limit = 5) }.getOrNull().orEmpty()
-                        match = titleOnlyResults.firstOrNull { it.name.equals(cleanTitle, ignoreCase = true) }
-                            ?: titleOnlyResults.firstOrNull()
-                    }
+                val queries = buildList {
+                    add("$cleanTitle $cleanArtist".trim())
+                    com.lastwave.app.util.ArtistHelper.splitArtists(cleanArtist)
+                        .takeIf { it.size > 1 }?.let { add("$cleanTitle ${it.first()}") }
+                    add(cleanTitle)
+                }.distinct()
+                targetBrowseId = queries.firstNotNullOfOrNull { query ->
+                    val results = runCatching { innerTube.searchAlbums(query, limit = 10) }.getOrNull().orEmpty()
+                    pickAlbumMatch(results, cleanTitle, cleanArtist)?.browseId
                 }
-                targetBrowseId = match?.browseId
             }
             val resolvedId = targetBrowseId
 
@@ -109,6 +132,7 @@ class AlbumRepository @Inject constructor(
                                     artworkUrl = track.artworkUrl ?: artwork,
                                     videoId = track.videoId,
                                     durationMs = track.durationSeconds?.takeIf { it > 0 }?.times(1_000L),
+                                    isExplicit = track.isExplicit,
                                 )
                             }
                         }
@@ -142,6 +166,7 @@ class AlbumRepository @Inject constructor(
                                 artworkUrl = track.artworkUrl ?: artwork,
                                 videoId = track.videoId,
                                 durationMs = track.durationSeconds?.takeIf { it > 0 }?.times(1_000L),
+                                isExplicit = track.isExplicit,
                             )
                         }
                     }

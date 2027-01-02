@@ -16,8 +16,16 @@ class CompanionInviteTest {
     }
 
     @Test
+    fun readsTailscaleCgnatDesktopEndpoint() {
+        val invite = CompanionInvite.parse("LW1|100.122.124.88:47457|$secret|$secret")
+        assertEquals("100.122.124.88", invite.endpoint.host)
+        assertEquals(47457, invite.endpoint.port)
+        assertEquals(secret, invite.ticket)
+    }
+
+    @Test
     fun rejectsPublicOrAmbiguousEndpoints() {
-        for (host in listOf("127.0.0.1", "8.8.8.8", "0.0.0.0", "172.32.0.10", "192.168.01.2", "example.com")) {
+        for (host in listOf("127.0.0.1", "8.8.8.8", "0.0.0.0", "172.32.0.10", "100.63.255.255", "100.128.0.1", "192.168.01.2", "example.com")) {
             assertTrue(runCatching {
                 CompanionInvite.parse("LW1|$host:47457|$secret|$secret")
             }.isFailure)

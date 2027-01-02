@@ -101,7 +101,7 @@
     <string name="player_android_native_haptics" formatted="false">"Android natív haptics"</string>
     <string name="profile_settings_sub" formatted="false">"Alkalmazásbeállítások és hangbeállítások"</string>
     <string name="set_scrobbler_browser_approval_sub" formatted="false">"Jóváhagyása a böngészőben. Bármikor bonthatja a kapcsolatot – a statisztikák továbbra is helyi szinten működnek."</string>
-    <string name="set_prefer_canvas_sub" formatted="false">"Először kérdezze meg az Spotify-et, mielőtt az Apple Music, Tidal és közösségi alkotások előtt"</string>
+    <string name="set_prefer_canvas_sub" formatted="false">"Először kérdezze meg az Spotify-et, mielőtt az Apple Music és közösségi alkotások előtt"</string>
     <string name="player_audio_controls" formatted="false">"Hangvezérlők"</string>
     <string name="set_automix" formatted="false">"AutoMix"</string>
     <string name="set_autoplay_similar_songs" formatted="false">"Hasonló dalok automatikus lejátszása"</string>
@@ -267,7 +267,6 @@
     <string name="player_speed_and_pitch" formatted="false">"Sebesség &amp; Pitch"</string>
     <string name="set_spotify_account" formatted="false">"Spotify fiók"</string>
     <string name="set_canvas" formatted="false">"Spotify Canvas (Háttérvideók hurkolása)"</string>
-    <string name="set_standard_320_kbps_mp3" formatted="false">"Normál (320 kbps MP3)"</string>
     <string name="player_standard_definition" formatted="false">"Szabványos felbontás"</string>
     <string name="set_standard_quality" formatted="false">"Szabványos minőség"</string>
     <string name="player_standby_deck_empty" formatted="false">"Készenléti fedélzet üres"</string>
@@ -325,7 +324,6 @@
     <string name="set_import" formatted="false">"Az Spotify lejátszási listáid"</string>
     <string name="profile_top_artists_tracks_recaps" formatted="false">"Legjobb előadóid &amp; számok összefoglalói"</string>
     <string name="set_youtube_music_account" formatted="false">"YouTube Music fiók"</string>
-    <string name="set_download_quality_fallback_sub" formatted="false">"Az YouTube Music szigorúan úgy tölt le, ahogy van (soha nem frissít). A Dolby Atmos csak akkor tölt le, ha kiválasztja, ellenkező esetben soha nem tölt le. Az Atmos visszavált a következőre: Hi-Res → CD → 320 kbps → YouTube. Az Hi-Res alacsonyabb szintre lép, majd a YouTube utoljára."</string>
     <string name="set_streaming_quality_fallback_sub" formatted="false">"Az YouTube Music szigorúan úgy játszik, ahogy van (soha nem frissít). A Dolby Atmos csak akkor játszik le, ha ki van választva – egyébként soha nem. Az Atmos visszavált a következőre: Hi-Res → CD → 320 kbps → YouTube. Az Hi-Res csökkenti a veszteségmentes szintet, majd a YouTube utoljára."</string>
     <string name="player_youtube_video_link_or_id" formatted="false">"YouTube-videó linkje vagy azonosítója"</string>
     <string name="pl_value_folders">"%1$s mappák"</string>

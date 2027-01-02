@@ -1,20 +1,22 @@
 package com.lastwave.app.ui.settings
 
+import com.lastwave.app.ui.skin.SkinCard
+import com.lastwave.app.ui.skin.SkinCornerShape
 import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Button
+import com.lastwave.app.ui.theme.ThemedButton as Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
+import com.lastwave.app.ui.theme.ThemedOutlinedButton as OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
+import com.lastwave.app.ui.theme.ThemedTextButton as TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -40,9 +42,9 @@ internal fun LastFmTransferCard(
     var user by rememberSaveable { mutableStateOf<String?>(null) }
     val username = user ?: session.username
 
-    Card(
+    SkinCard(
         shape = CardOuterShape,
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
         modifier = Modifier.fillMaxWidth().animateContentSize(ExpressiveMotion.spatialDefault()),
     ) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -59,7 +61,7 @@ internal fun LastFmTransferCard(
                 label = { Text("Last.fm username") },
                 singleLine = true,
                 enabled = !state.running,
-                shape = RoundedCornerShape(16.dp),
+                shape = SkinCornerShape(16.dp),
                 modifier = Modifier.fillMaxWidth(),
             )
             if (listenBrainz.connected) {

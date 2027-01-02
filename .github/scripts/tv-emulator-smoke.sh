@@ -25,7 +25,7 @@ adb shell input keyevent KEYCODE_DPAD_UP KEYCODE_DPAD_CENTER
 sleep 3
 adb shell uiautomator dump /sdcard/tv-home.xml
 adb pull /sdcard/tv-home.xml tv-home.xml
-grep -Fq 'text="Home"' tv-home.xml
+grep -Fq 'content-desc="Home"' tv-home.xml
 adb shell mkdir -p /sdcard/Music
 adb push lastwave-tv-smoke.wav /sdcard/Music/lastwave-tv-smoke.wav
 adb shell am start -W -n com.lastwave.app/.tv.TvActivity -a android.intent.action.VIEW -d file:///sdcard/Music/lastwave-tv-smoke.wav -t audio/wav

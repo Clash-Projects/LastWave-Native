@@ -16,7 +16,7 @@ data class ShareCardSpec(
     val title: String,
     val artist: String,
     val coverBitmap: Bitmap? = null,
-    val blurredBackgroundBitmap: Bitmap? = null,
+    val backgroundBitmap: Bitmap? = null,
     val swatchColor: Int = ColorContrastHelper.BRAND_LIME,
     val derivedColors: DerivedCardColors = ColorContrastHelper.deriveTextColors(swatchColor),
     val isCoverBackground: Boolean = false,

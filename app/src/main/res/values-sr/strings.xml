@@ -2,8 +2,6 @@
 <resources>
     <string name="widget_name">LastWave плејер</string>
     <string name="widget_description">Омот албума, детаљи нумере и контроле репродукције за сваку медијску апликацију</string>
-    <string name="widget_obsidian_name">LastWave опсидијанско стакло</string>
-    <string name="widget_obsidian_description">Плејер од матираног опсидијанског стакла са прозирном дубином и кристалном ивицом</string>
     <!-- Wave home-screen widgets -->
     <string name="wave_widget_strip_name">LastWave трака · 3×1–4×1</string>
     <string name="wave_widget_strip_description">Плејер преко целог омота са дугмадима за свиђање, претходну, репродукцију, следећу и насумично; промена величине између 3×1 и 4×1</string>
@@ -192,7 +190,7 @@
     <string name="settings_studio_clarity_on">Кристално јасан отворен звук • ваздушасти детаљи • дубоко чисто раздвајање</string>
     <string name="settings_studio_clarity_off">Оригинални необликовани излаз</string>
     <string name="settings_canvas_enabled">Анимирани Canvas албума</string>
-    <string name="settings_canvas_enabled_sub">Стримујте покретне петље омота са сервиса Apple Music, Tidal и заједнице</string>
+    <string name="settings_canvas_enabled_sub">Стримујте покретне петље омота са сервиса Apple Music и заједнице</string>
     <string name="settings_canvas_full_bleed">Омот преко целог екрана</string>
     <string name="settings_canvas_full_bleed_sub">Омот од ивице до ивице преко целог екрана за статичне и анимиране нумере</string>
     <string name="settings_canvas_gradient_blur">Градијентно замућење на Canvas-у</string>
@@ -683,7 +681,6 @@
     <string name="artist_sort_recent">Recent</string>
     <string name="artist_sort_known">Songs that I know</string>
     <string name="pl_filter_all">All</string>
-    <string name="pl_filter_generated">Generated</string>
     <string name="pl_filter_ytmusic">YT Music</string>
     <string name="pl_filter_spotify">Spotify</string>
     <string name="pl_filter_imported">Imported</string>

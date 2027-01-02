@@ -1,5 +1,13 @@
 package com.lastwave.app.ui.settings
 
+import com.lastwave.app.ui.theme.radioSection
+import com.lastwave.app.ui.common.roundedViewport
+import com.lastwave.app.ui.theme.ControlLens
+import com.lastwave.app.ui.theme.LocalRenderingPolicy
+import com.lastwave.app.ui.theme.rememberLensContact
+import com.lastwave.app.ui.player.rememberPlayerReduceMotion
+import androidx.compose.ui.graphics.drawscope.DrawScope
+import com.lastwave.app.ui.skin.SkinCornerShape
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
@@ -26,17 +34,17 @@ import androidx.compose.material.icons.rounded.ExpandMore
 import androidx.compose.material.icons.rounded.GraphicEq
 import androidx.compose.material.icons.rounded.Headphones
 import androidx.compose.material.icons.rounded.RestartAlt
-import androidx.compose.material3.DropdownMenu
+import com.lastwave.app.ui.skin.SkinDropdownMenu as DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilledTonalButton
-import androidx.compose.material3.Icon
+import com.lastwave.app.ui.theme.ThemedFilledTonalButton as FilledTonalButton
+import com.lastwave.app.ui.theme.ThemedIcon as Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
+import com.lastwave.app.ui.skin.SkinModalBottomSheet as ModalBottomSheet
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Switch
+import com.lastwave.app.ui.theme.ThemedSwitch as Switch
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
+import com.lastwave.app.ui.theme.ThemedTextButton as TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -49,7 +57,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -113,8 +120,8 @@ internal fun EqualizerCurveGraph(
         modifier = modifier
             .fillMaxWidth()
             .height(130.dp)
-            .clip(RoundedCornerShape(20.dp))
-            .background(MaterialTheme.colorScheme.surfaceContainerLowest)
+            .clip(SkinCornerShape(20.dp))
+            .background(MaterialTheme.colorScheme.surfaceContainer).radioSection()
             .padding(horizontal = 14.dp, vertical = 10.dp),
     ) {
         Canvas(modifier = Modifier.fillMaxSize()) {
@@ -289,14 +296,16 @@ internal fun EqualizerSheet(
     }
 
     ModalBottomSheet(
+        dismissOnBack = true,
         onDismissRequest = onDismiss,
         sheetState = sheetState,
-        shape = RoundedCornerShape(topStart = 32.dp, topEnd = 32.dp),
+        shape = SkinCornerShape(topStart = 32.dp, topEnd = 32.dp),
         containerColor = MaterialTheme.colorScheme.surface,
     ) {
         Column(
             modifier = Modifier.fillMaxWidth().adaptiveContentWidth(maxWidth = 640.dp)
                 .align(Alignment.CenterHorizontally).statusBarsPadding()
+                .roundedViewport(gutter = 20.dp)
                 .verticalScroll(rememberScrollState())
                 .padding(horizontal = 20.dp).padding(bottom = 24.dp + safeDrawingBottomPadding()),
             verticalArrangement = Arrangement.spacedBy(20.dp),
@@ -348,7 +357,7 @@ internal fun EqualizerSheet(
                     }
                 }
             }
-            Surface(shape = RoundedCornerShape(28.dp), color = MaterialTheme.colorScheme.surfaceContainerLow) {
+            Surface(shape = SkinCornerShape(28.dp), color = MaterialTheme.colorScheme.surfaceContainerLow) {
                 Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
                     ConnectedButtonGroup(
                         items = listOf("Bass", "Mids", "Treble").map { ConnectedButtonItem(it) },
@@ -406,7 +415,7 @@ internal fun EqualizerSheet(
             })
     }
     deleteConfirmFor?.let { name ->
-        androidx.compose.material3.AlertDialog(
+        com.lastwave.app.ui.skin.SkinAlertDialog(
             onDismissRequest = { deleteConfirmFor = null },
             title = { Text("Delete “$name”?") },
             text = { Text("The current sound stays active as Custom.") },
@@ -428,7 +437,7 @@ private fun EqPresetNameDialog(
         mutableStateOf(renaming ?: com.lastwave.app.data.local.nextEqPresetName(eq))
     }
     val problem = com.lastwave.app.data.local.eqPresetNameProblem(name, eq, renaming)
-    androidx.compose.material3.AlertDialog(
+    com.lastwave.app.ui.skin.SkinAlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(if (renaming == null) "Save preset" else "Rename preset") },
         text = {
@@ -442,13 +451,13 @@ private fun EqPresetNameDialog(
             )
         },
         confirmButton = {
-            androidx.compose.material3.TextButton(
+            com.lastwave.app.ui.theme.ThemedTextButton(
                 enabled = problem == null,
                 onClick = { onConfirm(com.lastwave.app.data.local.cleanEqPresetName(name)) },
             ) { Text(if (renaming == null) "Save" else "Rename") }
         },
         dismissButton = {
-            androidx.compose.material3.TextButton(onClick = onDismiss) { Text("Cancel") }
+            com.lastwave.app.ui.theme.ThemedTextButton(onClick = onDismiss) { Text("Cancel") }
         },
     )
 }
@@ -484,7 +493,7 @@ internal fun EqNativeSlider(
     ) {
         // Numeric Gain on top in a small pill container
         Surface(
-            shape = RoundedCornerShape(8.dp),
+            shape = SkinCornerShape(8.dp),
             color = when {
                 !enabled -> MaterialTheme.colorScheme.surfaceContainer
                 gainDb > 0f -> MaterialTheme.colorScheme.primaryContainer
@@ -509,10 +518,26 @@ internal fun EqNativeSlider(
 
         Spacer(Modifier.height(6.dp))
 
-        // Vertical Track Box
+        // The same lens on a vertical, bipolar rail. Keep the zero detent and
+        // existing gain mapping, including fine movement below a single step.
         val trackHeight = 152.dp
-        val thumbHeight = 24.dp
-        val thumbWidth = 38.dp
+        val thumbHeight = 20.dp
+        val motion = enabled && LocalRenderingPolicy.current.decorativeMotion && !rememberPlayerReduceMotion()
+        val contact = rememberLensContact(motion, isDragging)
+        val active = if (gainDb >= 0f) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.tertiary
+        val rail = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.2f)
+        fun DrawScope.drawFader(origin: Float) {
+            val half = thumbHeight.toPx() / 2f
+            val end = trackHeight.toPx() - half
+            val zero = origin + trackHeight.toPx() / 2f
+            val value = origin + half + (end - half) * (1f - normalized)
+            val x = center.x
+            drawLine(rail, Offset(x, origin + half), Offset(x, origin + end), 5.dp.toPx(), StrokeCap.Round)
+            drawLine(rail, Offset(x - 10.dp.toPx(), zero), Offset(x + 10.dp.toPx(), zero), 2.dp.toPx(), StrokeCap.Round)
+            if (enabled && gainDb != 0f) {
+                drawLine(active, Offset(x, zero), Offset(x, value), 5.dp.toPx(), StrokeCap.Round)
+            }
+        }
 
         Box(
             modifier = Modifier
@@ -531,8 +556,6 @@ internal fun EqNativeSlider(
                         }
                     }
                 }
-                .clip(RoundedCornerShape(22.dp))
-                .background(MaterialTheme.colorScheme.surfaceContainerHighest)
                 .pointerInput(enabled) {
                     if (!enabled) return@pointerInput
                     detectVerticalDragGestures(
@@ -570,87 +593,15 @@ internal fun EqNativeSlider(
                 },
             contentAlignment = Alignment.Center,
         ) {
-            // Center Baseline Line (0 dB)
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(2.dp)
-                    .background(MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)),
-            )
-
-            // Active Level Fill (from baseline to thumb)
-            val baselineFraction = 0.5f
-            val topFraction = if (normalized >= baselineFraction) 1f - normalized else 1f - baselineFraction
-            val heightFraction = Math.abs(normalized - baselineFraction)
-
-            if (heightFraction > 0.01f && enabled) {
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth(0.55f)
-                        .fillMaxHeight(heightFraction)
-                        .align(Alignment.TopCenter)
-                        .graphicsLayer {
-                            translationY = size.height * topFraction
-                        }
-                        .clip(RoundedCornerShape(6.dp))
-                        .background(
-                            if (gainDb > 0f) {
-                                Brush.verticalGradient(
-                                    listOf(
-                                        MaterialTheme.colorScheme.primary,
-                                        MaterialTheme.colorScheme.primaryContainer,
-                                    ),
-                                )
-                            } else {
-                                Brush.verticalGradient(
-                                    listOf(
-                                        MaterialTheme.colorScheme.tertiaryContainer,
-                                        MaterialTheme.colorScheme.tertiary,
-                                    ),
-                                )
-                            },
-                        ),
-                )
-            }
-
-            // Tactile Hardware Capsule Thumb Knob
-            Box(
-                modifier = Modifier
-                    .size(width = thumbWidth, height = thumbHeight)
-                    .align(Alignment.TopCenter)
-                    .graphicsLayer {
-                        val maxTravel = (trackHeight - thumbHeight).toPx()
-                        translationY = maxTravel * (1f - normalized)
-                    }
-                    .shadow(if (isDragging) 8.dp else 3.dp, RoundedCornerShape(12.dp))
-                    .clip(RoundedCornerShape(12.dp))
-                    .background(
-                        if (enabled) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceContainerHigh,
-                    ),
-                contentAlignment = Alignment.Center,
+            Canvas(Modifier.matchParentSize()) { drawFader(0f) }
+            ControlLens(
+                modifier = Modifier.align(Alignment.TopCenter).graphicsLayer {
+                    translationY = (trackHeight - thumbHeight).toPx() * (1f - normalized)
+                },
+                width = 36.dp, height = thumbHeight,
+                amount = { contact.value }, stretch = { 0f },
             ) {
-                // Double grip ridges
-                Column(
-                    verticalArrangement = Arrangement.spacedBy(3.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                ) {
-                    Box(
-                        modifier = Modifier
-                            .size(width = 14.dp, height = 2.dp)
-                            .clip(RoundedCornerShape(1.dp))
-                            .background(
-                                if (enabled) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f),
-                            ),
-                    )
-                    Box(
-                        modifier = Modifier
-                            .size(width = 14.dp, height = 2.dp)
-                            .clip(RoundedCornerShape(1.dp))
-                            .background(
-                                if (enabled) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f),
-                            ),
-                    )
-                }
+                drawFader(-(trackHeight - thumbHeight).toPx() * (1f - normalized))
             }
         }
 

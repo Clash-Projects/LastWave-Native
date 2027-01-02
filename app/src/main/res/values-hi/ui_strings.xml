@@ -101,7 +101,7 @@
     <string name="player_android_native_haptics" formatted="false">"एंड्रॉइड देशी हैप्टिक्स"</string>
     <string name="profile_settings_sub" formatted="false">"ऐप प्राथमिकताएं और ऑडियो विकल्प"</string>
     <string name="set_scrobbler_browser_approval_sub" formatted="false">"अपने ब्राउज़र में स्वीकृत करें. आप किसी भी समय डिस्कनेक्ट कर सकते हैं - आँकड़े स्थानीय रूप से काम करते रहते हैं।"</string>
-    <string name="set_prefer_canvas_sub" formatted="false">"Apple Music, Tidal और सामुदायिक कलाकृति से पहले Spotify से पूछें"</string>
+    <string name="set_prefer_canvas_sub" formatted="false">"Apple Music और सामुदायिक कलाकृति से पहले Spotify से पूछें"</string>
     <string name="player_audio_controls" formatted="false">"ऑडियो नियंत्रण"</string>
     <string name="set_automix" formatted="false">"ऑटोमिक्स"</string>
     <string name="set_autoplay_similar_songs" formatted="false">"मिलते-जुलते गाने ऑटोप्ले करें"</string>
@@ -267,7 +267,6 @@
     <string name="player_speed_and_pitch" formatted="false">"स्पीड &amp; पिच"</string>
     <string name="set_spotify_account" formatted="false">"Spotify खाता"</string>
     <string name="set_canvas" formatted="false">"Spotify कैनवास (लूपिंग पृष्ठभूमि वीडियो)"</string>
-    <string name="set_standard_320_kbps_mp3" formatted="false">"मानक (320 केबीपीएस एमपी3)"</string>
     <string name="player_standard_definition" formatted="false">"मानक परिभाषा"</string>
     <string name="set_standard_quality" formatted="false">"मानक गुणवत्ता"</string>
     <string name="player_standby_deck_empty" formatted="false">"स्टैंडबाई डेक खाली"</string>
@@ -325,7 +324,6 @@
     <string name="set_import" formatted="false">"आपकी Spotify प्लेलिस्ट"</string>
     <string name="profile_top_artists_tracks_recaps" formatted="false">"आपके शीर्ष कलाकार, &amp; रिकैप्स को ट्रैक करते हैं"</string>
     <string name="set_youtube_music_account" formatted="false">"YouTube Music खाता"</string>
-    <string name="set_download_quality_fallback_sub" formatted="false">"YouTube Music डाउनलोड बिल्कुल वैसे ही होता है जैसे (कभी अपग्रेड नहीं होता)। डॉल्बी एटमॉस केवल चयनित होने पर ही डाउनलोड होता है - अन्यथा यह कभी डाउनलोड नहीं होता। एटमॉस Hi-Res → CD → 320 kbps → YouTube पर वापस आ जाता है। Hi-Res निचले स्तरों पर उतरता है, उसके बाद YouTube अंतिम स्थान पर आता है।"</string>
     <string name="set_streaming_quality_fallback_sub" formatted="false">"YouTube Music बिल्कुल वैसे ही चलता है जैसे (कभी अपग्रेड नहीं होता)। डॉल्बी एटमॉस केवल चयनित होने पर ही चलता है - अन्यथा यह कभी नहीं चलता। एटमॉस Hi-Res → CD → 320 kbps → YouTube पर वापस आ जाता है। Hi-Res हानि रहित स्तरों को नीचे ले जाता है, उसके बाद YouTube अंतिम स्थान पर आता है।"</string>
     <string name="player_youtube_video_link_or_id" formatted="false">"यूट्यूब वीडियो लिंक या आईडी"</string>
     <string name="pl_value_folders">"%1$s फ़ोल्डर"</string>

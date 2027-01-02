@@ -171,6 +171,7 @@ internal fun MusicPlayer.cancelCrossfade(endAutoMix: Boolean = true) {
         if (!playerDelegate.isInitialized()) return
         val outgoingToStop = outgoingPlayer
         outgoingPlayer = null
+        signalBlend(currentStandby(), player, null)
         outgoingToStop?.stop()
         outgoingToStop?.clearMediaItems()
         if (!autoMixCoordinator.get().isEnabled) {
@@ -181,6 +182,13 @@ internal fun MusicPlayer.cancelCrossfade(endAutoMix: Boolean = true) {
             standbyIndex = C.INDEX_UNSET
         }
         player.volume = appVolume
+    }
+
+    /** Puts the playing deck back at the in-app volume, unless a running fade owns its level. */
+    @MainThread
+internal fun MusicPlayer.settleVolume() {
+        if (outgoingPlayer != null || hotSwapActive || pauseFade != null || autoMixCoordinator.get().isBlending) return
+        if (playerDelegate.isInitialized()) player.volume = appVolume
     }
 
     /**
@@ -197,7 +205,9 @@ internal fun MusicPlayer.currentStandby(): ExoPlayer? =
     /** Builds the standby on first crossfade; afterwards it is reused and swapped. */
     @MainThread
 internal fun MusicPlayer.standbyOrCreate(): ExoPlayer = currentStandby() ?: run {
-        val engine = NativeAudioEngine(settingsPreferences, equalizerPreferences, applicationScope)
+        val engine = NativeAudioEngine(settingsPreferences, equalizerPreferences, soundModules, applicationScope)
+        engine.systemFlattened = systemEffectsEffective
+        engine.setSoundSpeaker(onPhoneSpeaker)
         val effects = AudioEffectsEngine(equalizerPreferences, settingsPreferences, applicationScope)
         secondaryNativeEngine = engine
         secondaryEffects = effects
@@ -214,12 +224,25 @@ internal fun MusicPlayer.standbyOrCreate(): ExoPlayer = currentStandby() ?: run 
      * refresh swaps it), and torn down by [cancelCrossfade] on every queue edit.
      */
     @MainThread
+internal fun MusicPlayer.soundEngineOf(deck: ExoPlayer): NativeAudioEngine? =
+        if (deck === secondaryPlayer) secondaryNativeEngine else nativeAudioEngine.get()
+
+    /** Tells both decks' sound modules how far the blend is; null [progress] is no blend. */
+    @MainThread
+internal fun MusicPlayer.signalBlend(outgoing: ExoPlayer?, incoming: ExoPlayer?, progress: Float?) {
+        outgoing?.let { soundEngineOf(it) }?.setSoundBlend(progress ?: 0f, 0f)
+        incoming?.let { soundEngineOf(it) }?.setSoundBlend(0f, progress?.let { 1f - it } ?: 0f)
+    }
+
+    @MainThread
 internal fun MusicPlayer.armCrossfadeStandby(nextIndex: Int, nextItem: MediaItem) {
         val standby = standbyOrCreate()
         standbyQueue = (0 until player.mediaItemCount).map(player::getMediaItemAt)
         standbyIndex = nextIndex
         standby.volume = 0f
         standby.setAudioAttributes(player.audioAttributes, false)
+        // Before it buffers: those first seconds are already processed when the blend starts.
+        soundEngineOf(standby)?.setSoundBlend(0f, 1f)
         val isAlreadySet = standby.mediaItemCount == standbyQueue.size &&
             standby.currentMediaItemIndex == nextIndex &&
             standby.currentMediaItem?.mediaId == nextItem.mediaId &&
@@ -261,9 +284,12 @@ internal fun MusicPlayer.updateCrossfade(positionMs: Long): Boolean {
         // hot-swap just pauses the fade
         if (hotSwapActive) return false
         // Podcast episodes are long-form speech: a crossfade would cut the
-        // tail of an episode into the next one.
+        // tail of an episode into the next one. An end-of-track sleep timer
+        // blocks starting a fade; one already blending is allowed to finish
+        // (it is already on the next track).
         val crossfadeBlocked = !crossfadeEnabled || bitPerfectEnabled ||
             autoMixCoordinator.get().isEnabled ||
+            (_state.value.sleepTimerMode == SleepTimerMode.END_OF_TRACK && outgoingPlayer == null) ||
             _state.value.current?.mediaType == MediaType.PODCAST_EPISODE
         if (crossfadeBlocked) {
             // finish a fade that was already running, otherwise isCrossfading
@@ -283,14 +309,16 @@ internal fun MusicPlayer.updateCrossfade(positionMs: Long): Boolean {
                 // Equal-power sin/cos kept both near full level for most of
                 // the window, which sounded like two songs mixed together.
                 _state.update { if (!it.isCrossfading) it.copy(isCrossfading = true) else it }
-                val rawIn = CrossfadeCurve.incomingGain(progress)
-                val rawOut = if (outgoing.playbackState == Player.STATE_ENDED) 0f else CrossfadeCurve.outgoingGain(progress)
+                signalBlend(outgoing, player, progress)
+                val shape = soundModules.active.value?.transitions?.crossfadeShape ?: CrossfadeShape.SMOOTH
+                val rawIn = CrossfadeCurve.incomingGain(progress, shape)
+                val rawOut = if (outgoing.playbackState == Player.STATE_ENDED) 0f else CrossfadeCurve.outgoingGain(progress, shape)
                 val trim = CrossfadeCurve.headroom(rawIn, rawOut)
                 val inGain = (rawIn * trim).coerceIn(0f, 1f)
                 val outGain = (rawOut * trim).coerceIn(0f, 1f)
 
-                player.volume = inGain
-                outgoing.volume = outGain
+                player.volume = inGain * appVolume
+                outgoing.volume = outGain * appVolume
                 outgoing.playWhenReady = player.isPlaying
             }
             return false
@@ -341,7 +369,7 @@ internal fun MusicPlayer.updateCrossfade(positionMs: Long): Boolean {
                 repeatOne = player.repeatMode == Player.REPEAT_MODE_ONE || _state.value.repeatMode == Player.REPEAT_MODE_ONE,
                 durationMs = timingDurationMs,
                 positionMs = livePosMs,
-                crossfadeMs = crossfadeDurationMs,
+                crossfadeMs = effectiveCrossfadeMs,
                 playbackSpeed = player.playbackParameters.speed,
                 hasNextItem = hasNext,
                 nextItemResolved = isNextNonPlaceholder && !isStreamDead,
@@ -450,7 +478,7 @@ internal fun MusicPlayer.handOffCrossfade(standby: ExoPlayer, overlapMs: Long) {
         standby.repeatMode = outgoing.repeatMode
         standby.playbackParameters = outgoing.playbackParameters
         overlapDurationMs = overlapMs
-        outgoing.volume = 1f
+        outgoing.volume = appVolume
         standby.volume = 0f
         outgoing.removeListener(listener)
         outgoing.setAudioAttributes(outgoing.audioAttributes, false)
@@ -546,6 +574,8 @@ internal fun MusicPlayer.updateSystemEffectsState() {
             engines.forEach { engine ->
                 runCatching { engine.setEqualizer(false, zeros) }
                 runCatching { engine.setStudioMasterClarity(false) }
+                runCatching { engine.setReverb(com.lastwave.app.data.local.ReverbSettings()) }
+                runCatching { engine.setSound(null) }
                 engine.systemFlattened = true
             }
         } else {
@@ -553,9 +583,12 @@ internal fun MusicPlayer.updateSystemEffectsState() {
             applicationScope.launch(Dispatchers.IO) {
                 val eq = runCatching { equalizerPreferences.settings.first() }.getOrNull()
                 val misc = runCatching { settingsPreferences.settings.first() }.getOrNull()
+                val reverb = runCatching { equalizerPreferences.reverb.first() }.getOrNull()
                 val gains = eq?.gainsDb?.toFloatArray()
                     ?.takeIf { it.size == NativeAudioEngine.EQUALIZER_BAND_COUNT }
                 engines.forEach { engine ->
+                    if (reverb != null) runCatching { engine.setReverb(reverb) }
+                    runCatching { engine.setSound(soundModules.active.value) }
                     if (gains != null) {
                         runCatching { engine.setEqualizer(eq?.enabled == true, gains) }
                     }

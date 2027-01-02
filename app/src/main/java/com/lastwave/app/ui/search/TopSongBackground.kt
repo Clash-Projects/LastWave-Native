@@ -1,10 +1,8 @@
 package com.lastwave.app.ui.search
 
+import com.lastwave.app.ui.theme.LocalIosTheme
 import android.graphics.drawable.BitmapDrawable
 import android.util.LruCache
-import androidx.compose.animation.core.LinearEasing
-import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.tween
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.MusicNote
 import androidx.compose.material3.MaterialTheme
@@ -37,13 +35,11 @@ import com.lastwave.app.data.repository.pickArtworkAccent
 import com.lastwave.app.data.search.SearchResultItem
 import com.lastwave.app.ui.common.ArtworkViewModel
 import com.lastwave.app.ui.common.LocalArtworkViewModel
-import com.lastwave.app.ui.common.rememberAmbientFloat
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.withContext
-import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.sin
 
@@ -59,10 +55,15 @@ internal fun Modifier.topSongBackground(
     val resolved by remember(key, artworkViewModel) {
         artworkViewModel.resolved.map { it[key] }.distinctUntilChanged()
     }.collectAsStateWithLifecycle(initialValue = artworkViewModel.resolved.value[key])
-    val coverUrl = item.artworkUrl?.takeIf { it.startsWith("file://") }
-        ?: resolved?.takeIf(ArtworkNormalizer::isRealImage)
-        ?: item.artworkUrl?.takeIf(ArtworkNormalizer::isRealImage)
-    var tint by remember(key) { mutableStateOf<Color?>(coverUrl?.let(topSongTints::get)) }
+    val coverUrl = if (item.isVideo) {
+        item.artworkUrl?.takeIf(ArtworkNormalizer::isRealImage)
+            ?: item.videoId?.let { "https://i.ytimg.com/vi/$it/mqdefault.jpg" }
+    } else {
+        item.artworkUrl?.takeIf { it.startsWith("file://") }
+            ?: resolved?.takeIf(ArtworkNormalizer::isRealImage)
+            ?: item.artworkUrl?.takeIf(ArtworkNormalizer::isRealImage)
+    }
+    var tint by remember(coverUrl) { mutableStateOf<Color?>(coverUrl?.let(topSongTints::get)) }
     LaunchedEffect(coverUrl) {
         if (coverUrl == null) return@LaunchedEffect
         topSongTints.get(coverUrl)?.let { tint = it; return@LaunchedEffect }
@@ -88,17 +89,22 @@ internal fun Modifier.topSongBackground(
     }
     val note = rememberVectorPainter(Icons.Rounded.MusicNote)
     val ink = MaterialTheme.colorScheme.onSurface
-    val drift = rememberAmbientFloat(0f, (2 * PI).toFloat(),
-        infiniteRepeatable(tween(8000, easing = LinearEasing)), "top song notes")
+    val coverTintAllowed = com.lastwave.app.ui.skin.skinAllowsCoverTint()
+    if (LocalIosTheme.current) {
+        return drawBehind {
+            val seed = tint?.takeIf { coverTintAllowed } ?: return@drawBehind
+            drawRect(Brush.horizontalGradient(listOf(seed.copy(alpha = 0.30f), seed.copy(alpha = 0.07f))))
+        }
+    }
     return drawBehind {
-        val color = tint ?: return@drawBehind
+        val color = tint?.takeIf { coverTintAllowed } ?: return@drawBehind
         drawRect(Brush.horizontalGradient(listOf(color.copy(alpha = 0.30f), color.copy(alpha = 0.14f))))
         val noteSize = 32.dp.toPx()
         val noteColor = lerp(color, ink, 0.55f)
         repeat(9) { index ->
             val column = index % 3
             val row = index / 3
-            val phase = drift.value + index * 0.9f
+            val phase = index * 0.9f
             val motion = sin(phase)
             val x = size.width * (0.53f + column * 0.18f) +
                 (if (row % 2 == 0) 10.dp.toPx() else 0f) + cos(phase) * 4.dp.toPx()

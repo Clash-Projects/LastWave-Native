@@ -101,7 +101,7 @@
     <string name="player_android_native_haptics" formatted="false">"Android indfødte haptics"</string>
     <string name="profile_settings_sub" formatted="false">"Indstillinger for app og lyd"</string>
     <string name="set_scrobbler_browser_approval_sub" formatted="false">"Godkend i din browser. Du kan afbryde forbindelsen når som helst — Statistik fortsætter med at arbejde lokalt."</string>
-    <string name="set_prefer_canvas_sub" formatted="false">"Spørg først Spotify før Apple Music, Tidal og community grafik"</string>
+    <string name="set_prefer_canvas_sub" formatted="false">"Spørg først Spotify før Apple Music og community grafik"</string>
     <string name="player_audio_controls" formatted="false">"Lyd kontrol"</string>
     <string name="set_automix" formatted="false">"AutoMix"</string>
     <string name="set_autoplay_similar_songs" formatted="false">"Autoplay lignende sange"</string>
@@ -267,7 +267,6 @@
     <string name="player_speed_and_pitch" formatted="false">"Hastighed &amp; Pitch"</string>
     <string name="set_spotify_account" formatted="false">"Spotify Konto"</string>
     <string name="set_canvas" formatted="false">"Spotify Lærred (Looping baggrundsvideoer)"</string>
-    <string name="set_standard_320_kbps_mp3" formatted="false">"Standard (320 kbps MP3)"</string>
     <string name="player_standard_definition" formatted="false">"Standard Definition"</string>
     <string name="set_standard_quality" formatted="false">"Standard Kvalitet"</string>
     <string name="player_standby_deck_empty" formatted="false">"Standby Deck Tom"</string>
@@ -325,7 +324,6 @@
     <string name="set_import" formatted="false">"Dine Spotify-afspilningslister"</string>
     <string name="profile_top_artists_tracks_recaps" formatted="false">"Dine topkunstnere, sporer &amp; recaps"</string>
     <string name="set_youtube_music_account" formatted="false">"YouTube Musik Konto"</string>
-    <string name="set_download_quality_fallback_sub" formatted="false">"YouTube Music downloads strengt som er (aldrig opgraderinger). Dolby Atmos downloader kun, når det er valgt — ellers aldrig downloader. Atmos falder tilbage til Hi-Res → CD → 320 kbps → YouTube. Hi-Res trin ned til lavere niveauer, så YouTube sidste."</string>
     <string name="set_streaming_quality_fallback_sub" formatted="false">"YouTube Music spiller strengt som er (aldrig opgraderinger). Dolby Atmos spiller kun når det er valgt - ellers spiller det aldrig. Atmos falder tilbage til Hi-Res → CD → 320 kbps → YouTube. Hi-Res trin ned til lavere tabsfrie niveauer, derefter YouTube sidste."</string>
     <string name="player_youtube_video_link_or_id" formatted="false">"YouTube video link eller ID"</string>
     <string name="pl_value_folders">"%1$s mapper"</string>

@@ -186,7 +186,7 @@ internal suspend fun readListenBrainzExport(
     save: suspend (List<ListeningHistoryEntity>, Int) -> Int,
 ): ExportImportResult {
     val json = Json { ignoreUnknownKeys = true }
-    val sourceAccount = "${normalizeServer(account.server, ListenBrainzClient.DEFAULT_SERVER)}|${account.user.lowercase(Locale.ROOT)}"
+    val sourceAccount = listenBrainzSourceAccount(account)
     var processed = 0
     var inserted = 0
     var skipped = 0

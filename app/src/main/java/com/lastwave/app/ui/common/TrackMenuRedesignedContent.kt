@@ -1,5 +1,9 @@
 package com.lastwave.app.ui.common
 
+import com.lastwave.app.ui.common.roundedViewport
+import com.lastwave.app.ui.theme.floatingSegment
+import androidx.compose.runtime.ReadOnlyComposable
+import com.lastwave.app.ui.skin.SkinCornerShape
 import androidx.compose.material.icons.rounded.ContentCopy
 
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -49,8 +53,8 @@ import androidx.compose.material.icons.rounded.Share
 import androidx.compose.material.icons.rounded.SmartDisplay
 import androidx.compose.material.icons.rounded.ThumbDown
 import androidx.compose.material.icons.rounded.Timer
-import androidx.compose.material3.TextButton
-import androidx.compose.material3.Icon
+import com.lastwave.app.ui.theme.ThemedTextButton as TextButton
+import com.lastwave.app.ui.theme.ThemedIcon as Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -88,6 +92,7 @@ internal fun ColumnScope.RedesignedTrackMenuContent(
     onStartMix: ((String, String) -> Unit)?,
     onRefreshArtwork: (() -> Unit)?,
     onRemoveFromPlaylist: (() -> Unit)?,
+    deleteLocalFile: Boolean,
     onRemoveFromQueue: (() -> Unit)?,
     canWatchVideo: Boolean,
     resolvedGenre: String?,
@@ -114,6 +119,7 @@ internal fun ColumnScope.RedesignedTrackMenuContent(
                 .fillMaxWidth()
                 .adaptiveContentWidth(maxWidth = 600.dp)
                 .align(Alignment.CenterHorizontally)
+                .roundedViewport(gutter = 24.dp)
                 .verticalScroll(rememberScrollState())
                 .padding(horizontal = 24.dp)
                 .padding(bottom = 16.dp + safeDrawingBottomPadding()),
@@ -195,7 +201,7 @@ internal fun ColumnScope.RedesignedTrackMenuContent(
                         }
                     }
                     add {
-                        MenuActionRow(Icons.AutoMirrored.Rounded.QueueMusic, stringResource(R.string.menu_add_queue), enabled = !dismissing) {
+                        MenuActionRow(com.lastwave.app.ui.theme.addQueueIcon(Icons.AutoMirrored.Rounded.QueueMusic), stringResource(R.string.menu_add_queue), enabled = !dismissing) {
                             musicPlayer.addToQueue(playable)
                             dismissMenu()
                         }
@@ -318,7 +324,7 @@ internal fun ColumnScope.RedesignedTrackMenuContent(
                         }
                     }
                     if (onRemoveFromPlaylist != null) add {
-                        MenuActionRow(Icons.Rounded.Delete, stringResource(R.string.menu_remove_from_playlist), danger = true, enabled = !dismissing) {
+                        MenuActionRow(Icons.Rounded.Delete, stringResource(if (deleteLocalFile) R.string.common_delete else R.string.menu_remove_from_playlist), danger = true, enabled = !dismissing) {
                             onRemoveFromPlaylist()
                             dismissMenu()
                         }
@@ -422,8 +428,8 @@ private fun QuickActionCard(icon: ImageVector, label: String, modifier: Modifier
     Surface(
         onClick = onClick,
         enabled = enabled,
-        shape = RoundedCornerShape(iconCorner),
-        color = MaterialTheme.colorScheme.surfaceContainer,
+        shape = SkinCornerShape(iconCorner),
+        color = MaterialTheme.colorScheme.floatingSegment,
         interactionSource = interactionSource,
         modifier = modifier.fillMaxHeight().expressivePressScale(interactionSource, targetScale = 0.98f),
     ) {
@@ -439,33 +445,37 @@ private fun QuickActionCard(icon: ImageVector, label: String, modifier: Modifier
     }
 }
 
+@Composable
+@ReadOnlyComposable
 private fun gridLeftShape(position: GroupPosition): RoundedCornerShape = when (position) {
-    GroupPosition.SINGLE -> RoundedCornerShape(
+    GroupPosition.SINGLE -> SkinCornerShape(
         topStart = GroupOuterRadius, topEnd = GroupInnerRadius,
         bottomStart = GroupOuterRadius, bottomEnd = GroupInnerRadius,
     )
-    GroupPosition.TOP -> RoundedCornerShape(
+    GroupPosition.TOP -> SkinCornerShape(
         topStart = GroupOuterRadius, topEnd = GroupInnerRadius,
         bottomStart = GroupInnerRadius, bottomEnd = GroupInnerRadius,
     )
-    GroupPosition.MIDDLE -> RoundedCornerShape(GroupInnerRadius)
-    GroupPosition.BOTTOM -> RoundedCornerShape(
+    GroupPosition.MIDDLE -> SkinCornerShape(GroupInnerRadius)
+    GroupPosition.BOTTOM -> SkinCornerShape(
         topStart = GroupInnerRadius, topEnd = GroupInnerRadius,
         bottomStart = GroupOuterRadius, bottomEnd = GroupInnerRadius,
     )
 }
 
+@Composable
+@ReadOnlyComposable
 private fun gridRightShape(position: GroupPosition): RoundedCornerShape = when (position) {
-    GroupPosition.SINGLE -> RoundedCornerShape(
+    GroupPosition.SINGLE -> SkinCornerShape(
         topStart = GroupInnerRadius, topEnd = GroupOuterRadius,
         bottomStart = GroupInnerRadius, bottomEnd = GroupOuterRadius,
     )
-    GroupPosition.TOP -> RoundedCornerShape(
+    GroupPosition.TOP -> SkinCornerShape(
         topStart = GroupInnerRadius, topEnd = GroupOuterRadius,
         bottomStart = GroupInnerRadius, bottomEnd = GroupInnerRadius,
     )
-    GroupPosition.MIDDLE -> RoundedCornerShape(GroupInnerRadius)
-    GroupPosition.BOTTOM -> RoundedCornerShape(
+    GroupPosition.MIDDLE -> SkinCornerShape(GroupInnerRadius)
+    GroupPosition.BOTTOM -> SkinCornerShape(
         topStart = GroupInnerRadius, topEnd = GroupInnerRadius,
         bottomStart = GroupInnerRadius, bottomEnd = GroupOuterRadius,
     )
@@ -481,7 +491,7 @@ private fun MenuActionGrid(actions: List<@Composable () -> Unit>, maxColumns: In
             val rowItems = rows[i]
             if (columns == 1 || rowItems.size == 1) {
                 Surface(
-                    color = MaterialTheme.colorScheme.surfaceContainer,
+                    color = MaterialTheme.colorScheme.floatingSegment,
                     shape = groupShape(position),
                     modifier = Modifier.fillMaxWidth(),
                 ) {
@@ -494,14 +504,14 @@ private fun MenuActionGrid(actions: List<@Composable () -> Unit>, maxColumns: In
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Surface(
-                        color = MaterialTheme.colorScheme.surfaceContainer,
+                        color = MaterialTheme.colorScheme.floatingSegment,
                         shape = gridLeftShape(position),
                         modifier = Modifier.weight(1f),
                     ) {
                         rowItems[0]()
                     }
                     Surface(
-                        color = MaterialTheme.colorScheme.surfaceContainer,
+                        color = MaterialTheme.colorScheme.floatingSegment,
                         shape = gridRightShape(position),
                         modifier = Modifier.weight(1f),
                     ) {

@@ -1,5 +1,8 @@
 package com.lastwave.app.ui.settings
 
+import com.lastwave.app.ui.common.roundedViewport
+import com.lastwave.app.ui.skin.SkinCard
+import com.lastwave.app.ui.skin.SkinCornerShape
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -30,7 +33,7 @@ import androidx.compose.material.icons.rounded.ContentPaste
 import androidx.compose.material.icons.rounded.Download
 import androidx.compose.material.icons.rounded.MusicNote
 import androidx.compose.material.icons.rounded.QueueMusic
-import androidx.compose.material3.Button
+import com.lastwave.app.ui.theme.ThemedButton as Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -38,15 +41,15 @@ import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CheckboxDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalButton
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
+import com.lastwave.app.ui.theme.ThemedIcon as Icon
+import com.lastwave.app.ui.theme.ThemedIconButton as IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
+import com.lastwave.app.ui.skin.SkinModalBottomSheet as ModalBottomSheet
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
+import com.lastwave.app.ui.theme.ThemedTextButton as TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
 import com.lastwave.app.ui.common.ExpressiveInlineLoadingIndicator
 import androidx.compose.runtime.Composable
@@ -138,13 +141,14 @@ fun YouTubeImportSheet(
     }
 
     ModalBottomSheet(
+        dismissOnBack = true,
         onDismissRequest = onDismiss,
         sheetState = sheetState,
-        shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
+        shape = SkinCornerShape(topStart = 28.dp, topEnd = 28.dp),
         containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
         dragHandle = {
             Surface(
-                shape = RoundedCornerShape(50),
+                shape = SkinCornerShape(50),
                 color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f),
                 modifier = Modifier
                     .padding(top = 12.dp, bottom = 8.dp)
@@ -201,7 +205,7 @@ fun YouTubeImportSheet(
                 },
                 placeholder = { Text("https://music.youtube.com/playlist?list=...") },
                 singleLine = true,
-                shape = RoundedCornerShape(16.dp),
+                shape = SkinCornerShape(16.dp),
                 colors = OutlinedTextFieldDefaults.colors(
                     focusedContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
                     unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
@@ -259,8 +263,8 @@ fun YouTubeImportSheet(
 
             // Loaded Playlist Preview & Track List
             loadedPlaylist?.let { pl ->
-                Card(
-                    shape = RoundedCornerShape(18.dp),
+                SkinCard(
+                    shape = SkinCornerShape(18.dp),
                     colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh),
                     modifier = Modifier.fillMaxWidth(),
                 ) {
@@ -302,7 +306,7 @@ fun YouTubeImportSheet(
                 LazyColumn(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .heightIn(max = 240.dp),
+                        .heightIn(max = 240.dp).roundedViewport(),
                     verticalArrangement = Arrangement.spacedBy(4.dp),
                 ) {
                     itemsIndexed(pl.tracks, key = { index, track -> "${track.videoId}_$index" }) { _, track ->
@@ -310,7 +314,7 @@ fun YouTubeImportSheet(
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .clip(RoundedCornerShape(12.dp))
+                                .clip(SkinCornerShape(12.dp))
                                 .clickable {
                                     selectedVideoIds = if (isSelected) selectedVideoIds - track.videoId else selectedVideoIds + track.videoId
                                 }

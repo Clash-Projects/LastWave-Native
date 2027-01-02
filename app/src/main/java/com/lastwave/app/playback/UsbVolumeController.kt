@@ -33,6 +33,7 @@ import android.os.Looper
 import android.os.SystemClock
 import android.util.Log
 import androidx.core.content.ContextCompat
+import com.decent.usbaudio.hasAudioPlayback
 import java.util.concurrent.Executor
 import java.util.concurrent.atomic.AtomicBoolean
 
@@ -71,6 +72,7 @@ internal class UsbVolumeController(
     @Volatile private var lastAppliedListening = Float.NaN
     @Volatile private var lastNonMaxListeningGain = Float.NaN
     @Volatile private var ignoreStreamMusicMax = false
+    @Volatile private var pinnedStreamReference = Float.NaN
     @Volatile var forceSoftwareVolume = false
         private set
     @Volatile var fixedBitPerfectVolume = false
@@ -83,6 +85,8 @@ internal class UsbVolumeController(
         private set
 
     private var featureVolume: UacFeatureVolume? = null
+    private var sessionConnection: UsbDeviceConnection? = null
+    private var sessionRestoreVolume: UacFeatureVolume? = null
     private var volumeReceiverRegistered = false
 
     private val volumeReceiver = object : BroadcastReceiver() {
@@ -129,7 +133,13 @@ internal class UsbVolumeController(
             }
         }
         parkFv?.let { fv ->
-            executor.execute { runCatching { fv.setNormalized(1f) } }
+            executor.execute {
+                val stillOpen = synchronized(stateLock) {
+                    sessionConnection != null &&
+                        (featureVolume === fv || sessionRestoreVolume === fv)
+                }
+                if (stillOpen) runCatching { fv.setNormalized(1f) }
+            }
         }
         if (changed) onVolumeChanged?.invoke()
     }
@@ -160,6 +170,10 @@ internal class UsbVolumeController(
         val volumeControl = UacFeatureVolume(connection, controlInterfaceId)
         val attached: Boolean
         synchronized(stateLock) {
+            if (connection !== sessionConnection) {
+                sessionConnection = connection
+                sessionRestoreVolume = null
+            }
             lastAppliedListening = Float.NaN
             when {
                 fixedBitPerfectVolume -> {
@@ -173,7 +187,13 @@ internal class UsbVolumeController(
                     attached = volumeControl.attach()
                     featureVolumeAttached = attached
                     hardwareVolume = attached
-                    if (!attached) {
+                    if (attached) {
+                        // Preserve the very first verified control for this USB connection
+                        // so rate switches cannot overwrite the pre-attach DAC volume.
+                        if (sessionRestoreVolume == null) {
+                            sessionRestoreVolume = volumeControl
+                        }
+                    } else if (!volumeControl.capFailed) {
                         runCatching { volumeControl.parkUnityAndUnmute() }
                     }
                 }
@@ -189,18 +209,30 @@ internal class UsbVolumeController(
         return attached
     }
 
-    fun clearFeatureVolume(parkUnity: Boolean = false) {
-        val toPark: UacFeatureVolume?
+    fun takeSessionRestoreVolume(): UacFeatureVolume? = synchronized(stateLock) {
+        val pending = sessionRestoreVolume
+        sessionRestoreVolume = null
+        sessionConnection = null
+        pending
+    }
+
+    fun clearFeatureVolume(parkUnity: Boolean = false, clearSession: Boolean = parkUnity) {
+        val toRestore: UacFeatureVolume?
         synchronized(stateLock) {
-            toPark = if (parkUnity && hardwareVolume) featureVolume else null
+            toRestore = if (clearSession && parkUnity) sessionRestoreVolume else null
+            if (clearSession) {
+                sessionRestoreVolume = null
+                sessionConnection = null
+            }
             featureVolume = null
             featureVolumeAttached = false
             hardwareVolume = false
             ignoreStreamMusicMax = false
+            pinnedStreamReference = Float.NaN
             lastAppliedListening = Float.NaN
             softwareGainValue = 1f
         }
-        runCatching { toPark?.setNormalized(1f) }
+        runCatching { toRestore?.restoreOriginalVolumes() }
     }
 
     fun ensureObserverLocked() {
@@ -235,18 +267,32 @@ internal class UsbVolumeController(
 
     fun syncListeningGain(explicitVol: Int? = null) {
         val stream = readStreamMusicGain(explicitVol) ?: return
-        // While the attach-time 100% pin is held off with the remembered
-        // level, keep ignoring pinned max readings. The next real sub-max
-        // change (a volume key press) ends the hold and applies normally.
-        if (ignoreStreamMusicMax && stream >= ATTACH_MAX_PIN_GAIN) return
-        if (stream < ATTACH_MAX_PIN_GAIN) ignoreStreamMusicMax = false
-        // Only a level chosen while listening through the DAC is its listening
-        // level. Remembering every read stored the phone-speaker volume taken
-        // at app start, and the next attach opened the DAC at ~-53 dB.
-        if (isActiveProvider()) rememberStreamGain(stream)
-        val next = stream
         var gainChanged = false
+        var rememberGain: Float? = null
         synchronized(stateLock) {
+            val next: Float
+            if (ignoreStreamMusicMax) {
+                val isUserKeyEvent = explicitVol != null
+                if (stream >= ATTACH_MAX_PIN_GAIN &&
+                    (!isUserKeyEvent || !pinnedStreamReference.isFinite() || stream <= pinnedStreamReference)
+                ) {
+                    return
+                }
+                val transition = resolvePinnedMaxTransition(
+                    streamGain = stream,
+                    currentListening = listeningGain,
+                    pinReference = pinnedStreamReference,
+                )
+                ignoreStreamMusicMax = transition.keepIgnoringMax
+                pinnedStreamReference = transition.nextPinReference
+                next = transition.gain
+            } else {
+                next = stream
+            }
+            // Only a level chosen while listening through the DAC is its listening
+            // level. Remembering every read stored the phone-speaker volume taken
+            // at app start, and the next attach opened the DAC at ~-53 dB.
+            if (isActiveProvider()) rememberGain = next
             if (lastAppliedListening.isFinite() &&
                 kotlin.math.abs(next - listeningGain) < 1e-4f
             ) {
@@ -259,6 +305,7 @@ internal class UsbVolumeController(
             applyVolumeLocked()
             gainChanged = kotlin.math.abs(softwareGainValue - prevSoft) >= 1e-4f || prevHw != hardwareVolume
         }
+        rememberGain?.let { rememberStreamGain(it) }
         if (gainChanged) onVolumeChanged?.invoke()
     }
 
@@ -278,8 +325,9 @@ internal class UsbVolumeController(
         val app = pendingVolume.coerceIn(0f, 1f)
         if (hardwareVolume && isActiveProvider() && !unchanged) {
             if (Looper.myLooper() == Looper.getMainLooper()) {
-                // Never run blocking USB controlTransfer IOCTLs on the main thread.
-                softwareGainValue = app
+                // Never run blocking USB controlTransfer IOCTLs on the main thread,
+                // and do not raise software gain to unity before SET_CUR verifies.
+                softwareGainValue = minOf(softwareGainValue, app)
                 executor.execute {
                     var fellBack = false
                     synchronized(stateLock) {
@@ -293,6 +341,8 @@ internal class UsbVolumeController(
                                 fellBack = true
                                 Log.w(tag, "Feature Unit SET_CUR failed; falling back to perceptual software gain")
                                 scheduleParkFailedFeatureUnit(failedFv)
+                            } else {
+                                softwareGainValue = pendingVolume.coerceIn(0f, 1f)
                             }
                         }
                     }
@@ -370,13 +420,60 @@ internal class UsbVolumeController(
 
     private fun listeningGainForDac(): Float {
         val stream = readStreamMusicGain() ?: return listeningGain
-        attachMaxPinFallbackGain(stream, lastNonMaxListeningGain)?.let { remembered ->
+        // Preserve an active pin-hold across stream reconfigures/track changes
+        // so a held sub-max reference (e.g. 24/25 while playing at 0.36) is
+        // never mistaken for a freshly chosen listening level. Retry aligning
+        // STREAM_MUSIC once the USB route is actually active (setWanted runs
+        // before active=true).
+        if (ignoreStreamMusicMax && stream > listeningGain) {
+            alignPinnedStreamVolumeLocked(listeningGain)?.let { aligned ->
+                ignoreStreamMusicMax = false
+                pinnedStreamReference = Float.NaN
+                return aligned
+            }
+            return listeningGain
+        }
+        attachMaxPinFallbackGain(stream, lastNonMaxListeningGain)?.let { fallback ->
+            alignPinnedStreamVolumeLocked(fallback)?.let { aligned ->
+                ignoreStreamMusicMax = false
+                pinnedStreamReference = Float.NaN
+                return aligned
+            }
             ignoreStreamMusicMax = true
-            Log.i(tag, "STREAM_MUSIC pinned at max on attach; using remembered listening gain $remembered")
-            return remembered
+            pinnedStreamReference = stream
+            Log.i(tag, "STREAM_MUSIC pinned at max on attach; holding safe listening gain $fallback")
+            return fallback
         }
         ignoreStreamMusicMax = false
+        pinnedStreamReference = Float.NaN
         return stream
+    }
+
+    private fun alignPinnedStreamVolumeLocked(targetGain: Float): Float? {
+        if (!isActiveProvider() || Looper.myLooper() == Looper.getMainLooper()) return null
+        val manager = audioManager ?: return null
+        val max = cachedMaxVolume.takeIf { it > 0 }
+            ?: runCatching { manager.getStreamMaxVolume(AudioManager.STREAM_MUSIC) }.getOrDefault(0).also {
+                if (it > 0) cachedMaxVolume = it
+            }
+        if (max <= 1) return null
+        val minStep = if (targetGain <= 0f) 0 else 1
+        val targetStep = kotlin.math.round(targetGain.coerceIn(0f, 1f) * max)
+            .toInt()
+            .coerceIn(minStep, max - 1)
+        return runCatching {
+            manager.setStreamVolume(AudioManager.STREAM_MUSIC, targetStep, 0)
+            val actual = manager.getStreamVolume(AudioManager.STREAM_MUSIC).coerceIn(0, max)
+            val actualGain = actual.toFloat() / max
+            if (actualGain < ATTACH_MAX_PIN_GAIN) {
+                lastKnownStreamGain = actualGain
+                lastStreamGainReadMs = SystemClock.elapsedRealtime()
+                Log.i(tag, "Aligned pinned STREAM_MUSIC from max to $actual/$max ($actualGain)")
+                actualGain
+            } else {
+                null
+            }
+        }.getOrNull()
     }
 
     companion object {
@@ -396,11 +493,7 @@ internal class UsbVolumeController(
             usbManager: UsbManager,
             productNameHint: String? = null,
         ): UsbDevice? {
-            val audioDevices = usbManager.deviceList.values.filter { dev ->
-                (0 until dev.interfaceCount).any {
-                    dev.getInterface(it).interfaceClass == UsbConstants.USB_CLASS_AUDIO
-                }
-            }
+            val audioDevices = usbManager.deviceList.values.filter { it.hasAudioPlayback() }
             if (audioDevices.isEmpty()) return null
             val hint = productNameHint?.trim()?.takeIf { it.isNotEmpty() }
             if (audioDevices.size == 1) {
@@ -436,9 +529,42 @@ internal class UsbVolumeController(
  */
 internal fun attachMaxPinFallbackGain(streamGain: Float, rememberedGain: Float): Float? {
     if (streamGain < ATTACH_MAX_PIN_GAIN) return null
-    if (!rememberedGain.isFinite()) return null
-    if (rememberedGain < MIN_REMEMBERED_GAIN || rememberedGain > ATTACH_MAX_PIN_GAIN) return null
-    return rememberedGain
+    if (rememberedGain.isFinite() && rememberedGain in MIN_REMEMBERED_GAIN..ATTACH_MAX_PIN_GAIN) {
+        return rememberedGain
+    }
+    // Never trust a pinned 100% reading on first attach before a real level is known.
+    return DEFAULT_SAFE_ATTACH_GAIN
+}
+
+internal data class PinnedMaxTransition(
+    val gain: Float,
+    val keepIgnoringMax: Boolean,
+    val nextPinReference: Float,
+)
+
+/**
+ * Translates volume-key updates while holding off an attach-time 100% pin so
+ * a single Volume Down tap (e.g. 25/25 -> 24/25) steps down from the safe
+ * level instead of jumping straight to 96%.
+ */
+internal fun resolvePinnedMaxTransition(
+    streamGain: Float,
+    currentListening: Float,
+    pinReference: Float,
+): PinnedMaxTransition {
+    val clampedStream = streamGain.coerceIn(0f, 1f)
+    val clampedCurrent = currentListening.coerceIn(0f, 1f)
+    if (clampedStream <= 0f) {
+        return PinnedMaxTransition(0f, keepIgnoringMax = false, nextPinReference = Float.NaN)
+    }
+    // Exit only once the raw OS level reaches or drops below the active level,
+    // so a downward step never jumps upward and unmutes silence.
+    if (clampedStream <= clampedCurrent) {
+        return PinnedMaxTransition(clampedStream, keepIgnoringMax = false, nextPinReference = Float.NaN)
+    }
+    val reference = if (pinReference.isFinite()) pinReference else 1f
+    val adjusted = (clampedCurrent + (clampedStream - reference)).coerceIn(0f, 1f)
+    return PinnedMaxTransition(adjusted, keepIgnoringMax = true, nextPinReference = clampedStream)
 }
 
 /** Raw readings at/above this are the attach-time pin, not a chosen level. */
@@ -446,3 +572,6 @@ private const val ATTACH_MAX_PIN_GAIN = 0.999f
 
 /** Quietest level remembered as the user's real listening gain. */
 private const val MIN_REMEMBERED_GAIN = 0.01f
+
+/** Safe starting gain (~-30.8 dB perceptual) when attach is pinned at max with no saved level. */
+internal const val DEFAULT_SAFE_ATTACH_GAIN = 0.4f

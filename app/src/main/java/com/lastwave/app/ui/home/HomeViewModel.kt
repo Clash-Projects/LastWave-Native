@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.lastwave.app.data.local.SessionPreferences
 import com.lastwave.app.data.local.awaitLoadedSession
+import com.lastwave.app.data.local.db.listeningTrackKey
 import com.lastwave.app.data.repository.HomeInitialData
 import com.lastwave.app.data.repository.HomeRepository
 import com.lastwave.app.data.repository.HomeSortMode
@@ -15,11 +16,13 @@ import com.lastwave.app.data.repository.HomeArtistItem
 import com.lastwave.app.data.repository.ThemeRepository
 import com.lastwave.app.data.scrobbler.ExtraScrobblerPreferences
 import com.lastwave.app.data.scrobbler.ExtraScrobblers
+import com.lastwave.app.data.scrobbler.listenBrainzSourceAccount
 import com.lastwave.app.data.scrobbler.ExtraService
 import com.lastwave.app.data.scrobbler.ExtraStatsRepository
 import com.lastwave.app.data.scrobbler.ScrobblerAccount
 import com.lastwave.app.playback.MediaType
 import com.lastwave.app.playback.MusicPlayerState
+import com.lastwave.app.playback.PureRadioQueue.normalizedSongKey
 import com.lastwave.app.util.cleanScrobbleMetadata
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.async
@@ -469,6 +472,8 @@ class HomeViewModel @Inject constructor(
         themeRepository.updateNowPlayingArtwork(track?.name, track?.artist)
     }
 
+    @Volatile private var cachedKnownVideoIds: Map<String, String> = emptyMap()
+
     private fun mergeRecentWithTop(
         nowPlaying: RecentTrack?,
         recent: List<RecentTrack>,
@@ -476,6 +481,19 @@ class HomeViewModel @Inject constructor(
         previousNowPlaying: HomeTrack? = _uiState.value.nowPlaying,
     ): Pair<HomeTrack?, List<HomeTrack>> {
         val topCountByKey = topTracks.associate { "${it.name.lowercase()}|${it.artist.lowercase()}" to it.playCount }
+        val videoIdByKey = HashMap<String, String>(cachedKnownVideoIds.size + topTracks.size)
+        videoIdByKey.putAll(cachedKnownVideoIds)
+        for (t in topTracks) {
+            val vid = t.videoId?.takeIf(String::isNotBlank) ?: continue
+            videoIdByKey[t.key] = vid
+            videoIdByKey["${t.name.lowercase()}|${t.artist.lowercase()}"] = vid
+            videoIdByKey[listeningTrackKey(t.name, t.artist)] = vid
+            videoIdByKey[normalizedSongKey(t.name, t.artist)] = vid
+        }
+        fun lookupVideoId(name: String, artist: String): String? =
+            videoIdByKey["${name.lowercase()}|${artist.lowercase()}"]
+                ?: videoIdByKey[listeningTrackKey(name, artist)]
+                ?: videoIdByKey[normalizedSongKey(name, artist)]
         val recentAsHome = recent.map { t ->
             val safeArtist = t.artist.displayName.takeIf { !com.lastwave.app.util.ArtistHelper.isPlayCountOrStat(it) } ?: ""
             val key = "${t.name.lowercase()}|${safeArtist.lowercase()}"
@@ -485,6 +503,7 @@ class HomeViewModel @Inject constructor(
                 artworkUrl = t.artworkUrl,
                 timestampMillis = t.date?.uts?.toLongOrNull()?.times(1000),
                 playCount = topCountByKey[key] ?: 0,
+                videoId = lookupVideoId(t.name, safeArtist),
             )
         }
         val recentKeys = recentAsHome.map { it.key }.toSet()
@@ -506,6 +525,7 @@ class HomeViewModel @Inject constructor(
                 timestampMillis = if (sameTrackStillPlaying && previous != null) previous.timestampMillis else System.currentTimeMillis(),
                 playCount = 0,
                 isNowPlaying = true,
+                videoId = lookupVideoId(np.name, safeNpArtist),
             )
         }
         return nowPlayingHome to (recentAsHome + extra)
@@ -595,7 +615,7 @@ class HomeViewModel @Inject constructor(
                 artworkUrl = meta?.artworkUrl,
                 timestampMillis = event.listenedAtMillis,
                 playCount = meta?.playCount ?: 1,
-                videoId = meta?.videoId,
+                videoId = event.videoId ?: meta?.videoId,
                 album = event.album,
                 durationMs = event.durationMs,
             )
@@ -615,7 +635,7 @@ class HomeViewModel @Inject constructor(
                         artworkUrl = meta?.artworkUrl,
                         timestampMillis = first.listenedAtMillis,
                         playCount = events.size,
-                        videoId = meta?.videoId,
+                        videoId = events.firstNotNullOfOrNull { it.videoId } ?: meta?.videoId,
                         album = first.album,
                         durationMs = events.firstOrNull { it.durationMs > 0L }?.durationMs ?: 0L,
                     )
@@ -823,9 +843,17 @@ class HomeViewModel @Inject constructor(
                         if (initial) extraStatsRepository.fetch(service, account) else extraStatsRepository.fetchFresh(service, account)
                     }
                     val localDef = if (service == ExtraService.LISTENBRAINZ) {
-                        async { runCatching { localStatsRepository.loadSourceSummary("listenbrainz", historyLimit = 80) }.getOrNull() }
+                        async {
+                            runCatching {
+                                localStatsRepository.loadSourceSummary("listenbrainz", historyLimit = 80, account = listenBrainzSourceAccount(account))
+                            }.getOrNull()
+                        }
                     } else null
-                    remoteDef.await() to localDef?.await()
+                    val local = localDef?.await()
+                    val remote = remoteDef.await()
+                    // With nothing cached, the listens saved on this device still make a usable page.
+                    (if (local == null || local.history.isEmpty()) remote
+                    else remote.recoverCatching { savedListenBrainzStats(local) }) to local
                 }
                 currentCoroutineContext().ensureActive()
                 if (activeExtra != (service to account)) return@launch
@@ -931,6 +959,7 @@ class HomeViewModel @Inject constructor(
                         .onSuccess { data ->
                             currentCoroutineContext().ensureActive()
                             if (activeExtra != null) return@launch
+                            cachedKnownVideoIds = homeRepository.knownVideoIdsByKey()
                             applyLastFmInitialData(session.username, data, connected = true)
                             recovered = true
                         }
@@ -956,6 +985,7 @@ class HomeViewModel @Inject constructor(
                 recent.fold(
                     onSuccess = { page ->
                         currentCoroutineContext().ensureActive()
+                        cachedKnownVideoIds = homeRepository.knownVideoIdsByKey()
                         val (nowPlaying, merged) = mergeRecentWithTop(page.nowPlaying, page.tracks, cachedTopTracks)
                         notifyNowPlayingArtwork(nowPlaying)
                         val freshStats = statsResult.getOrNull()
@@ -1030,6 +1060,7 @@ class HomeViewModel @Inject constructor(
                 homeRepository.fetchRecentTracks(page = current.page + 1, username = current.viewingUsername).onSuccess { page ->
                     currentCoroutineContext().ensureActive()
                     if (activeExtra != null) return@onSuccess
+                    cachedKnownVideoIds = homeRepository.knownVideoIdsByKey()
                     val (_, merged) = mergeRecentWithTop(null, page.tracks, cachedTopTracks)
                     _uiState.update { state ->
                         val existingKeys = state.allTracks.map { it.key to it.timestampMillis }.toSet()
@@ -1131,6 +1162,7 @@ class HomeViewModel @Inject constructor(
             result.fold(
                 onSuccess = { data ->
                     currentCoroutineContext().ensureActive()
+                    cachedKnownVideoIds = homeRepository.knownVideoIdsByKey()
                     applyLastFmInitialData(username, data, connected)
                 },
                 onFailure = { e ->
@@ -1173,6 +1205,7 @@ class HomeViewModel @Inject constructor(
                     result?.onSuccess { data ->
                         currentCoroutineContext().ensureActive()
                         if (activeExtra != null) return@launch
+                        cachedKnownVideoIds = homeRepository.knownVideoIdsByKey()
                         applyLastFmInitialData(session.username, data, connected = true)
                         recovered = true
                     }
@@ -1192,6 +1225,7 @@ class HomeViewModel @Inject constructor(
                 recent.onSuccess { page ->
                     if (activeExtra != null) return@launch
                     recentTotalScrobbles = page.totalScrobbles
+                    cachedKnownVideoIds = homeRepository.knownVideoIdsByKey()
                     val (nowPlaying, merged) = mergeRecentWithTop(page.nowPlaying, page.tracks, cachedTopTracks)
                     notifyNowPlayingArtwork(nowPlaying)
                     _uiState.update { state ->
@@ -1260,6 +1294,21 @@ class HomeViewModel @Inject constructor(
 
     fun dismissError() = _uiState.update { it.copy(error = null) }
 
+    private fun savedListenBrainzStats(local: com.lastwave.app.data.repository.LocalStatsRepository.LocalStats) =
+        buildLocalUiLists(local, previousNowPlaying = null, includeNowPlaying = false).let { lists ->
+            com.lastwave.app.data.scrobbler.ExtraStatsData(
+                stats = local.stats,
+                recent = lists.recent.filter { it.timestampMillis != null },
+                nowPlaying = null,
+                topTracks = local.topTracks,
+                topTracks7Days = lists.week,
+                topTracks30Days = lists.month,
+                topArtists = local.topArtists,
+                topAlbums = local.topAlbums,
+                warning = "ListenBrainz can't be reached. Showing the listens saved on this device.",
+            )
+        }
+
     private fun mergeListenBrainzWithLocal(
         remote: com.lastwave.app.data.scrobbler.ExtraStatsData,
         localBrainz: com.lastwave.app.data.repository.LocalStatsRepository.LocalStats?,
@@ -1284,11 +1333,27 @@ class HomeViewModel @Inject constructor(
                 localBrainz.stats.knownListeningSeconds ?: 0L,
             ).takeIf { it > 0L },
         )
+        val saved = buildLocalUiLists(localBrainz, previousNowPlaying = null, includeNowPlaying = false).recent
         return remote.copy(
             stats = mergedStats,
+            recent = mergeRecentListens(remote.recent, saved),
             topTracks = mergedTopTracks,
             topArtists = mergedTopArtists,
             topAlbums = mergedTopAlbums,
         )
     }
+}
+
+/**
+ * Adds saved listens the server does not show yet. Matched by start second, not by name: ListenBrainz can
+ * return a corrected title for the same play. Older than [remote]'s page is left to paging.
+ */
+internal fun mergeRecentListens(remote: List<HomeTrack>, saved: List<HomeTrack>): List<HomeTrack> {
+    val known = remote.mapNotNullTo(HashSet()) { it.timestampMillis?.div(1_000L) }
+    val oldest = known.minOrNull() ?: 0L
+    val missing = saved.filter { track ->
+        val second = track.timestampMillis?.div(1_000L) ?: return@filter false
+        second >= oldest && second !in known
+    }
+    return if (missing.isEmpty()) remote else (remote + missing).sortedByDescending { it.timestampMillis ?: 0L }
 }

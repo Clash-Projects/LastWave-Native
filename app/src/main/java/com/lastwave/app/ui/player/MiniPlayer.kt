@@ -2,6 +2,10 @@
 
 package com.lastwave.app.ui.player
 
+import com.lastwave.app.ui.theme.LocalIosTheme
+import com.lastwave.app.ui.common.ExplicitTitle
+import com.lastwave.app.ui.common.explicitTitleWidth
+import com.lastwave.app.ui.skin.SkinCornerShape
 import androidx.compose.material.icons.rounded.AddCircleOutline
 import androidx.compose.material.icons.rounded.CheckCircle
 import com.lastwave.app.data.playlist.isLikedIn
@@ -172,12 +176,12 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material.icons.rounded.SkipNext
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.FilledTonalIconButton
+import com.lastwave.app.ui.theme.ThemedFilledTonalIconButton as FilledTonalIconButton
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.LinearProgressIndicator
-import androidx.compose.material3.Icon
+import com.lastwave.app.ui.theme.ThemedIcon as Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
@@ -445,6 +449,10 @@ internal fun MiniPlayer(
     backdrop: Backdrop? = LocalLiquidGlassBackdrop.current,
     /** Root bounds of the visible card (after padding), for the open/close morph. */
     onCardBounds: ((androidx.compose.ui.geometry.Rect) -> Unit)? = null,
+    /** Optional continuous upward-drag tracking hooks (used when Liquid Glass is enabled). */
+    onExpandDragStart: (() -> Unit)? = null,
+    onExpandDragDelta: ((dyPx: Float) -> Float)? = null,
+    onExpandDragEnd: ((velocityYPx: Float, completed: Boolean) -> Unit)? = null,
     /** 0 = full card, 1 = slim card docked beside the collapsed nav pill. Read in layout/draw only. */
     compactProgress: () -> Float = { 0f },
     modifier: Modifier = Modifier,
@@ -480,13 +488,19 @@ internal fun MiniPlayer(
         { miniHaptic.performHapticFeedback(HapticFeedbackType.GestureEnd); rawOnClose() }
     }
     val latestOnExpand by rememberUpdatedState(onExpand)
+    val latestOnExpandDragStart by rememberUpdatedState(onExpandDragStart)
+    val latestOnExpandDragDelta by rememberUpdatedState(onExpandDragDelta)
+    val latestOnExpandDragEnd by rememberUpdatedState(onExpandDragEnd)
     val latestOnPrevious by rememberUpdatedState(onPrevious)
     val latestOnNext by rememberUpdatedState(onNext)
     val latestOnClose by rememberUpdatedState(onClose)
     // MiniPlayer: single glass card sampling sibling feed content.
     // Luminance loop (5x5 avg, 0.3..0.8, tween 500, 1s).
     val liquidGlass = LocalLiquidGlass.current
-    val isGlass = liquidGlass && isLiquidGlassBackdropSupported() && backdrop != null
+    val skin = com.lastwave.app.ui.skin.LocalSkin.current
+    val skinMini = skin?.mini
+    val ios = LocalIosTheme.current && skinMini == null
+    val isGlass = skinMini == null && liquidGlass && isLiquidGlassBackdropSupported() && backdrop != null
     val luminance = 0.5f // Fixed luminance to avoid heavy GPU readback which causes stuttering
     val barInteraction = remember { MutableInteractionSource() }
     // Drag offsets live in Animatables read only in the graphicsLayer below, so a drag
@@ -501,39 +515,39 @@ internal fun MiniPlayer(
     val density = LocalDensity.current
     val swipeThresholds = remember(density) { miniPlayerSwipeThresholds(density) }
     val isTablet = isTabletOrWideScreen()
-    val shape = remember(edgeToEdge, isTablet) {
-        if (edgeToEdge && !isTablet) RoundedCornerShape(topStart = 32.dp, topEnd = 32.dp) else RoundedCornerShape(100)
-    }
-    val positionedModifier = if (isGlass && edgeToEdge && !isTablet) {
-        modifier.fillMaxWidth()
-    } else {
-        modifier
-            .windowInsetsPadding(
-                WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom + WindowInsetsSides.Horizontal),
-            )
-            .padding(horizontal = 14.dp)
-            .padding(bottom = if (isTablet && edgeToEdge) 14.dp else bottomPadding)
-            .widthIn(max = 680.dp)
-            .fillMaxWidth()
-    }
+    val shape = SkinCornerShape(100)
+    val positionedModifier = modifier
+        .windowInsetsPadding(
+            WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom + WindowInsetsSides.Horizontal),
+        )
+        .padding(horizontal = (skinMini?.margin ?: 14f).dp)
+        .padding(bottom = if (isTablet && edgeToEdge) 14.dp else bottomPadding)
+        .widthIn(max = 680.dp)
+        .fillMaxWidth()
+    val boxCoords = remember { arrayOfNulls<androidx.compose.ui.layout.LayoutCoordinates>(1) }
     Box(
         modifier = positionedModifier
-            .then(
+            .onGloballyPositioned { coords ->
+                boxCoords[0] = coords
                 if (onCardBounds != null) {
-                    Modifier.onGloballyPositioned { onCardBounds(it.boundsInRoot()) }
-                } else {
-                    Modifier
-                },
-            )
+                    onCardBounds(coords.boundsInRoot())
+                }
+            }
             .pointerInput(track.videoId, track.title, swipeThresholds) {
                 awaitEachGesture {
                     val down = awaitFirstDown(requireUnconsumed = false)
                     val velocityTracker = VelocityTracker()
+                    val rootVelocityTracker = VelocityTracker()
                     velocityTracker.addPointerInputChange(down)
+                    var lastRootY = boxCoords[0]?.takeIf { it.isAttached }?.localToRoot(down.position)?.y
+                    if (lastRootY != null) {
+                        rootVelocityTracker.addPosition(down.uptimeMillis, Offset(0f, lastRootY))
+                    }
                     val touchSlop = viewConfiguration.touchSlop
                     var totalDx = 0f
                     var totalDy = 0f
                     var lockedAxis: MiniPlayerDragAxis? = null
+                    var isExpandDragging = false
                     var currentX = 0f
                     var currentY = 0f
                     var completed = false
@@ -543,11 +557,25 @@ internal fun MiniPlayer(
                             val change = event.changes.firstOrNull { it.id == down.id } ?: break
                             if (change.isConsumed) break
                             if (!change.pressed) {
+                                val releaseRootY = boxCoords[0]?.takeIf { it.isAttached }?.localToRoot(change.position)?.y
+                                if (releaseRootY != null) {
+                                    rootVelocityTracker.addPosition(change.uptimeMillis, Offset(0f, releaseRootY))
+                                }
                                 completed = true
                                 break
                             }
                             velocityTracker.addPointerInputChange(change)
                             val delta = change.positionChange()
+                            val curRootY = boxCoords[0]?.takeIf { it.isAttached }?.localToRoot(change.position)?.y
+                            val rootDeltaY = if (curRootY != null && lastRootY != null) {
+                                curRootY - lastRootY
+                            } else {
+                                delta.y
+                            }
+                            if (curRootY != null) {
+                                lastRootY = curRootY
+                                rootVelocityTracker.addPosition(change.uptimeMillis, Offset(0f, curRootY))
+                            }
                             if (lockedAxis == null) {
                                 totalDx += delta.x
                                 totalDy += delta.y
@@ -556,8 +584,18 @@ internal fun MiniPlayer(
                                     lockedAxis = axis
                                     when (axis) {
                                         MiniPlayerDragAxis.VERTICAL -> {
-                                            currentY = totalDy - sign(totalDy) * minOf(abs(totalDy), touchSlop)
-                                            dragScope.launch(start = CoroutineStart.UNDISPATCHED) { dragY.snapTo(currentY) }
+                                            val expandDelta = latestOnExpandDragDelta
+                                            if (totalDy < 0f && expandDelta != null) {
+                                                // Continuous finger-tracking expansion in root coordinates so
+                                                // the rising card's own translation never feeds back into delta.
+                                                isExpandDragging = true
+                                                latestOnExpandDragStart?.invoke()
+                                                val startDy = totalDy - sign(totalDy) * minOf(abs(totalDy), touchSlop)
+                                                expandDelta(startDy)
+                                            } else {
+                                                currentY = totalDy - sign(totalDy) * minOf(abs(totalDy), touchSlop)
+                                                dragScope.launch(start = CoroutineStart.UNDISPATCHED) { dragY.snapTo(currentY) }
+                                            }
                                         }
                                         MiniPlayerDragAxis.HORIZONTAL -> {
                                             currentX = totalDx - sign(totalDx) * minOf(abs(totalDx), touchSlop)
@@ -570,8 +608,12 @@ internal fun MiniPlayer(
                                 change.consume()
                                 when (lockedAxis) {
                                     MiniPlayerDragAxis.VERTICAL -> {
-                                        currentY += delta.y
-                                        dragScope.launch(start = CoroutineStart.UNDISPATCHED) { dragY.snapTo(currentY) }
+                                        if (isExpandDragging) {
+                                            latestOnExpandDragDelta?.invoke(rootDeltaY)
+                                        } else {
+                                            currentY += delta.y
+                                            dragScope.launch(start = CoroutineStart.UNDISPATCHED) { dragY.snapTo(currentY) }
+                                        }
                                     }
                                     MiniPlayerDragAxis.HORIZONTAL -> {
                                         currentX += delta.x
@@ -581,26 +623,31 @@ internal fun MiniPlayer(
                             }
                         }
                     } finally {
-                        if (completed && lockedAxis != null) {
-                            val velocity = velocityTracker.calculateVelocity()
-                            when (
-                                resolveMiniPlayerSwipe(
-                                    axis = lockedAxis,
-                                    dragX = currentX,
-                                    dragY = currentY,
-                                    velocityY = velocity.y,
-                                    thresholds = swipeThresholds,
-                                )
-                            ) {
-                                MiniPlayerSwipeAction.DISMISS -> latestOnClose()
-                                MiniPlayerSwipeAction.EXPAND -> latestOnExpand()
-                                MiniPlayerSwipeAction.NEXT -> latestOnNext()
-                                MiniPlayerSwipeAction.PREVIOUS -> latestOnPrevious()
-                                MiniPlayerSwipeAction.NONE -> Unit
+                        if (isExpandDragging) {
+                            val rootVelY = if (completed) rootVelocityTracker.calculateVelocity().y else 0f
+                            latestOnExpandDragEnd?.invoke(rootVelY, completed)
+                        } else {
+                            if (completed && lockedAxis != null) {
+                                val velocity = velocityTracker.calculateVelocity()
+                                when (
+                                    resolveMiniPlayerSwipe(
+                                        axis = lockedAxis,
+                                        dragX = currentX,
+                                        dragY = currentY,
+                                        velocityY = velocity.y,
+                                        thresholds = swipeThresholds,
+                                    )
+                                ) {
+                                    MiniPlayerSwipeAction.DISMISS -> latestOnClose()
+                                    MiniPlayerSwipeAction.EXPAND -> latestOnExpand()
+                                    MiniPlayerSwipeAction.NEXT -> latestOnNext()
+                                    MiniPlayerSwipeAction.PREVIOUS -> latestOnPrevious()
+                                    MiniPlayerSwipeAction.NONE -> Unit
+                                }
                             }
-                        }
-                        if (lockedAxis != null) {
-                            settleDrag()
+                            if (lockedAxis != null) {
+                                settleDrag()
+                            }
                         }
                     }
                 }
@@ -614,35 +661,44 @@ internal fun MiniPlayer(
             },
         contentAlignment = Alignment.Center,
     ) {
-        if (isGlass) {
+        if (skin != null && skinMini != null) {
+            com.lastwave.app.ui.skin.SkinMiniPlayer(
+                skin = skin,
+                spec = skinMini,
+                track = track,
+                state = state,
+                progressState = progressState,
+                onToggle = onToggle,
+                onPrevious = onPrevious,
+                onNext = onNext,
+                onExpand = onExpand,
+                backdrop = backdrop,
+                compactProgress = compactProgress,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .collapseHeight(skinMini.height.dp, minOf(skinMini.height, 56f).dp, compactProgress)
+                    .clickable(interactionSource = barInteraction, indication = null, onClick = onExpand),
+            )
+        } else if (isGlass || ios) {
             Surface(
                 shape = shape,
-                // Transparent card when glass (glass draws scrim), 95% primaryContainer otherwise to match theme color.
-                color = Color.Transparent,
+                color = if (isGlass) Color.Transparent else MaterialTheme.colorScheme.surfaceContainerLow,
                 tonalElevation = 0.dp,
-                shadowElevation = 0.dp,
+                shadowElevation = if (isGlass) 0.dp else 10.dp,
                 modifier = Modifier.fillMaxWidth().then(
-                    if (backdrop != null) {
+                    if (isGlass && backdrop != null) {
                         Modifier.liquidGlass(backdrop, luminance, shape)
                     } else Modifier
                 )
                 .clickable(interactionSource = barInteraction, indication = null, onClick = onExpand),
             ) {
-                Column(
-                    modifier = if (edgeToEdge) {
-                        Modifier.windowInsetsPadding(
-                            WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom + WindowInsetsSides.Horizontal),
-                        )
-                    } else {
-                        Modifier
-                    },
-                ) {
+                Column {
                     Row(
                         Modifier.fillMaxWidth().padding(horizontal = 10.dp)
-                            .collapseVerticalPadding(6.dp, 2.5.dp, compactProgress),
+                            .collapseVerticalPadding(if (ios) 4.dp else 6.dp, 2.5.dp, compactProgress),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        Box(Modifier.collapseSquare(56.dp, 40.dp, compactProgress)) {
+                        Box(Modifier.collapseSquare(if (ios) 54.dp else 56.dp, 40.dp, compactProgress)) {
                             Surface(
                                 shape = CircleShape,
                                 color = MaterialTheme.colorScheme.surfaceContainerHighest,
@@ -656,19 +712,21 @@ internal fun MiniPlayer(
                                 )
                             }
                         }
-                        val miniTitleColor = if (LocalIsDarkTheme.current) Color.White else Color.Black
-                        val miniArtistColor = if (LocalIsDarkTheme.current) Color.White.copy(alpha = 0.7f)
+                        val miniTitleColor = if (ios) MaterialTheme.colorScheme.onSurface else if (LocalIsDarkTheme.current) Color.White else Color.Black
+                        val miniArtistColor = if (ios) miniTitleColor.copy(alpha = 0.72f) else if (LocalIsDarkTheme.current) Color.White.copy(alpha = 0.7f)
                             else Color.Black.copy(alpha = 0.7f)
                         Column(Modifier.weight(1f).padding(horizontal = 14.dp)) {
-                            Text(
-                                track.title,
-                                style = MaterialTheme.typography.titleMedium,
-                                fontWeight = FontWeight.Bold,
-                                color = miniTitleColor,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                                modifier = Modifier.fillMaxWidth().playingMarquee(state.isPlaying && windowActive),
-                            )
+                            ExplicitTitle(track.isExplicit, tagColor = miniArtistColor) {
+                                Text(
+                                    track.title,
+                                    style = if (ios) MaterialTheme.typography.titleSmall else MaterialTheme.typography.titleMedium,
+                                    fontWeight = if (ios) FontWeight.SemiBold else FontWeight.Bold,
+                                    color = miniTitleColor,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                    modifier = Modifier.explicitTitleWidth(track.isExplicit).playingMarquee(state.isPlaying && windowActive),
+                                )
+                            }
                             Text(
                                 track.artist,
                                 style = MaterialTheme.typography.bodyMedium,
@@ -682,9 +740,9 @@ internal fun MiniPlayer(
                         Surface(
                             onClick = onToggle,
                             shape = CircleShape,
-                            color = MaterialTheme.colorScheme.primary,
-                            contentColor = MaterialTheme.colorScheme.onPrimary,
-                            modifier = Modifier.size(46.dp).collapseScale(0.85f, compactProgress),
+                            color = if (ios) Color.Transparent else MaterialTheme.colorScheme.primary,
+                            contentColor = if (ios) miniTitleColor else MaterialTheme.colorScheme.onPrimary,
+                            modifier = Modifier.size(if (ios) 48.dp else 46.dp).collapseScale(0.85f, compactProgress),
                         ) {
                             Box(contentAlignment = Alignment.Center) {
                                 if (state.isBuffering) {
@@ -694,7 +752,7 @@ internal fun MiniPlayer(
                                         strokeWidth = 2.5.dp,
                                     )
                                 } else {
-                                    AnimatedPlayPauseIcon(state.isPlaying, Modifier.size(27.dp))
+                                    AnimatedPlayPauseIcon(state.isPlaying, Modifier.size(if (ios) 24.dp else 27.dp))
                                 }
                             }
                         }
@@ -703,25 +761,34 @@ internal fun MiniPlayer(
                             enabled = state.queueSize > 1,
                             shapes = IconButtonDefaults.shapes(),
                             colors = IconButtonDefaults.filledTonalIconButtonColors(
-                                containerColor = MaterialTheme.colorScheme.secondaryContainer,
-                                contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
-                                disabledContainerColor = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.45f),
+                                containerColor = if (ios) Color.Transparent else MaterialTheme.colorScheme.secondaryContainer,
+                                contentColor = if (ios) miniTitleColor else MaterialTheme.colorScheme.onSecondaryContainer,
+                                disabledContainerColor = if (ios) Color.Transparent else MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.45f),
                                 disabledContentColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f),
                             ),
                             modifier = Modifier
-                                .padding(start = 8.dp)
-                                .size(46.dp)
+                                .padding(start = if (ios) 0.dp else 8.dp)
+                                .size(if (ios) 48.dp else 46.dp)
                                 .collapseScale(0.85f, compactProgress),
                         ) {
                             Icon(
                                 Icons.Rounded.SkipNext,
                                 contentDescription = "Next",
-                                modifier = Modifier.size(24.dp),
+                                modifier = Modifier.size(if (ios) 29.dp else 24.dp),
                             )
                         }
                     }
-                    MiniPlayerProgress(progressState)
+                    if (!ios || !timelineEnabled) MiniPlayerProgress(progressState)
                 }
+            }
+            if (ios && timelineEnabled) {
+                MiniPlayerTimeline(
+                    progressState = progressState,
+                    trackKey = track.videoId ?: track.internalTrackId ?: "${track.title}:${track.artist}",
+                    fallbackDurationMs = track.durationMs ?: 0L,
+                    isPlaying = state.isPlaying && !state.isBuffering,
+                    modifier = Modifier.matchParentSize(),
+                )
             }
         } else {
             // Material 3 (non-Liquid Glass) Mini-Player
@@ -781,16 +848,18 @@ internal fun MiniPlayer(
                             .padding(horizontal = 12.dp),
                         verticalArrangement = Arrangement.Center,
                     ) {
-                        Text(
-                            text = track.title,
-                            fontSize = 15.sp,
-                            fontWeight = FontWeight.Bold,
-                            letterSpacing = (-0.2).sp,
-                            color = MaterialTheme.colorScheme.onPrimaryContainer,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                            modifier = Modifier.fillMaxWidth().playingMarquee(state.isPlaying && windowActive),
-                        )
+                        ExplicitTitle(track.isExplicit, tagColor = MaterialTheme.colorScheme.onPrimaryContainer) {
+                            Text(
+                                text = track.title,
+                                fontSize = 15.sp,
+                                fontWeight = FontWeight.Bold,
+                                letterSpacing = (-0.2).sp,
+                                color = MaterialTheme.colorScheme.onPrimaryContainer,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                                modifier = Modifier.explicitTitleWidth(track.isExplicit).playingMarquee(state.isPlaying && windowActive),
+                            )
+                        }
                         Spacer(Modifier.height(1.dp))
                         Text(
                             text = track.artist,
@@ -810,7 +879,7 @@ internal fun MiniPlayer(
                     ) {
                         Surface(
                             onClick = onToggle,
-                            shape = RoundedCornerShape(percent = m3PlayPauseCornerPercent),
+                            shape = SkinCornerShape(percent = m3PlayPauseCornerPercent),
                             color = MaterialTheme.colorScheme.primary,
                             contentColor = MaterialTheme.colorScheme.onPrimary,
                             modifier = Modifier.fillMaxSize(),
@@ -868,6 +937,7 @@ internal fun MiniPlayer(
 
 @Composable
 internal fun MiniPlayerProgress(progressState: StateFlow<PlaybackProgressState>) {
+    val ios = LocalIosTheme.current
     val progressFractionState = remember { mutableFloatStateOf(0f) }
     LaunchedEffect(progressState) {
         // Each update re-renders every glass blur on screen (~30 ms of GPU), so normal
@@ -885,10 +955,10 @@ internal fun MiniPlayerProgress(progressState: StateFlow<PlaybackProgressState>)
     Box(
         Modifier
             .fillMaxWidth()
-            .padding(horizontal = 16.dp)
-            .height(3.dp)
+            .padding(horizontal = if (ios) 30.dp else 16.dp)
+            .height(if (ios) 2.dp else 3.dp)
             .clip(CircleShape)
-            .background(MaterialTheme.colorScheme.surfaceVariant),
+            .background(if (ios) MaterialTheme.colorScheme.onSurface.copy(alpha = 0.14f) else MaterialTheme.colorScheme.surfaceVariant),
     ) {
         // Scale an already measured layer instead of changing its width and
         // forcing the mini-player through measure/layout on every ticker tick.
@@ -899,7 +969,7 @@ internal fun MiniPlayerProgress(progressState: StateFlow<PlaybackProgressState>)
                     scaleX = progressFractionState.floatValue.coerceIn(0f, 1f)
                     transformOrigin = TransformOrigin(0f, 0.5f)
                 }
-                .background(MaterialTheme.colorScheme.primary),
+                .background(if (ios) MaterialTheme.colorScheme.onSurface.copy(alpha = 0.82f) else MaterialTheme.colorScheme.primary),
         )
     }
 }

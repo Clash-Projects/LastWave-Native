@@ -16,6 +16,7 @@ object WaveWidgetProviders {
         WaveWidgetProviderEntry(WaveWidgetKind.GLASS, WaveGlassWidgetProvider::class.java),
         WaveWidgetProviderEntry(WaveWidgetKind.CIRCULAR, WaveCircularWidgetProvider::class.java),
         WaveWidgetProviderEntry(WaveWidgetKind.LIBRARY, WaveLibraryWidgetProvider::class.java),
+        WaveWidgetProviderEntry(WaveWidgetKind.LYRICS, WaveLyricsWidgetProvider::class.java),
     )
 
     fun providerClass(kind: WaveWidgetKind): Class<out AppWidgetProvider> =

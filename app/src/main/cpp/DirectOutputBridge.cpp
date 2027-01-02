@@ -25,15 +25,23 @@
 #include <jni.h>
 
 #include <cstdint>
-#include <new>
+#include <memory>
 
 namespace {
 
 using lastwave::audio::DirectOutputStream;
 using lastwave::audio::DirectProbe;
 
+// The handle owns one reference; a late Oboe error callback can own another.
+using Holder = std::shared_ptr<DirectOutputStream>;
+
+Holder* holderFrom(jlong handle) noexcept {
+    return reinterpret_cast<Holder*>(static_cast<std::uintptr_t>(handle));
+}
+
 DirectOutputStream* fromHandle(jlong handle) noexcept {
-    return reinterpret_cast<DirectOutputStream*>(static_cast<std::uintptr_t>(handle));
+    const auto* holder = holderFrom(handle);
+    return holder != nullptr ? holder->get() : nullptr;
 }
 
 jintArray toIntArray(JNIEnv* env, const jint* values, jsize count) {
@@ -66,12 +74,21 @@ Java_com_lastwave_app_playback_InternalDirectStream_nativeProbe(
 
 extern "C" JNIEXPORT jlong JNICALL
 Java_com_lastwave_app_playback_InternalDirectStream_nativeCreate(JNIEnv*, jclass) {
-    return static_cast<jlong>(reinterpret_cast<std::uintptr_t>(new (std::nothrow) DirectOutputStream()));
+    try {
+        auto* holder = new Holder(std::make_shared<DirectOutputStream>());
+        return static_cast<jlong>(reinterpret_cast<std::uintptr_t>(holder));
+    } catch (...) {
+        return 0;
+    }
 }
 
 extern "C" JNIEXPORT void JNICALL
 Java_com_lastwave_app_playback_InternalDirectStream_nativeDestroy(JNIEnv*, jclass, jlong handle) {
-    delete fromHandle(handle);
+    auto* holder = holderFrom(handle);
+    if (holder == nullptr) return;
+    // The open stream holds a reference back to its owner, so close it explicitly.
+    (*holder)->close();
+    delete holder;
 }
 
 extern "C" JNIEXPORT jint JNICALL

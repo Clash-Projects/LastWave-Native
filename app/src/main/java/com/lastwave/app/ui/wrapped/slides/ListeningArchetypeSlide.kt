@@ -14,7 +14,7 @@ import com.lastwave.app.ui.wrapped.theme.LocalWrappedPalette
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Bedtime
 import androidx.compose.material.icons.rounded.WbSunny
-import androidx.compose.material3.Icon
+import com.lastwave.app.ui.theme.ThemedIcon as Icon
 
 @Composable
 fun ListeningArchetypeSlide(

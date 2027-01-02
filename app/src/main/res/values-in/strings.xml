@@ -2,8 +2,6 @@
 <resources>
     <string name="widget_name">Pemutar LastWave</string>
     <string name="widget_description">Sampul, detail lagu, dan kontrol pemutaran untuk semua aplikasi media</string>
-    <string name="widget_obsidian_name">LastWave Kaca Obsidian</string>
-    <string name="widget_obsidian_description">Pemutar kaca obsidian buram dengan kedalaman tembus pandang dan tepi kristal</string>
     <!-- Wave home-screen widgets -->
     <string name="wave_widget_strip_name">LastWave Strip · 3×1–4×1</string>
     <string name="wave_widget_strip_description">Pemutar sampul penuh dengan tombol suka, sebelumnya, putar, berikutnya, dan acak; ubah ukuran antara 3×1 dan 4×1</string>
@@ -192,7 +190,7 @@
     <string name="settings_studio_clarity_on">Suara terbuka jernih • detail lapang • pemisahan dalam yang bersih</string>
     <string name="settings_studio_clarity_off">Output asli tanpa proses</string>
     <string name="settings_canvas_enabled">Kanvas Album Animasi</string>
-    <string name="settings_canvas_enabled_sub">Streaming loop karya seni gerak dari Apple Music, Tidal, dan komunitas</string>
+    <string name="settings_canvas_enabled_sub">Streaming loop karya seni gerak dari Apple Music, dan komunitas</string>
     <string name="settings_canvas_full_bleed">Karya Seni Layar Penuh</string>
     <string name="settings_canvas_full_bleed_sub">Karya seni tepi-ke-tepi layar penuh untuk trek statis dan animasi</string>
     <string name="settings_canvas_gradient_blur">\"Gradasi buram pada kanvas\"</string>
@@ -681,7 +679,6 @@
     <string name="artist_sort_recent">Terbaru</string>
     <string name="artist_sort_known">Lagu yang saya kenal</string>
     <string name="pl_filter_all">Semua</string>
-    <string name="pl_filter_generated">Dibuat otomatis</string>
     <string name="pl_filter_ytmusic">YT Music</string>
     <string name="pl_filter_spotify">Spotify</string>
     <string name="pl_filter_imported">Diimpor</string>

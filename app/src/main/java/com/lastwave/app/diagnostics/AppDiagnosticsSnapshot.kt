@@ -144,7 +144,7 @@ object AppDiagnosticsSnapshot {
                 "dlLyrics=${settings.downloadLyrics} dlFolder=${settings.downloadFolder} " +
                     "customTreeUri=${settings.downloadTreeUri.isNotBlank()} dlStructure=${settings.downloadStructure} " +
                     "autoSaveLiked=${settings.autoSaveLikedOnPlay} lyricsProvider=${settings.lyricsProvider} " +
-                    "wordByWord=${settings.wordByWordLyrics} useCustomFont=${settings.useCustomFont} " +
+                    "wordByWord=${settings.wordByWordLyrics} estimatedWordByWord=${settings.estimatedWordByWordLyrics} useCustomFont=${settings.useCustomFont} " +
                     "appFont=${settings.appFont} boldFont=${settings.useBoldFont} haptics=${settings.musicHapticsEnabled} " +
                     "ytConnected=${ytConnected ?: "unknown"} ytSyncEnabled=${ytSyncEnabled ?: "unknown"}",
             )

@@ -152,7 +152,10 @@ class LocalMusicLibrary @Inject constructor(
     /** Selected folders define the complete scan scope, even when device auto-scan is enabled. */
     fun addFolderAndImport(treeUri: Uri) {
         runCatching {
-            context.contentResolver.takePersistableUriPermission(treeUri, Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            val resolver = context.contentResolver
+            resolver.takePersistableUriPermission(treeUri, Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            // Providers can grant read-only access. Keep scanning available in that case.
+            runCatching { resolver.takePersistableUriPermission(treeUri, Intent.FLAG_GRANT_WRITE_URI_PERMISSION) }
         }.onFailure { Log.w(TAG, "No persistable grant for $treeUri; rescan may fail later", it) }
         val updated = (_folders.value.filterNot { it == treeUri } + treeUri)
         saveFolders(updated)
@@ -169,10 +172,17 @@ class LocalMusicLibrary @Inject constructor(
     /** Removes a scan source without deleting its files or saved local likes. */
     fun forgetFolder(treeUri: Uri) {
         runCatching {
-            context.contentResolver.releasePersistableUriPermission(treeUri, Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            context.contentResolver.releasePersistableUriPermission(treeUri, Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION)
         }
         saveFolders(_folders.value.filterNot { it == treeUri })
         rescanAll()
+    }
+
+    // Finish after any in-progress scan so a scan that saw the file cannot resurrect it.
+    internal suspend fun forgetDeletedAudio(urls: Set<String>) = mutex.withLock {
+        removeTracks(urls)
+        saveStringMap(KEY_TRACK_FOLDERS, _trackFolders.value - urls) { _trackFolders.value = it }
+        saveStringMap(KEY_TRACK_LRC_URIS, _trackLrcUris.value - urls) { _trackLrcUris.value = it }
     }
 
     suspend fun removeTracks(urls: Collection<String>) {

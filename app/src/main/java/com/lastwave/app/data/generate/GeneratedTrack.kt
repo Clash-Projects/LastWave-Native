@@ -28,6 +28,7 @@ data class GeneratedTrack(
     val albumArtist: String? = null,
     val durationMs: Long? = null,
     val lrcUri: String? = null,
+    val isExplicit: Boolean = false,
 ) {
     /**
      * Normalized identity: trimmed, inner whitespace collapsed, lowercased.
@@ -162,6 +163,7 @@ suspend fun List<GeneratedTrack>.pinnedWithVideoIds(
                             album = track.album ?: match.album,
                             artworkUrl = track.artworkUrl ?: match.artworkUrl,
                             url = "https://music.youtube.com/watch?v=${match.videoId}",
+                            isExplicit = match.isExplicit,
                         )
                     }
                 } catch (cancellation: CancellationException) {
@@ -199,6 +201,7 @@ suspend fun List<GeneratedTrack>.pinnedWithVideoIdsPreserving(
                             album = track.album ?: match.album,
                             artworkUrl = track.artworkUrl ?: match.artworkUrl,
                             url = "https://music.youtube.com/watch?v=${match.videoId}",
+                            isExplicit = match.isExplicit,
                         )
                     } ?: track
                 } catch (cancellation: CancellationException) {
@@ -226,6 +229,7 @@ data class StoredTrack(
     val albumArtist: String? = null,
     val durationMs: Long? = null,
     val lrcUri: String? = null,
+    val isExplicit: Boolean = false,
 )
 
 fun GeneratedTrack.toStored() = StoredTrack(
@@ -239,6 +243,7 @@ fun GeneratedTrack.toStored() = StoredTrack(
     albumArtist = albumArtist,
     durationMs = durationMs,
     lrcUri = lrcUri,
+    isExplicit = isExplicit,
 )
 
 fun StoredTrack.toGenerated() = GeneratedTrack(
@@ -252,6 +257,7 @@ fun StoredTrack.toGenerated() = GeneratedTrack(
     albumArtist = albumArtist,
     durationMs = durationMs,
     lrcUri = lrcUri,
+    isExplicit = isExplicit,
 )
 
 // Like sync asks this of every liked track several times per pass; re-parsing (Uri + ICU regex)

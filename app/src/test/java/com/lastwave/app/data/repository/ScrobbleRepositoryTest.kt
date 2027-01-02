@@ -33,10 +33,10 @@ class ScrobbleRepositoryTest {
             .isEqualTo(ScrobbleRepository.Result.NoSessionKey)
 
         verify(exactly = 1) { extras.nowPlaying(Listen("Artist", "Song", "Album")) }
-        verify(exactly = 1) { extras.submit(Listen("Artist", "Song", "Album", 123L)) }
+        coVerify(exactly = 1) { extras.submit(Listen("Artist", "Song", "Album", 123L)) }
         coVerify(exactly = 0) { api.post(any()) }
         coVerify(exactly = 1) {
-            history.insert(match { listens -> listens.single().listenedAtMillis == 123_000L && listens.single().source == "local" })
+            history.insertNewListensTransaction(match { listens -> listens.single().listenedAtMillis == 123_000L && listens.single().source == "local" })
         }
     }
 
@@ -46,7 +46,7 @@ class ScrobbleRepositoryTest {
         assertThat(repository.scrobble("Artist", "Song", null, 123L))
             .isEqualTo(ScrobbleRepository.Result.Failed("API credentials missing"))
 
-        verify(exactly = 1) { extras.submit(Listen("Artist", "Song", null, 123L)) }
+        coVerify(exactly = 1) { extras.submit(Listen("Artist", "Song", null, 123L)) }
         coVerify(exactly = 0) { api.post(any()) }
     }
 
@@ -56,7 +56,7 @@ class ScrobbleRepositoryTest {
         repository.scrobble("Artist", "Podcast", null, 123L)
 
         verify(exactly = 0) { extras.nowPlaying(any()) }
-        verify(exactly = 0) { extras.submit(any()) }
+        coVerify(exactly = 0) { extras.submit(any()) }
         coVerify(exactly = 0) { api.post(any()) }
     }
 }

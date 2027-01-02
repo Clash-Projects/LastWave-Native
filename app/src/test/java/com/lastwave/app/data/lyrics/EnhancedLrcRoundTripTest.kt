@@ -38,4 +38,23 @@ class EnhancedLrcRoundTripTest {
         assertThat(parsed.first { it.timeMs == 2_000L }.syllables.map { it.text }).containsExactly("Go", "on").inOrder()
         assertThat(parsed.first { it.timeMs == 3_000L }.syllables.all { it.isBackground }).isTrue()
     }
+
+    @Test
+    fun `a positive offset tag shows the lines sooner and a negative one later`() {
+        val sooner = LyricsRepository.parseLrc("[offset:+500]\n[00:00.20]Intro\n[00:10.00]Hello")
+        val later = LyricsRepository.parseLrc("[offset:-500]\n[00:00.20]Intro\n[00:10.00]Hello")
+
+        assertThat(sooner.map { it.timeMs }).containsExactly(0L, 9_500L).inOrder()
+        assertThat(later.map { it.timeMs }).containsExactly(700L, 10_500L).inOrder()
+    }
+
+    @Test
+    fun `an offset tag moves the words together with their line`() {
+        val line = LyricsRepository.parseLrc("[offset:500]\n[00:10.00]<00:10.00>Hello <00:11.00>world\n[00:12.00]Next").first()
+
+        assertThat(line.timeMs).isEqualTo(9_500L)
+        assertThat(line.durationMs).isEqualTo(2_000L)
+        assertThat(line.syllables.map { it.timeMs }).containsExactly(9_500L, 10_500L).inOrder()
+        assertThat(line.syllables.map { it.durationMs }).containsExactly(1_000L, 1_000L).inOrder()
+    }
 }

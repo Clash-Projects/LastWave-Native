@@ -32,6 +32,14 @@ class AnrWatchdog(
         const val DEFAULT_THRESHOLD_MILLIS = 10_000L
         private const val DEFAULT_POLL_MILLIS = 1_000L
         private const val CHECK_GRANULARITY_MILLIS = 50L
+        private const val MAX_COUNTED_SLEEP_MILLIS = 500L
+
+        /**
+         * How much of a [CHECK_GRANULARITY_MILLIS] sleep counts as waiting for the main thread.
+         * A far longer one means Android had the whole process frozen in the background, which
+         * used to be reported as a stall of the main thread.
+         */
+        internal fun countedWait(sleptMillis: Long): Long = sleptMillis.coerceAtMost(MAX_COUNTED_SLEEP_MILLIS)
     }
 
     private val mainHandler = Handler(Looper.getMainLooper())
@@ -62,22 +70,23 @@ class AnrWatchdog(
     private fun watch() {
         while (running) {
             responded = false
-            val postedAt = SystemClock.uptimeMillis()
             mainHandler.post { responded = true }
 
-            val deadline = postedAt + thresholdMillis
-            while (running && !responded && SystemClock.uptimeMillis() < deadline) {
+            var waited = 0L
+            while (running && !responded && waited < thresholdMillis) {
+                val sleptFrom = SystemClock.uptimeMillis()
                 try {
                     Thread.sleep(CHECK_GRANULARITY_MILLIS)
                 } catch (_: InterruptedException) {
                     return
                 }
+                waited += countedWait(SystemClock.uptimeMillis() - sleptFrom)
             }
 
             if (running && !responded) {
                 runCatching {
                     onStall(
-                        SystemClock.uptimeMillis() - postedAt,
+                        waited,
                         Looper.getMainLooper().thread.stackTrace,
                     )
                 }

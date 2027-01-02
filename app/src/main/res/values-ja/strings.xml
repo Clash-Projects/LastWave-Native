@@ -2,8 +2,6 @@
 <resources>
     <string name="widget_name">LastWave プレーヤー</string>
     <string name="widget_description">すべてのメディアアプリのジャケット、曲情報、再生コントロール</string>
-    <string name="widget_obsidian_name">LastWave 黒曜石ガラス</string>
-    <string name="widget_obsidian_description">半透明の深みとクリスタルの縁を備えた曇り黒曜石ガラスプレーヤー</string>
     <!-- Wave home-screen widgets -->
     <string name="wave_widget_strip_name">LastWave Strip · 3×1-4×1</string>
     <string name="wave_widget_strip_description">フルカバープレーヤーのような, 前, 再生, 次とシャッフル; 3×1と4×1 の間のサイズを変更</string>
@@ -192,7 +190,7 @@
     <string name="settings_studio_clarity_on">クリスタルクリアで開放的なサウンド • エアリーなディテール • 深くクリーンな分離</string>
     <string name="settings_studio_clarity_off">無加工のオリジナル出力</string>
     <string name="settings_canvas_enabled">アニメーションアルバムキャンバス</string>
-    <string name="settings_canvas_enabled_sub">Apple Music、Tidal、コミュニティからモーション アートワーク ループをストリーミング</string>
+    <string name="settings_canvas_enabled_sub">Apple Music、コミュニティからモーション アートワーク ループをストリーミング</string>
     <string name="settings_canvas_full_bleed">フルスクリーンアートワーク</string>
     <string name="settings_canvas_full_bleed_sub">静的トラックとアニメーション トラックの全画面エッジツーエッジ アートワーク</string>
     <string name="settings_canvas_gradient_blur">キャンバス上のグラデーションぼかし（グラデーション）</string>
@@ -681,7 +679,6 @@
     <string name="artist_sort_recent">最近のもの</string>
     <string name="artist_sort_known">自分が知っている曲</string>
     <string name="pl_filter_all">すべて</string>
-    <string name="pl_filter_generated">生成済み</string>
     <string name="pl_filter_ytmusic">YT音楽</string>
     <string name="pl_filter_spotify">Spotify</string>
     <string name="pl_filter_imported">インポートしました</string>

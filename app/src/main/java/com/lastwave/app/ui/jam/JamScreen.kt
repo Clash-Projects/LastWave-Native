@@ -1,5 +1,9 @@
 package com.lastwave.app.ui.jam
 
+import com.lastwave.app.ui.theme.LocalIosTheme
+import com.lastwave.app.ui.theme.IosHeaderButton
+import com.lastwave.app.ui.skin.SkinCard
+import com.lastwave.app.ui.skin.SkinCornerShape
 import android.content.Intent
 import android.widget.Toast
 import androidx.compose.animation.AnimatedVisibility
@@ -54,16 +58,16 @@ import androidx.compose.material.icons.rounded.Share
 import androidx.compose.material.icons.rounded.SkipNext
 import androidx.compose.material.icons.rounded.SkipPrevious
 import androidx.compose.material.icons.rounded.Sync
-import androidx.compose.material3.Button
+import com.lastwave.app.ui.theme.ThemedButton as Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import com.lastwave.app.ui.common.ExpressiveInlineLoadingIndicator
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
+import com.lastwave.app.ui.theme.ThemedIcon as Icon
+import com.lastwave.app.ui.theme.ThemedIconButton as IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
+import com.lastwave.app.ui.theme.ThemedOutlinedButton as OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Slider
@@ -72,7 +76,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
+import com.lastwave.app.ui.theme.ThemedTextButton as TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -123,6 +127,8 @@ private fun formatMs(ms: Long): String {
 fun JamScreen(
     viewModel: LastWaveJamViewModel = androidx.hilt.navigation.compose.hiltViewModel(),
     onBack: () -> Unit,
+    predictiveBackBackgroundColor: Color = MaterialTheme.colorScheme.background,
+    predictiveBackCardBackgroundColor: Color = Color.Unspecified,
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val chatMessages by viewModel.chatMessages.collectAsStateWithLifecycle()
@@ -163,7 +169,11 @@ fun JamScreen(
         }
     }
 
-    PredictiveBackScreen(onBack = onBack) {
+    PredictiveBackScreen(
+        onBack = onBack,
+        backgroundColor = predictiveBackBackgroundColor,
+        cardBackgroundColor = predictiveBackCardBackgroundColor,
+    ) {
         Box(
             modifier = Modifier
                 .fillMaxSize()
@@ -218,11 +228,14 @@ fun JamScreen(
                                 )
                             }
                         } else {
-                            HeaderActionIcon(
-                                icon = Icons.Rounded.Dns,
-                                contentDescription = "Server settings",
-                                onClick = { showAdvancedServer = !showAdvancedServer },
-                            )
+                            val toggleServer = { showAdvancedServer = !showAdvancedServer }
+                            if (LocalIosTheme.current) {
+                                IosHeaderButton(toggleServer) {
+                                    androidx.compose.material3.Icon(Icons.Rounded.Dns, "Server settings", Modifier.size(22.dp))
+                                }
+                            } else {
+                                HeaderActionIcon(Icons.Rounded.Dns, "Server settings", toggleServer)
+                            }
                         }
                     },
                 )
@@ -297,7 +310,7 @@ fun JamScreen(
                                 Icon(Icons.Rounded.AccountCircle, contentDescription = null, tint = jamAccent)
                             },
                             singleLine = true,
-                            shape = RoundedCornerShape(16.dp),
+                            shape = SkinCornerShape(16.dp),
                             modifier = Modifier.fillMaxWidth(),
                             colors = OutlinedTextFieldDefaults.colors(
                                 focusedBorderColor = jamAccent,
@@ -329,7 +342,7 @@ fun JamScreen(
                                     label = { Text("Room Code") },
                                     placeholder = { Text("e.g. WAVE01") },
                                     singleLine = true,
-                                    shape = RoundedCornerShape(14.dp),
+                                    shape = SkinCornerShape(14.dp),
                                     modifier = Modifier.weight(1f),
                                     keyboardOptions = KeyboardOptions(
                                         capitalization = KeyboardCapitalization.Characters,
@@ -352,7 +365,7 @@ fun JamScreen(
                                             viewModel.setPendingCode(cleanCode)
                                         }
                                     },
-                                    shape = RoundedCornerShape(14.dp),
+                                    shape = SkinCornerShape(14.dp),
                                     modifier = Modifier.height(54.dp),
                                 ) {
                                     Text("Paste")
@@ -362,7 +375,7 @@ fun JamScreen(
                             Button(
                                 onClick = { viewModel.joinJamSession() },
                                 enabled = !uiState.isConnecting && uiState.pendingInputCode.isNotBlank(),
-                                shapes = ButtonDefaults.shapes(shape = RoundedCornerShape(14.dp)),
+                                shapes = ButtonDefaults.shapes(shape = SkinCornerShape(14.dp)),
                                 colors = ButtonDefaults.buttonColors(
                                     containerColor = jamAccent,
                                     contentColor = onJamAccent,
@@ -384,7 +397,7 @@ fun JamScreen(
                             Row(
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .clip(RoundedCornerShape(14.dp))
+                                    .clip(SkinCornerShape(14.dp))
                                     .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f))
                                     .padding(4.dp),
                             ) {
@@ -392,7 +405,7 @@ fun JamScreen(
                                 Box(
                                     modifier = Modifier
                                         .weight(1f)
-                                        .clip(RoundedCornerShape(10.dp))
+                                        .clip(SkinCornerShape(10.dp))
                                         .background(if (isCollab) jamAccent else Color.Transparent)
                                         .clickable { viewModel.setPendingRoomMode(JamProtocolConstants.MODE_COLLABORATIVE) }
                                         .padding(vertical = 10.dp),
@@ -408,7 +421,7 @@ fun JamScreen(
                                 Box(
                                     modifier = Modifier
                                         .weight(1f)
-                                        .clip(RoundedCornerShape(10.dp))
+                                        .clip(SkinCornerShape(10.dp))
                                         .background(if (!isCollab) jamAccent else Color.Transparent)
                                         .clickable { viewModel.setPendingRoomMode(JamProtocolConstants.MODE_HOST_ONLY) }
                                         .padding(vertical = 10.dp),
@@ -426,7 +439,7 @@ fun JamScreen(
                             Button(
                                 onClick = { viewModel.startJamSession() },
                                 enabled = !uiState.isConnecting,
-                                shapes = ButtonDefaults.shapes(shape = RoundedCornerShape(14.dp)),
+                                shapes = ButtonDefaults.shapes(shape = SkinCornerShape(14.dp)),
                                 colors = ButtonDefaults.buttonColors(
                                     containerColor = jamAccent,
                                     contentColor = onJamAccent,
@@ -449,9 +462,9 @@ fun JamScreen(
 
                         // Error message banner
                         uiState.errorMessage?.let { error ->
-                            Card(
+                            SkinCard(
                                 modifier = Modifier.fillMaxWidth(),
-                                shape = RoundedCornerShape(14.dp),
+                                shape = SkinCornerShape(14.dp),
                                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.errorContainer),
                             ) {
                                 Text(
@@ -465,9 +478,9 @@ fun JamScreen(
 
                         // Advanced Server URL Settings (Collapsed by default)
                         AnimatedVisibility(visible = showAdvancedServer) {
-                            Card(
+                            SkinCard(
                                 modifier = Modifier.fillMaxWidth(),
-                                shape = RoundedCornerShape(16.dp),
+                                shape = SkinCornerShape(16.dp),
                                 colors = CardDefaults.cardColors(
                                     containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)
                                 ),
@@ -478,7 +491,7 @@ fun JamScreen(
                                         value = customServerUrlInput,
                                         onValueChange = { customServerUrlInput = it },
                                         singleLine = true,
-                                        shape = RoundedCornerShape(12.dp),
+                                        shape = SkinCornerShape(12.dp),
                                         modifier = Modifier.fillMaxWidth(),
                                     )
                                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -487,7 +500,7 @@ fun JamScreen(
                                                 viewModel.setCustomServerUrl(customServerUrlInput)
                                                 Toast.makeText(context, "Server URL updated", Toast.LENGTH_SHORT).show()
                                             },
-                                            shape = RoundedCornerShape(10.dp),
+                                            shape = SkinCornerShape(10.dp),
                                             colors = ButtonDefaults.buttonColors(
                                                 containerColor = jamAccent,
                                                 contentColor = onJamAccent,
@@ -583,7 +596,7 @@ fun JamScreen(
                                 Box(
                                     modifier = Modifier
                                         .size(190.dp)
-                                        .clip(RoundedCornerShape(22.dp)),
+                                        .clip(SkinCornerShape(22.dp)),
                                     contentAlignment = Alignment.Center,
                                 ) {
                                     ArtworkImage(
@@ -863,7 +876,7 @@ fun JamScreen(
                                                         }
                                                     }
                                                     Surface(
-                                                        shape = RoundedCornerShape(
+                                                        shape = SkinCornerShape(
                                                             topStart = 14.dp,
                                                             topEnd = 14.dp,
                                                             bottomStart = if (isMe) 14.dp else 2.dp,
@@ -918,7 +931,7 @@ fun JamScreen(
                                             onValueChange = { chatInputText = it },
                                             placeholder = { Text("Say something...", fontSize = 13.sp) },
                                             singleLine = true,
-                                            shape = RoundedCornerShape(24.dp),
+                                            shape = SkinCornerShape(24.dp),
                                             modifier = Modifier.weight(1f),
                                             keyboardOptions = KeyboardOptions(imeAction = ImeAction.Send),
                                             keyboardActions = KeyboardActions(
@@ -1018,7 +1031,7 @@ fun JamScreen(
                                             clipboard.setText(AnnotatedString(uiState.roomCode))
                                             Toast.makeText(context, "Room code copied", Toast.LENGTH_SHORT).show()
                                         },
-                                        shape = RoundedCornerShape(12.dp),
+                                        shape = SkinCornerShape(12.dp),
                                     ) {
                                         Icon(Icons.Rounded.ContentCopy, contentDescription = null, modifier = Modifier.size(16.dp))
                                         Spacer(modifier = Modifier.width(6.dp))
@@ -1027,7 +1040,7 @@ fun JamScreen(
 
                                     Button(
                                         onClick = { viewModel.shareInvite(uiState.roomCode) },
-                                        shape = RoundedCornerShape(12.dp),
+                                        shape = SkinCornerShape(12.dp),
                                         colors = ButtonDefaults.buttonColors(
                                             containerColor = jamAccent,
                                             contentColor = onJamAccent,
@@ -1089,7 +1102,7 @@ fun JamScreen(
                                         Row(
                                             modifier = Modifier
                                                 .fillMaxWidth()
-                                                .clip(RoundedCornerShape(14.dp))
+                                                .clip(SkinCornerShape(14.dp))
                                                 .background(
                                                     if (isDark) MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.35f)
                                                     else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f)
@@ -1128,7 +1141,7 @@ fun JamScreen(
                                                     fontSize = 10.sp,
                                                     fontWeight = FontWeight.ExtraBold,
                                                     modifier = Modifier
-                                                        .clip(RoundedCornerShape(6.dp))
+                                                        .clip(SkinCornerShape(6.dp))
                                                         .background(jamAccentContainer)
                                                         .padding(horizontal = 6.dp, vertical = 3.dp),
                                                 )
@@ -1153,7 +1166,7 @@ fun JamScreen(
                                 OutlinedButton(
                                     onClick = { viewModel.leaveSession() },
                                     modifier = Modifier.fillMaxWidth(),
-                                    shape = RoundedCornerShape(12.dp),
+                                    shape = SkinCornerShape(12.dp),
                                     colors = ButtonDefaults.outlinedButtonColors(
                                         contentColor = MaterialTheme.colorScheme.error,
                                     ),

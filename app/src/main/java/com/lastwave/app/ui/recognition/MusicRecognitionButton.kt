@@ -1,5 +1,6 @@
 package com.lastwave.app.ui.recognition
 
+import com.lastwave.app.ui.skin.SkinCornerShape
 import android.Manifest
 import android.app.Activity
 import android.content.Context
@@ -41,15 +42,15 @@ import androidx.compose.material.icons.rounded.Mic
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.QueueMusic
 import androidx.compose.material.icons.rounded.QueuePlayNext
-import androidx.compose.material3.Button
+import com.lastwave.app.ui.theme.ThemedButton as Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilledTonalButton
-import androidx.compose.material3.Icon
+import com.lastwave.app.ui.theme.ThemedFilledTonalButton as FilledTonalButton
+import com.lastwave.app.ui.theme.ThemedIcon as Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
+import com.lastwave.app.ui.skin.SkinModalBottomSheet as ModalBottomSheet
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
+import com.lastwave.app.ui.theme.ThemedTextButton as TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -214,7 +215,7 @@ private fun RecognitionSheet(
                             model = song.coverUrl,
                             contentDescription = null,
                             contentScale = ContentScale.Crop,
-                            modifier = Modifier.size(176.dp).clip(RoundedCornerShape(16.dp)),
+                            modifier = Modifier.size(176.dp).clip(SkinCornerShape(16.dp)),
                         )
                     }
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
@@ -244,7 +245,7 @@ private fun RecognitionSheet(
                         }
                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             RecognitionActionTile(
-                                icon = Icons.Rounded.QueueMusic,
+                                icon = com.lastwave.app.ui.theme.addQueueIcon(Icons.Rounded.QueueMusic),
                                 label = stringResource(R.string.menu_add_queue),
                                 modifier = Modifier.weight(1f),
                                 onClick = { onAddToQueue(song) },
@@ -287,7 +288,7 @@ private fun RecognitionSheet(
 private fun RecognitionActionTile(icon: ImageVector, label: String, modifier: Modifier, onClick: () -> Unit) {
     FilledTonalButton(
         onClick = onClick,
-        shape = RoundedCornerShape(16.dp),
+        shape = SkinCornerShape(16.dp),
         modifier = modifier.heightIn(min = 64.dp),
     ) {
         Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp)) {

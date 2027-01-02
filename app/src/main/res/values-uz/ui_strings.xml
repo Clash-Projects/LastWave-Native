@@ -101,7 +101,7 @@
     <string name="player_android_native_haptics" formatted="false">"Android mahalliy haptikasi"</string>
     <string name="profile_settings_sub" formatted="false">"Ilova sozlamalari va audio parametrlari"</string>
     <string name="set_scrobbler_browser_approval_sub" formatted="false">"Brauzeringizda tasdiqlang. Istalgan vaqtda uzishingiz mumkin — Statistika mahalliy rejimda ishlashda davom etadi."</string>
-    <string name="set_prefer_canvas_sub" formatted="false">"Apple Music, Tidal va hamjamiyat sanʼat asarlaridan oldin Spotifydan soʻrang"</string>
+    <string name="set_prefer_canvas_sub" formatted="false">"Apple Music va hamjamiyat sanʼat asarlaridan oldin Spotifydan soʻrang"</string>
     <string name="player_audio_controls" formatted="false">"Audio boshqaruvlari"</string>
     <string name="set_automix" formatted="false">"Avtomatik aralashtirish"</string>
     <string name="set_autoplay_similar_songs" formatted="false">"Shu kabi qoʻshiqlarni avtomatik ijro etish"</string>
@@ -267,7 +267,6 @@
     <string name="player_speed_and_pitch" formatted="false">"&amp; Pitch tezligi"</string>
     <string name="set_spotify_account" formatted="false">"Spotify hisobi"</string>
     <string name="set_canvas" formatted="false">"Spotify Canvas (Fon videolari aylanishi)"</string>
-    <string name="set_standard_320_kbps_mp3" formatted="false">"Standart (320 kbps MP3)"</string>
     <string name="player_standard_definition" formatted="false">"Standart ta'rif"</string>
     <string name="set_standard_quality" formatted="false">"Standart sifat"</string>
     <string name="player_standby_deck_empty" formatted="false">"Kutish rejimi boʻsh"</string>
@@ -325,7 +324,6 @@
     <string name="set_import" formatted="false">"Sizning Spotify pleylistlaringiz"</string>
     <string name="profile_top_artists_tracks_recaps" formatted="false">"Eng yaxshi ijrochilaringiz, treklaringiz &amp; recaps"</string>
     <string name="set_youtube_music_account" formatted="false">"YouTube Music hisobi"</string>
-    <string name="set_download_quality_fallback_sub" formatted="false">"YouTube Music qat'iy tarzda yuklanadi (hech qachon yangilanmaydi). Dolby Atmos faqat tanlanganda yuklab olinadi - aks holda u hech qachon yuklab olinmaydi. Atmos Hi-Res → CD → 320 kbps → YouTube ga qaytadi. Hi-Res pastroq darajaga tushadi, keyin YouTube oxirgi."</string>
     <string name="set_streaming_quality_fallback_sub" formatted="false">"YouTube Music qat'iy ravishda avvalgidek o'ynaydi (hech qachon yangilanmaydi). Dolby Atmos faqat tanlanganda o'ynaydi - aks holda u hech qachon o'ynamaydi. Atmos Hi-Res → CD → 320 kbps → YouTube ga qaytadi. Hi-Res yo'qotishsiz darajalarni pasaytiradi, keyin YouTube oxirgi."</string>
     <string name="player_youtube_video_link_or_id" formatted="false">"YouTube video havolasi yoki ID"</string>
     <string name="pl_value_folders">"%1$s papkalari"</string>

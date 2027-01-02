@@ -2,8 +2,6 @@
 <resources>
     <string name="widget_name">LastWave Lejátszó</string>
     <string name="widget_description">Borítókép, számadatok és lejátszásvezérlők minden médiaalkalmazáshoz</string>
-    <string name="widget_obsidian_name">LastWave Obszidián üveg</string>
-    <string name="widget_obsidian_description">Matt obszidián üveg lejátszó áttetsző mélységgel és kristály szegéllyel</string>
     <!-- Wave home-screen widgets -->
     <string name="wave_widget_strip_name">LastWave Sáv · 3×1–4×1</string>
     <string name="wave_widget_strip_description">Teljes borítós lejátszó kedvelés, előző, lejátszás, következő és keverés gombokkal; 3×1 és 4×1 között átméretezhető</string>
@@ -192,7 +190,7 @@
     <string name="settings_studio_clarity_on">Kristálytiszta, nyitott hangzás • légies részletek • mély, tiszta szeparáció</string>
     <string name="settings_studio_clarity_off">Eredeti, módosítatlan kimenet</string>
     <string name="settings_canvas_enabled">Animált album-Canvas</string>
-    <string name="settings_canvas_enabled_sub">Mozgó borítóhurok streamelése az Apple Music, a Tidal és a közösség forrásaiból</string>
+    <string name="settings_canvas_enabled_sub">Mozgó borítóhurok streamelése az Apple Music és a közösség forrásaiból</string>
     <string name="settings_canvas_full_bleed">Teljes képernyős borító</string>
     <string name="settings_canvas_full_bleed_sub">Teljes képernyős, szélétől széléig tartó borító statikus és animált számokhoz</string>
     <string name="settings_canvas_gradient_blur">Átmenetes elmosás a Canvasen</string>
@@ -682,7 +680,6 @@
     <string name="artist_sort_recent">Legutóbbi</string>
     <string name="artist_sort_known">Dalok, amiket ismerek</string>
     <string name="pl_filter_all">Mind</string>
-    <string name="pl_filter_generated">Generált</string>
     <string name="pl_filter_ytmusic">YT zene</string>
     <string name="pl_filter_spotify">Spotify</string>
     <string name="pl_filter_imported">Importált</string>

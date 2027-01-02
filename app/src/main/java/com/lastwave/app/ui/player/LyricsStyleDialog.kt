@@ -1,5 +1,10 @@
 package com.lastwave.app.ui.player
 
+import com.lastwave.app.ui.theme.floatingBackdrop
+import com.lastwave.app.ui.theme.floatingGlass
+import com.lastwave.app.ui.theme.oledPanel
+import androidx.compose.ui.graphics.Color
+import com.lastwave.app.ui.skin.SkinCornerShape
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -12,8 +17,8 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.Close
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
+import com.lastwave.app.ui.theme.ThemedIcon as Icon
+import com.lastwave.app.ui.theme.ThemedIconButton as IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -43,13 +48,20 @@ fun LyricsStyleDialog(
         onDismissRequest = onDismiss,
         properties = DialogProperties(usePlatformDefaultWidth = false),
     ) {
+        val source = floatingBackdrop()
+        val panel = SkinCornerShape(28.dp)
+        val scheme = MaterialTheme.colorScheme
         Surface(
-            shape = RoundedCornerShape(28.dp),
-            color = MaterialTheme.colorScheme.surfaceContainerHigh,
-            tonalElevation = 6.dp,
+            shape = panel,
+            color = when {
+                source != null -> Color.Transparent
+                scheme.background == Color.Black -> scheme.oledPanel
+                else -> scheme.surfaceContainerHigh
+            },
+            tonalElevation = 0.dp,
             modifier = Modifier
                 .fillMaxWidth(0.85f)
-                .padding(vertical = 16.dp),
+                .padding(vertical = 16.dp).floatingGlass(panel, source),
         ) {
             Column(
                 modifier = Modifier
@@ -83,7 +95,7 @@ fun LyricsStyleDialog(
                     val selected = style == currentStyle
                     Surface(
                         onClick = { onSelectStyle(style) },
-                        shape = RoundedCornerShape(16.dp),
+                        shape = SkinCornerShape(16.dp),
                         color = if (selected) MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.5f)
                         else MaterialTheme.colorScheme.surfaceContainerHighest.copy(alpha = 0.35f),
                         modifier = Modifier

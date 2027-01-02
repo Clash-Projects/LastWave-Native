@@ -70,6 +70,20 @@ data class YtConnection(
     val isConnected: Boolean
         get() = cookies.isNotEmpty() && accountName.isNotBlank()
 
+    /** Session + selected channel key, stable while placeholder identity resolves to the real name. */
+    fun channelScopeKey(): String = if (!isConnected) "" else {
+        "$connectedAtMillis|${authUserIndex?.toString().orEmpty()}|${onBehalfOfUser.orEmpty()}|$pageId"
+    }
+
+    /** Full account + channel key (never contains cookies or tokens) for cache isolation. */
+    fun accountScopeKey(): String = if (!isConnected) "" else {
+        "$connectedAtMillis|${authUserIndex?.toString().orEmpty()}|${onBehalfOfUser.orEmpty()}|$pageId|$accountName|${channelHandle.orEmpty()}"
+    }
+
+    /** True when both connections refer to the same signed-in session and selected channel (ignoring cookie rotation). */
+    fun isSameChannelAs(other: YtConnection): Boolean =
+        isConnected && other.isConnected && channelScopeKey() == other.channelScopeKey()
+
     companion object {
         val DISCONNECTED = YtConnection()
     }
@@ -221,19 +235,40 @@ class YtMusicPreferences @Inject constructor(
         return emptyMap()
     }
 
-    suspend fun cachedLibraryPlaylists(): List<YtCachedLibraryPlaylist> =
+    suspend fun cachedLibraryPlaylists(scopeKey: String = ""): List<YtCachedLibraryPlaylist> =
         withContext(Dispatchers.IO) {
+            if (scopeKey.isBlank()) return@withContext emptyList()
             dataStore.data.recoverPreferences("YtMusicPreferences").first()
                 .readSafely(LIBRARY_CACHE_KEY)
                 ?.let { raw ->
-                    runCatching { json.decodeFromString<List<YtCachedLibraryPlaylist>>(raw) }.getOrNull()
+                    // Do not adopt a legacy unscoped list because its owning account is unknown.
+                    runCatching {
+                        json.decodeFromString<Map<String, List<YtCachedLibraryPlaylist>>>(raw)[scopeKey]
+                    }.getOrNull()
                 }
                 .orEmpty()
         }
 
-    suspend fun setCachedLibraryPlaylists(playlists: List<YtCachedLibraryPlaylist>) {
+    suspend fun setCachedLibraryPlaylists(playlists: List<YtCachedLibraryPlaylist>, scopeKey: String = "") {
+        if (scopeKey.isBlank()) return
         withContext(Dispatchers.IO) {
-            dataStore.edit { prefs -> prefs[LIBRARY_CACHE_KEY] = json.encodeToString(playlists) }
+            dataStore.edit { prefs ->
+                val buckets = prefs.readSafely(LIBRARY_CACHE_KEY)?.let { raw ->
+                    runCatching { json.decodeFromString<Map<String, List<YtCachedLibraryPlaylist>>>(raw) }.getOrNull()
+                }?.toMutableMap() ?: mutableMapOf()
+                buckets[scopeKey] = playlists
+                prefs[LIBRARY_CACHE_KEY] = json.encodeToString(buckets)
+            }
+        }
+    }
+
+    /** Replaces only stored cookies on an active session without resetting timestamps or syncEnabled. */
+    suspend fun saveRefreshedCookies(cookies: Map<String, String>) {
+        if (cookies.isEmpty()) return
+        dataStore.edit { prefs ->
+            if (!prefs.readSafely(COOKIES_KEY).isNullOrBlank()) {
+                prefs[COOKIES_KEY] = json.encodeToString(cookies)
+            }
         }
     }
 
@@ -245,13 +280,14 @@ class YtMusicPreferences @Inject constructor(
         onBehalfOfUser: String? = null,
         authUserIndex: Int? = null,
         pageId: String = "",
+        connectedAtMillis: Long = System.currentTimeMillis(),
     ) {
         dataStore.edit { prefs ->
             prefs[COOKIES_KEY] = json.encodeToString(cookies)
             prefs[ACCOUNT_NAME_KEY] = accountName
             if (channelHandle != null) prefs[CHANNEL_HANDLE_KEY] = channelHandle else prefs.remove(CHANNEL_HANDLE_KEY)
             if (photoUrl != null) prefs[PHOTO_URL_KEY] = photoUrl else prefs.remove(PHOTO_URL_KEY)
-            prefs[CONNECTED_AT_KEY] = System.currentTimeMillis()
+            prefs[CONNECTED_AT_KEY] = connectedAtMillis
             // A newly connected account is live by default; no separate auto-sync setup step.
             prefs[SYNC_ENABLED_KEY] = true
             // A fresh login starts on YouTube's default channel; an explicit

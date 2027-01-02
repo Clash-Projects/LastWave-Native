@@ -43,6 +43,8 @@ class AlbumViewModelTest {
     private val context: android.content.Context = RuntimeEnvironment.getApplication()
     private val repository = mockk<AlbumRepository>()
     private val playlistRepository = mockk<PlaylistRepository>(relaxed = true)
+    private val savedLibraryCollections = mockk<com.lastwave.app.data.playlist.SavedLibraryCollections>(relaxed = true)
+    private val innerTubeMusicApi = mockk<com.lastwave.app.data.music.InnerTubeMusicApi>(relaxed = true)
     private val musicPlayer = mockk<MusicPlayer>(relaxed = true)
     private val settingsPreferences = mockk<SettingsPreferences>(relaxed = true)
     private val downloadsFlow = MutableStateFlow<Map<String, DownloadProgress>>(emptyMap())
@@ -92,6 +94,8 @@ class AlbumViewModelTest {
             context,
             repository,
             playlistRepository,
+            savedLibraryCollections,
+            innerTubeMusicApi,
             musicPlayer,
             settingsPreferences,
             downloadManager,

@@ -101,7 +101,7 @@
     <string name="player_android_native_haptics" formatted="false">"haptics native Android"</string>
     <string name="profile_settings_sub" formatted="false">"Preferințe aplicație și opțiuni audio"</string>
     <string name="set_scrobbler_browser_approval_sub" formatted="false">"Aprobați în browser-ul dvs. Puteți deconecta oricând, - Statisticile continuă să funcționeze local."</string>
-    <string name="set_prefer_canvas_sub" formatted="false">"Întrebați mai întâi Spotify înainte de opera artistică Apple Muzică, Tidală și comunitară"</string>
+    <string name="set_prefer_canvas_sub" formatted="false">"Întrebați mai întâi Spotify înainte de opera artistică Apple Muzică și comunitară"</string>
     <string name="player_audio_controls" formatted="false">"Comenzi audio"</string>
     <string name="set_automix" formatted="false">"AutoMix"</string>
     <string name="set_autoplay_similar_songs" formatted="false">"Autoredare melodii similare"</string>
@@ -267,7 +267,6 @@
     <string name="player_speed_and_pitch" formatted="false">"Viteza &amp; Pitch"</string>
     <string name="set_spotify_account" formatted="false">"Cont Spotify"</string>
     <string name="set_canvas" formatted="false">"Spotify Canvas (Looping fundal video)"</string>
-    <string name="set_standard_320_kbps_mp3" formatted="false">"Standard (320 kbps MP3)"</string>
     <string name="player_standard_definition" formatted="false">"Definiție Standard"</string>
     <string name="set_standard_quality" formatted="false">"Calitate standard"</string>
     <string name="player_standby_deck_empty" formatted="false">"Listă goală în așteptare"</string>
@@ -325,7 +324,6 @@
     <string name="set_import" formatted="false">"Playlist-urile tale Spotify"</string>
     <string name="profile_top_artists_tracks_recaps" formatted="false">"Artiștii tăi de top, melodii &amp; recapitulează"</string>
     <string name="set_youtube_music_account" formatted="false">"Cont Muzică YouTube"</string>
-    <string name="set_download_quality_fallback_sub" formatted="false">"Muzica YouTube descarcă strict as-is (nu actualizezi niciodată). Atmos Dolby se descarcă doar când este selectat — altfel nu se descarcă niciodată. Atmos se întoarce la Hi-Res → CD → 320 kbps → YouTube. Hi-Res dă jos la nivelul inferior, apoi YouTube ultim."</string>
     <string name="set_streaming_quality_fallback_sub" formatted="false">"Muzica YouTube joacă strict ca și cum nu se actualizează niciodată). Atmos Dolby se redă doar când este selectată — altfel nu se redă niciodată. Atmos se întoarce la Hi-Res → CD → 320 kbps → YouTube. Hi-Res dă jos pentru niveluri mai mici, apoi YouTube ultim."</string>
     <string name="player_youtube_video_link_or_id" formatted="false">"Link video YouTube sau ID"</string>
     <string name="pl_value_folders">"%1$s dosare"</string>

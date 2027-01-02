@@ -402,9 +402,8 @@ object AppleMusicCanvas {
 
         val pageHtml = canvasGet(client, PLAYER_ENTRY_URL, mapOf("User-Agent" to CANVAS_UA))
             ?: canvasGet(client, "https://music.apple.com/us/browse", mapOf("User-Agent" to CANVAS_UA))
-        val scriptPaths = pageHtml?.let { html ->
-            bundleScriptRegex.findAll(html).map(MatchResult::value).distinct().toList()
-        }.orEmpty()
+            ?: return null // Offline or blocked, not a broken scrape: no back-off.
+        val scriptPaths = bundleScriptRegex.findAll(pageHtml).map(MatchResult::value).distinct().toList()
 
         for (scriptPath in scriptPaths) {
             val jsSource = canvasGet(client, "https://music.apple.com$scriptPath", mapOf("User-Agent" to CANVAS_UA))

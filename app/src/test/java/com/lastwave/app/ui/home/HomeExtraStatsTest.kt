@@ -96,7 +96,7 @@ class HomeExtraStatsTest {
             HomeStats(0, 0, 0, 0), emptyList(), emptyList(), emptyList(),
         )
         coEvery { local.loadPeriodTracks(any()) } returns emptyList()
-        coEvery { local.loadSourceSummary(any(), any()) } returns LocalStatsRepository.LocalStats(
+        coEvery { local.loadSourceSummary(any(), any(), any()) } returns LocalStatsRepository.LocalStats(
             HomeStats(0, 0, 0, 0), emptyList(), emptyList(), emptyList(),
         )
         coEvery { genres.fetchGenreStats(any()) } throws IOException("No tags")
@@ -106,6 +106,7 @@ class HomeExtraStatsTest {
         coEvery { home.fetchTopTracksForPeriod(any(), any(), any()) } returns Result.success(emptyList())
         coEvery { home.fetchTopArtistsForPeriod(any(), any(), any()) } returns Result.success(emptyList())
         coEvery { home.fetchTopAlbums(any(), any(), any()) } returns Result.success(emptyList())
+        coEvery { home.knownVideoIdsByKey() } returns emptyMap()
         coEvery { extraStats.fetchFresh(any(), any()) } coAnswers { extraStats.fetch(firstArg(), secondArg()) }
     }
 
@@ -240,6 +241,28 @@ class HomeExtraStatsTest {
         assertThat(recovered.error).isNull()
         assertThat(recovered.notice).isEqualTo("Recent listens while stats are computed")
         coVerify(exactly = 3) { extraStats.fetch(ExtraService.LISTENBRAINZ, account) }
+    }
+
+    @Test fun savedListensStayVisibleWhileListenBrainzIsDown(): Unit = runBlocking {
+        val account = ScrobblerAccount("token", "brainz-user")
+        listenBrainz.value = account
+        coEvery { extraStats.fetch(ExtraService.LISTENBRAINZ, account) } returns Result.failure(IOException("Down"))
+        coEvery { local.loadSourceSummary(any(), any(), any()) } returns LocalStatsRepository.LocalStats(
+            HomeStats(1, 1, 1, 0), listOf(HomeTrack("Saved", "Artist", null, 1_800_000_000_000, 1)), emptyList(), emptyList(),
+            history = listOf(com.lastwave.app.data.local.db.scrobbleListen(
+                "listenbrainz", "me", "Saved", "Artist", "", 1_800_000_000_000)),
+        )
+        val state = create().awaitState { !it.isLoading }
+        assertThat(state.error).isNull()
+        assertThat(state.allTracks.single().name).isEqualTo("Saved")
+        coVerify { local.loadSourceSummary("listenbrainz", any(), "https://api.listenbrainz.org|brainz-user") }
+    }
+
+    @Test fun mergedListensAddOnlyWhatTheServerDoesNotShow() {
+        fun at(second: Long, name: String = "Song") = HomeTrack(name, "Artist", null, second * 1_000, 1)
+        val merged = mergeRecentListens(listOf(at(300, "Corrected title"), at(200)), listOf(at(400), at(300), at(200), at(100)))
+        assertThat(merged.map { it.timestampMillis }).containsExactly(400_000L, 300_000L, 200_000L).inOrder()
+        assertThat(mergeRecentListens(emptyList(), listOf(at(100)))).hasSize(1)
     }
 
     @Test fun successfulExtraSubmissionRefreshesStatsWithoutLastFmSubmission(): Unit = runBlocking {

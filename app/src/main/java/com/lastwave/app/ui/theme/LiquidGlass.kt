@@ -1,5 +1,7 @@
 package com.lastwave.app.ui.theme
 
+import androidx.compose.ui.graphics.luminance
+import com.lastwave.app.ui.skin.SkinCornerShape
 import android.app.ActivityManager
 import android.content.Context
 import android.os.Build
@@ -20,7 +22,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.CornerBasedShape
 import androidx.compose.foundation.shape.CornerSize
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Icon
+import com.lastwave.app.ui.theme.ThemedIcon as Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.contentColorFor
@@ -35,7 +37,6 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.BlendMode
@@ -82,10 +83,6 @@ import kotlin.math.sign
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import com.kyant.backdrop.backdrops.layerBackdrop as nativeBackdrop
 
-/** Which physical screen edge has its horizontal glass rim masked. */
-enum class GlassEdge { Top, Bottom }
-
-private val SideRimColor = Color.White.copy(alpha = 0.20f)
 private val PressGlowColors = listOf(Color.White.copy(alpha = 0.18f), Color.Transparent)
 private val HeaderSheenDark = Brush.verticalGradient(
     0f to Color.White.copy(alpha = 0.07f),
@@ -107,39 +104,6 @@ internal fun isLowRamDeviceCached(context: Context): Boolean {
     cachedLowRamDevice = lowRam
     return lowRam
 }
-
-/**
- * Masks only the horizontal highlight at the phone's outer edge while retaining
- * the side rails and the inner edge of the glass surface.
- */
-fun Modifier.hideGlassEdgeRim(edge: GlassEdge, backgroundColor: Color): Modifier =
-    drawWithContent {
-        drawContent()
-        val edgeMask = 2.dp.toPx()
-        // Mask the horizontal rim at the physical edge only.
-        drawRect(
-            color = backgroundColor,
-            topLeft = Offset(0f, if (edge == GlassEdge.Top) 0f else size.height - edgeMask),
-            size = Size(size.width, edgeMask),
-        )
-        // Keep both vertical rails and let them extend into screen content.
-        val extension = 112.dp.toPx()
-        val yStart = if (edge == GlassEdge.Top) 0f else -extension
-        val yEnd = if (edge == GlassEdge.Top) size.height + extension else size.height
-        val strokeWidth = 1.dp.toPx()
-        drawLine(
-            color = SideRimColor,
-            start = Offset(0f, yStart),
-            end = Offset(0f, yEnd),
-            strokeWidth = strokeWidth,
-        )
-        drawLine(
-            color = SideRimColor,
-            start = Offset(size.width, yStart),
-            end = Offset(size.width, yEnd),
-            strokeWidth = strokeWidth,
-        )
-    }
 
 /** Shared opt-in flag for Settings > Experimental > Liquid Glass. */
 val LocalLiquidGlass = staticCompositionLocalOf { false }
@@ -179,7 +143,9 @@ typealias Backdrop = Backdrop
 @Composable
 fun rememberLayerBackdrop(
     onDraw: androidx.compose.ui.graphics.drawscope.ContentDrawScope.() -> Unit = { drawContent() },
-): LayerBackdrop? = com.kyant.backdrop.backdrops.rememberLayerBackdrop(onDraw = onDraw)
+): LayerBackdrop? = if (LocalRenderingPolicy.current.liveGlass) {
+    com.kyant.backdrop.backdrops.rememberLayerBackdrop(onDraw = onDraw)
+} else null
 
 /** Marks a composable as the source layer that sibling glass surfaces refract. */
 fun Modifier.layerBackdropCompat(backdrop: LayerBackdrop): Modifier = this.nativeBackdrop(backdrop)
@@ -434,6 +400,7 @@ fun LiquidGlassSurface(
 
 @Composable
 fun isDeviceGlassCapable(): Boolean {
+    if (!LocalRenderingPolicy.current.liveGlass) return false
     val view = LocalView.current
     if (view.isInEditMode) return false
     if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) return false
@@ -541,7 +508,7 @@ fun Modifier.drawInteractiveGlass(
     shape: Shape,
     interaction: GlassInteraction?,
     pressedScale: Float = 1.12f,
-    highlight: Highlight = Highlight.Default,
+    highlight: Highlight? = Highlight.Default,
     blurScale: Float = 1f,
     minScrim: Float = GlassRecipe.MIN_SCRIM,
     maxScrim: Float = GlassRecipe.MAX_SCRIM,
@@ -555,7 +522,7 @@ fun Modifier.drawInteractiveGlass(
         .drawBackdrop(
             backdrop = backdrop,
             shape = { safeShape },
-            highlight = { highlight },
+            highlight = highlight?.let { { it } },
             shadow = shadow?.let { { it } },
             effects = {
                 val press = interaction?.pressProgress ?: 0f
@@ -636,9 +603,9 @@ fun Modifier.drawInteractiveGlass(
  * full-width bar it read as a flat tinted slab. Bars want what iOS/visionOS
  * bars do: a deep frost so text stays legible over busy covers, boosted
  * saturation so the colours behind glow through (vibrancy), a light tint
- * instead of a scrim, a soft sheen on top and a thin bright rim along the
- * curved bottom edge, plus a gentle lens so that edge bends the content
- * passing under it. Static: no pointer input, no animation, no per-frame
+ * instead of a scrim, a soft sheen on top and a gentle lens so the curved
+ * bottom edge bends the content passing under it. No rim: it outlined the
+ * screen edges as a box around the bar. Static: no pointer input, no animation, no per-frame
  * state, so it costs one blur pass like the nav bar.
  *
  * Element MUST be a sibling of the backdrop source, never inside it.
@@ -660,7 +627,7 @@ fun Modifier.headerLiquidGlass(
     return this.drawBackdrop(
         backdrop = backdrop,
         shape = { safeShape },
-        highlight = { HeaderGlassRecipe.RIM },
+        highlight = null,
         effects = {
             colorControls(
                 brightness = if (isDark) HeaderGlassRecipe.BRIGHTNESS_DARK else HeaderGlassRecipe.BRIGHTNESS_LIGHT,
@@ -692,7 +659,6 @@ private object HeaderGlassRecipe {
     const val TINT_LIGHT = 0.46f
     const val LENS_HEIGHT_DP = 14f
     const val LENS_AMOUNT_DP = 28f
-    val RIM = Highlight(width = 1.dp)
 }
 
 /**
@@ -747,7 +713,7 @@ fun Modifier.liquidGlass(
     backdrop: Backdrop,
     shape: Shape = CircleShape,
     interactive: Boolean = true,
-    highlight: Highlight = Highlight.Default,
+    highlight: Highlight? = Highlight.Default,
     forceDark: Boolean = false,
     clear: Boolean = false,
     mediaBackdrop: Boolean = false,
@@ -846,7 +812,7 @@ fun LiquidGlassContainer(
 fun LiquidGlassActionPill(
     backdrop: Backdrop?,
     modifier: Modifier = Modifier,
-    shape: Shape = RoundedCornerShape(24.dp),
+    shape: Shape = SkinCornerShape(24.dp),
     content: @Composable RowScope.() -> Unit,
 ) {
     if (backdrop == null || !isLiquidGlassBackdropSupported()) {
@@ -964,6 +930,7 @@ fun Modifier.liquidGlassChrome(
     contentBrightness: Float = 0f,
     onPointerPosition: ((Offset?) -> Unit)? = null,
     forceDark: Boolean = false,
+    highlight: Highlight? = Highlight.Default,
 ): Modifier {
     if (!enabled || !preset.isGlassTarget() || backdrop == null || !isLiquidGlassBackdropSupported()) {
         return this
@@ -976,7 +943,7 @@ fun Modifier.liquidGlassChrome(
         backdrop = backdrop,
         shape = shape,
         interactive = preset != LiquidGlassPreset.BottomNavigation && preset != LiquidGlassPreset.Header,
-        highlight = Highlight.Default,
+        highlight = highlight,
         forceDark = shouldForceDark,
         clear = clear,
         mediaBackdrop = playerControls && ambientMotion,
@@ -1070,4 +1037,40 @@ private suspend inline fun AwaitPointerEventScope.awaitDragOrUp(pointerId: Point
             }
         }
     }
+}
+
+
+// A sheet or popup lives in a separate window. Only sample the already recorded
+// page/player, never the overlay's own layer. No gesture detector or idle animation.
+@Composable
+internal fun floatingBackdrop(): Backdrop? {
+    if (!isLiquidGlassBackdropSupported()) return null
+    return LocalLiquidGlassOverlayBackdrop.current ?: LocalLiquidGlassBackdrop.current
+}
+
+@Composable
+internal fun Modifier.floatingGlass(
+    shape: Shape,
+    backdrop: Backdrop?,
+    surface: Color = MaterialTheme.colorScheme.surfaceContainer,
+): Modifier {
+    if (backdrop == null) return this
+    val dark = surface.luminance() < 0.35f
+    val scheme = MaterialTheme.colorScheme
+    val tint = if (scheme.background == Color.Black) scheme.oledPanel.copy(alpha = 0.80f)
+        else surface.copy(alpha = if (dark) 0.62f else 0.76f)
+    val glassShape = remember(shape) { lensSafeGlassShape(shape) }
+    return drawBackdrop(
+        backdrop = backdrop,
+        shape = { glassShape },
+        shadow = null,
+        highlight = null,
+        effects = {
+            colorControls(brightness = 0f, contrast = 1f, saturation = 1.12f)
+            blur(18.dp.toPx())
+            val edge = 5.dp.toPx().coerceAtMost(size.minDimension / 4f)
+            if (shape != androidx.compose.ui.graphics.RectangleShape && edge > 0f) lens(edge, edge * 0.6f, depthEffect = false, chromaticAberration = false)
+        },
+        onDrawSurface = { drawRect(tint) },
+    )
 }

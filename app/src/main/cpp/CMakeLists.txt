@@ -60,6 +60,7 @@ add_library(
     DspProcessor.cpp
     ParametricEq.cpp
     ParametricEqBridge.cpp
+    SoundGraph.cpp
     NativeBridge.cpp
     SecretsBridge.cpp
     dsd/DsdDecimator.cpp

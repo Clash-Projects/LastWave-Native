@@ -2,6 +2,8 @@ package com.lastwave.app.data.repository
 
 import com.lastwave.app.data.local.SessionPreferences
 import com.lastwave.app.data.local.awaitLoadedSession
+import com.lastwave.app.data.local.db.SongPlayStatsDao
+import com.lastwave.app.data.local.db.listeningTrackKey
 import com.lastwave.app.data.model.RecentTrack
 import com.lastwave.app.data.model.RecentTracksEnvelope
 import com.lastwave.app.data.model.TopAlbumsEnvelope
@@ -14,6 +16,7 @@ import com.lastwave.app.data.network.LastFmApiService
 import com.lastwave.app.data.network.LastFmErrors
 import com.lastwave.app.data.network.LastFmException
 import com.lastwave.app.data.network.lastFmBodyOrThrow
+import com.lastwave.app.playback.PureRadioQueue.normalizedSongKey
 import androidx.compose.runtime.Immutable
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
@@ -77,6 +80,7 @@ class HomeRepository @Inject constructor(
     private val api: LastFmApiService,
     private val sessionPreferences: SessionPreferences,
     private val innerTube: InnerTubeMusicApi,
+    private val songPlayStatsDao: SongPlayStatsDao,
 ) {
     private val json = Json { ignoreUnknownKeys = true }
     private val inFlightScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
@@ -339,6 +343,22 @@ class HomeRepository @Inject constructor(
         Result.failure(e)
     }
 
+    suspend fun knownVideoIdsByKey(): Map<String, String> {
+        val summaries = runCatching { songPlayStatsDao.getSummaries() }.getOrElse {
+            currentCoroutineContext().ensureActive()
+            emptyList()
+        }
+        if (summaries.isEmpty()) return emptyMap()
+        val map = HashMap<String, String>(summaries.size * 3)
+        for (row in summaries) {
+            val vid = row.videoId?.takeIf(String::isNotBlank) ?: continue
+            map[row.trackKey] = vid
+            map[listeningTrackKey(row.title, row.artist)] = vid
+            map[normalizedSongKey(row.title, row.artist)] = vid
+        }
+        return map
+    }
+
     suspend fun fetchTopTracksForPeriod(period: String = "overall", limit: Int = 50, username: String? = null): Result<List<HomeTrack>> = try {
         val session = requireSession()
         val targetUser = username ?: session.username
@@ -365,17 +385,23 @@ class HomeRepository @Inject constructor(
         if (parsed.error != null) {
             throw LastFmException(LastFmErrors.friendlyMessage(parsed.error, parsed.message), parsed.error)
         }
+        val knownVideoIds = knownVideoIdsByKey()
         val tracks = parsed.toptracks?.track?.tracks.orEmpty().filter { it.name.isNotBlank() }.map {
+            val vid = knownVideoIds["${it.name.trim()}|${it.artist.displayName.trim()}".lowercase()]
+                ?: knownVideoIds[listeningTrackKey(it.name, it.artist.displayName)]
+                ?: knownVideoIds[normalizedSongKey(it.name, it.artist.displayName)]
             HomeTrack(
                 name = it.name,
                 artist = it.artist.displayName,
                 artworkUrl = it.artworkUrl,
                 timestampMillis = null,
                 playCount = it.playCount,
+                videoId = vid,
             )
         }
         Result.success(tracks)
     } catch (e: Exception) {
+        currentCoroutineContext().ensureActive()
         Result.failure(e)
     }
 

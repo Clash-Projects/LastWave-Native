@@ -15,6 +15,8 @@ import com.lastwave.app.data.scrobbler.ExtraScrobblerPreferences
 import com.lastwave.app.data.scrobbler.ExtraService
 import com.lastwave.app.data.scrobbler.ExtraStatsRepository
 import com.lastwave.app.data.scrobbler.ListenBrainzHistoryImport
+import com.lastwave.app.data.scrobbler.listenBrainzSourceAccount
+import com.lastwave.app.data.scrobbler.listenBrainzHistoryRows
 import com.lastwave.app.ui.home.HomeStatsOption
 import com.lastwave.app.ui.home.HomeStatsSource
 import com.lastwave.app.util.ArtistHelper
@@ -145,12 +147,17 @@ class ListeningStatsViewModel @Inject constructor(
                     rows += scrobbleListen("lastfm", session.username.lowercase(Locale.ROOT), row.name, row.artist.displayName, row.album.displayName, ts)
                 }
         }
-        for ((service, tag) in listOf(ExtraService.LISTENBRAINZ to "listenbrainz", ExtraService.LIBREFM to "librefm")) {
+        for (service in listOf(ExtraService.LISTENBRAINZ, ExtraService.LIBREFM)) {
             val account = accounts.current(service)
             if (!account.connected) continue
-            quietly { extraStats.fetchRecent(service, account).getOrThrow() }?.tracks?.forEach { t ->
-                val ts = t.timestampMillis ?: return@forEach
-                rows += scrobbleListen(tag, account.user.lowercase(Locale.ROOT), t.name, t.artist, t.album, ts, t.durationMs)
+            val tracks = quietly { extraStats.fetchRecent(service, account).getOrThrow() }?.tracks ?: continue
+            if (service == ExtraService.LISTENBRAINZ) {
+                rows += quietly { listenBrainzHistoryRows(account, tracks) }.orEmpty()
+            } else {
+                tracks.forEach { t ->
+                    val ts = t.timestampMillis ?: return@forEach
+                    rows += scrobbleListen("librefm", account.user.lowercase(Locale.ROOT), t.name, t.artist, t.album, ts, t.durationMs)
+                }
             }
         }
         quietly { historyDao.insertNewListens(rows) }
@@ -214,7 +221,7 @@ class ListeningStatsViewModel @Inject constructor(
                                 extraStats.fetchRecent(service, account)
                             }
                             val local = if (service == ExtraService.LISTENBRAINZ) {
-                                runCatching { localStatsRepository.loadStatsScreenData(statsHistoryCutoff(), "listenbrainz") }
+                                runCatching { localStatsRepository.loadStatsScreenData(statsHistoryCutoff(), "listenbrainz", listenBrainzSourceAccount(account)) }
                                     .getOrElse { currentCoroutineContext().ensureActive(); null }
                             } else null
                             fun merged(tracks: List<HomeTrack>, artworkTracks: List<HomeTrack> = tracks, hasMore: Boolean = true): StatsSnapshot {

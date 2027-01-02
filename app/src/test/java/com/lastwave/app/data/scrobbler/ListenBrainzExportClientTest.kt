@@ -83,7 +83,7 @@ class ListenBrainzExportClientTest {
         } catch (limited: ExportRateLimited) { assertThat(limited.retryAfterMs).isEqualTo(123_000L) }
     }
 
-    @Test fun streamsMonthlyJsonlPreservesMetadataAndIgnoresNonListenEntries() = runBlocking {
+    @Test fun streamsMonthlyJsonlPreservesMetadataAndIgnoresNonListenEntries() = runBlocking<Unit> {
         val bytes = zip(
             "user.json" to """{"username":"listener"}""",
             "feedback.jsonl" to listen("Not a listen"),
@@ -98,7 +98,9 @@ class ListenBrainzExportClientTest {
         assertThat(stored.first().durationMs).isEqualTo(245_123L)
         assertThat(stored.last().durationMs).isEqualTo(180_000L)
         assertThat(stored.first().album).isEqualTo("Album")
-        assertThat(stored.first().sourceAccount).contains("|listener")
+        assertThat(stored.map { it.sourceAccount }).containsExactly(
+            "https://api.listenbrainz.org|listener", "https://api.listenbrainz.org|listener",
+        )
     }
 
     @Test fun streamBatchesAreBoundedAndReimportUsesStableEventIds() = runBlocking {

@@ -9,11 +9,15 @@ import androidx.activity.compose.setContent
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.semantics.SemanticsOwner
 import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.unit.dp
+import com.lastwave.app.R
+import com.lastwave.app.ui.common.HeaderActionButton
 import java.time.Duration
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -30,9 +34,10 @@ class HomeHeaderSettingsButtonTest {
     @Test
     fun settingsButtonHasAccessibleLabel() {
         val activity = Robolectric.buildActivity(ComponentActivity::class.java).setup().get()
+        val expectedLabel = activity.getString(R.string.settings)
         var clicked = false
         activity.setContent {
-            SettingsHeaderButton(onClick = { clicked = true }) {
+            HeaderActionButton(label = stringResource(R.string.settings), onClick = { clicked = true }) {
                 Box(Modifier.size(38.dp))
             }
         }
@@ -41,15 +46,15 @@ class HomeHeaderSettingsButtonTest {
         val owner = checkNotNull(findSemanticsOwner(activity.window.decorView))
         val button = checkNotNull(
             owner.rootSemanticsNode.allNodes().firstOrNull {
-                it.config.getOrNull(SemanticsProperties.ContentDescription)?.singleOrNull() == "Settings"
+                it.config.getOrNull(SemanticsProperties.ContentDescription)?.singleOrNull() == expectedLabel
             },
-        ) { "No semantics node labelled Settings" }
+        ) { "No semantics node labelled $expectedLabel" }
 
         assertTrue(button.config.contains(SemanticsActions.OnClick))
         checkNotNull(button.config.getOrNull(SemanticsActions.OnClick)?.action).invoke()
         assertTrue(clicked)
         assertEquals(1, owner.rootSemanticsNode.allNodes().count {
-            it.config.getOrNull(SemanticsProperties.ContentDescription)?.singleOrNull() == "Settings"
+            it.config.getOrNull(SemanticsProperties.ContentDescription)?.singleOrNull() == expectedLabel
         })
     }
 

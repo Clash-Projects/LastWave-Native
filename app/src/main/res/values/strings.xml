@@ -3,18 +3,20 @@
     <string name="app_name" translatable="false">LastWave</string>
     <string name="widget_name">LastWave Player</string>
     <string name="widget_description">Artwork, track details and playback controls for every media app</string>
-    <string name="widget_obsidian_name">LastWave Obsidian Glass</string>
-    <string name="widget_obsidian_description">Frosted obsidian glass player with translucent depth and crystal rim</string>
 
     <!-- Wave home-screen widgets -->
     <string name="wave_widget_strip_name">LastWave Strip · 3×1–4×1</string>
     <string name="wave_widget_strip_description">Full-cover player with like, previous, play, next and shuffle; resize between 3×1 and 4×1</string>
     <string name="wave_widget_glass_name">LastWave Glass · 2×2</string>
-    <string name="wave_widget_glass_description">A fixed square glass player with cover colors, progress and playback controls</string>
+    <string name="wave_widget_glass_description">A glass player with cover colors, progress and playback controls</string>
     <string name="wave_widget_circular_name">LastWave Wave Circular · 2×2</string>
-    <string name="wave_widget_circular_description">A fixed circular cover with a wave ring and previous, play and next controls</string>
+    <string name="wave_widget_circular_description">A circular cover with a wave ring and previous, play and next controls</string>
     <string name="wave_widget_library_name">LastWave Library Grid</string>
     <string name="wave_widget_library_description">Now playing, four recent tracks and quick access; resize between 3×2 and 4×2</string>
+    <string name="wave_widget_lyrics_name">LastWave Karaoke</string>
+    <string name="wave_widget_lyrics_description">Lyrics that light up word by word beside the cover; tap them for the playback controls</string>
+    <string name="wave_widget_lyrics_preview_now">Every light is <font color="#80FFFFFF">singing now</font></string>
+    <string name="wave_widget_lyrics_preview_next">And the city hums along</string>
     <string name="wave_widget_recently_played">Recently played</string>
     <string name="wave_widget_coming_next">Coming next</string>
     <string name="wave_widget_no_up_next">Queue is empty</string>
@@ -115,6 +117,8 @@
     <string name="app_icon_white_sub">White logo with black strip lines</string>
     <string name="app_icon_black">Obsidian Black</string>
     <string name="app_icon_black_sub">Black logo with white strip lines</string>
+    <string name="settings_ios_theme">iOS theme</string>
+    <string name="settings_ios_theme_sub">Glass switches and grouped controls</string>
     <string name="settings_lastwave_theme">LastWave Signature Theme</string>
     <string name="settings_lastwave_theme_sub">Bespoke logo palette • Electric Lime &amp; Obsidian Teal</string>
     <string name="settings_amoled">AMOLED Mode</string>
@@ -135,6 +139,8 @@
     <string name="settings_bold_font_sub">Makes all text thicker, lyrics included</string>
     <string name="settings_collapsing_nav_bar">Collapsing Navigation Bar</string>
     <string name="settings_collapsing_nav_bar_sub">Shrink the bar to a tab icon and dock the mini player beside it while scrolling</string>
+    <string name="settings_predictive_back">Predictive Back Gestures</string>
+    <string name="settings_predictive_back_sub">Slide screens interactively while swiping back; turn off for classic slide transitions</string>
     <string name="settings_section_accent">Accent</string>
     <string name="settings_section_customization">Customization</string>
 
@@ -159,10 +165,12 @@
     <string name="video_quality_title">Select Video Quality</string>
     <string name="video_quality_auto">Auto</string>
     <string name="video_quality_auto_recommended">Auto (Recommended)</string>
+    <string name="settings_performance_mode">Performance Mode</string>
+    <string name="settings_performance_mode_sub">Reduce live blur, animated artwork and decorative effects. Turn off to restore your appearance settings.</string>
     <string name="settings_liquid_glass">Liquid Glass</string>
     <string name="settings_liquid_glass_sub">iOS-style translucent materials across the app</string>
     <string name="settings_md3_nav_bar">Material 3 Navigation Bar</string>
-    <string name="settings_md3_nav_bar_sub">Enable modern floating dock navigation instead of classic bottom tabs</string>
+    <string name="settings_md3_nav_bar_sub">Use a compact dock, including when Liquid Tabs is active</string>
     <string name="settings_liquid_tabs_nav_bar">Liquid Tabs Navigation Bar</string>
     <string name="settings_liquid_tabs_nav_bar_sub">Floating refractive liquid glass tab bar with a draggable lens</string>
     <string name="settings_hide_nav_tabs">Hide Navigation Tabs</string>
@@ -175,6 +183,8 @@
     <string name="settings_lyrics_settings_sub">Provider, style, sync offset, text size and display</string>
     <string name="settings_now_playing_title">Now Playing</string>
     <string name="settings_now_playing_player_sub">Background, Monet colors, seekbar and canvas</string>
+    <string name="settings_song_video_switch">Song / Video switch</string>
+    <string name="settings_song_video_switch_sub">Show the switch at the top of Now Playing</string>
     <string name="settings_mini_player_timeline">Mini player timeline</string>
     <string name="settings_mini_player_timeline_sub">Show song progress around the mini player pill</string>
     <string name="settings_mini_player_timeline_glass_disabled">Turn off Liquid Glass to use the timeline</string>
@@ -190,6 +200,8 @@
     <string name="settings_seekbar_style_default">Default</string>
     <string name="settings_seekbar_style_wavy">Wavy</string>
     <string name="settings_seekbar_style_waveform">Waveform</string>
+    <string name="settings_seekbar_style_expressive">Material 3 Expressive</string>
+    <string name="settings_seekbar_style_minimal">Minimal</string>
     <string name="settings_rotating_background">Rotating Background</string>
     <string name="settings_rotating_background_on">Animate fluid rotating artwork in player and lyrics view</string>
     <string name="settings_rotating_background_off">Static blurred background (recommended for Android 11 and below)</string>
@@ -202,8 +214,11 @@
     <string name="settings_studio_clarity">Studio Master Clarity</string>
     <string name="settings_studio_clarity_on">Crystal-clear open sound • airy detail • deep clean separation</string>
     <string name="settings_studio_clarity_off">Original unshaped output</string>
+    <string name="settings_spatialisation">Spatialisation</string>
+    <string name="settings_spatialisation_on">Music opens up around you • voices stay in front</string>
+    <string name="settings_spatialisation_off">Plain stereo • turning this on turns Bit-Perfect off</string>
     <string name="settings_canvas_enabled">Animated Album Canvas</string>
-    <string name="settings_canvas_enabled_sub">Stream motion artwork loops from Apple Music, Tidal and community</string>
+    <string name="settings_canvas_enabled_sub">Stream motion artwork loops from Apple Music and community</string>
     <string name="settings_canvas_full_bleed">Full Screen Artwork</string>
     <string name="settings_canvas_full_bleed_sub">Full screen edge-to-edge artwork for static and animated tracks</string>
     <string name="settings_canvas_gradient_blur">Gradient blur on canvas</string>
@@ -216,6 +231,9 @@
     <string name="settings_section_audio">Audio &amp; Streaming</string>
     <string name="settings_streaming_quality">Streaming Quality</string>
     <string name="settings_download_quality">Download Quality</string>
+    <string name="settings_download_quality_standard_sub">Up to 320 kbps. File format depends on the source.</string>
+    <string name="set_standard_320_kbps_mp3" formatted="false">@string/menu_quality_standard</string>
+    <string name="set_download_quality_fallback_sub" formatted="false">"Download Quality selects source quality, not a file format. Downloads do not convert audio to MP3. Standard tries up to 320 kbps, then lower quality, then YouTube. YouTube can save Opus as .opus or AAC as .m4a. Hi-Res falls back through lower tiers. Dolby Atmos is tried only when selected."</string>
     <string name="settings_download_quality_select">Select at Download Time</string>
     <string name="settings_auto_save_liked">Auto-save Liked Songs on play</string>
     <string name="settings_auto_save_liked_on">Automatically download played songs in Liked Songs</string>
@@ -286,8 +304,13 @@
     <string name="storage_cache_cleared">Cache cleared</string>
     <string name="storage_downloads_deleted">Downloaded music deleted</string>
     <string name="storage_operation_failed">Could not complete the storage action</string>
+    <string name="settings_transfer_section">Settings only</string>
+    <string name="settings_share_preferences">Share settings</string>
+    <string name="settings_import_preferences">Import settings</string>
+    <string name="settings_share_preferences_sub">Export preferences without accounts or playlists</string>
+    <string name="settings_import_preferences_sub">Apply preferences from a .cplw file</string>
     <string name="settings_backup">Backup</string>
-    <string name="settings_backup_sub">Save all your data to a file</string>
+    <string name="settings_backup_sub">Save settings, playlists and exclusions to JSON</string>
     <string name="settings_restore">Restore</string>
     <string name="settings_restore_sub">Load a backup or playlist JSON</string>
 
@@ -334,6 +357,12 @@
     <string name="home_section_greeting_sub">Daily greeting and current date</string>
     <string name="home_section_infinite_radio_title">Infinite radio</string>
     <string name="home_section_infinite_radio_sub">Instant radio based on your taste</string>
+    <string name="home_section_other_shelves_title">Other recommendations</string>
+    <string name="home_section_other_shelves_sub">Show recommendations without a separate section toggle</string>
+    <string name="home_section_chips_title">Genre and mood chips</string>
+    <string name="home_section_chips_sub">The row above the greeting</string>
+    <string name="feed_quick_dial">Quick Dial</string>
+    <string name="home_section_quick_dial_sub">Songs you replay and like</string>
     <string name="home_section_quick_tiles_title">Quick access</string>
     <string name="home_section_quick_tiles_sub">Shortcut tiles</string>
     <string name="home_section_taste_strip_title">My genres</string>
@@ -442,6 +471,7 @@
     <string name="signal_shared_track">Shared AudioTrack</string>
     <string name="signal_direct_track">Direct USB output</string>
     <string name="signal_verdict_ok">Bit-perfect path verified — PCM untouched to the DAC</string>
+    <string name="signal_verdict_direct_lossy">Android mixer bypassed — lossy source decoded directly to the DAC</string>
     <string name="signal_label_source">Source</string>
     <string name="signal_label_resampler">App resampler</string>
     <string name="signal_label_dsp">DSP chain</string>
@@ -472,6 +502,8 @@
     <string name="signal_detail_mixer_ok">No platform SRC — mixer at %1$d Hz</string>
     <string name="signal_detail_bit_perfect_unavailable">Nominal mixer rate %1$d Hz — bit-perfect mode not configured</string>
     <string name="signal_detail_bit_perfect_configured">Android accepted the bit-perfect USB output configuration</string>
+    <string name="signal_detail_platform_bitperfect_verified">Verified active BIT_PERFECT mixer attributes at %1$d Hz</string>
+    <string name="signal_detail_platform_format_lossy">Output format conversion loses source precision</string>
     <string name="signal_detail_usb_exclusive">USB exclusive — mixer bypassed, DAC owns the clock</string>
     <string name="signal_detail_mixer_not_exclusive">Android mixer path — not exclusive usbdevfs</string>
     <string name="signal_detail_usb_exclusive_route">Exclusive usbdevfs — %1$s</string>
@@ -552,6 +584,7 @@
     <string name="local_sort_added">Added order</string>
     <string name="local_sort_format">Format</string>
     <string name="local_search_hint">Search songs, albums, artists, folders…</string>
+    <string name="local_search_close_cd">Close search</string>
     <string name="local_view_grid_cd">Grid view</string>
     <string name="local_view_list_cd">List view</string>
     <string name="local_autoscan_title">Scan device audio automatically</string>
@@ -700,6 +733,8 @@
     <string name="menu_custom_timer">Custom Timer</string>
     <string name="menu_timer_off">Off</string>
     <string name="menu_timer_minutes">%1$d minutes</string>
+    <string name="menu_timer_end_of_track">End of track</string>
+    <string name="menu_timer_end_of_track_short">End</string>
     <string name="menu_add_queue">Add to queue</string>
     <string name="menu_open_lastfm">Open in Last.fm</string>
     <string name="menu_copy_link">Copy link</string>
@@ -712,11 +747,21 @@
     <string name="artist_sort_recent">Recent</string>
     <string name="artist_sort_known">Songs that I know</string>
     <string name="pl_filter_all">All</string>
-    <string name="pl_filter_generated">Generated</string>
+    <string name="pl_filter_albums">Albums</string>
+    <string name="pl_filter_artists">Artists</string>
     <string name="pl_filter_ytmusic">YT Music</string>
     <string name="pl_filter_spotify">Spotify</string>
     <string name="pl_filter_imported">Imported</string>
     <string name="pl_filter_pinned">Pinned</string>
+    <string name="pl_remove_from_library">Remove from library</string>
+    <string name="pl_unfollow">Unfollow</string>
+    <string name="pl_saved_album">Album</string>
+    <string name="pl_saved_artist">Artist</string>
+    <string name="pl_section_playlists">Playlists</string>
+    <string name="alb_save_cd">Save album to library</string>
+    <string name="alb_saved_cd">Saved to library</string>
+    <string name="art_follow_cd">Follow artist</string>
+    <string name="art_following_cd">Following artist</string>
     <string name="song_copied">Song name copied to clipboard</string>
     <string name="menu_refresh_artwork">Refresh Cover Art</string>
     <string name="menu_details_specs">Details &amp; Audio Specs</string>
@@ -772,6 +817,8 @@
     <string name="pl_scrobble_auth_title">Not Available</string>
     <string name="pl_scrobble_auth_text">Deleting scrobbles needs a Last.fm session key, which this sign-in method (API key + username) doesn\'t obtain.</string>
     <string name="pl_scrobble_auth_ok">OK</string>
+    <string name="pl_empty_albums">No saved albums yet</string>
+    <string name="pl_empty_artists">No followed artists yet</string>
     <string name="pl_empty">No playlists yet</string>
     <string name="pl_download_all">Download all songs</string>
     <string name="pl_make_local">Make available locally</string>
@@ -897,6 +944,7 @@
     <string name="feed_open_artist_cd">Open %1$s</string>
     <string name="feed_artist_radio">Artist radio</string>
     <string name="feed_shuffle_title_cd">Shuffle %1$s</string>
+    <string name="feed_play_next_title_cd">Play %1$s next</string>
     <string name="feed_add_queue_title_cd">Add %1$s to queue</string>
     <string name="feed_added_to_queue_toast">Added %1$d song(s) to queue</string>
     <string name="feed_search_music">Search music</string>
@@ -920,6 +968,9 @@
     <string name="search_hint_yt">Search YouTube Music…</string>
     <string name="search_hint_local">Search local songs, albums, artists…</string>
     <string name="search_tab_tracks">Tracks</string>
+    <string name="search_tab_videos">Videos</string>
+    <string name="search_top_video">TOP VIDEO</string>
+    <string name="search_video_error">Could not load videos</string>
     <string name="search_tab_local">Local</string>
     <string name="search_tab_podcasts">Podcasts</string>
     <string name="search_tab_artists">Artists</string>
@@ -951,6 +1002,7 @@
     <string name="add_dup_add_missing">Add missing</string>
     <string name="add_create_title">Create playlist</string>
     <string name="add_create_and_add">Create &amp; Add</string>
+    <string name="player_song">Song</string>
     <string name="player_play_pause_cd">Play or pause</string>
     <string name="player_create_cd">Create Playlist</string>
     <string name="player_lyrics_offset_cd">Lyrics sync offset</string>
@@ -1081,7 +1133,7 @@
     <string name="set_usb_driver_title">Bit-Perfect USB Driver</string>
     <string name="usb_driver_dialog_hint">Choose how USB DACs stream in Bit-Perfect Mode</string>
     <string name="toast_usb_android_mixer_old">Android Bit-Perfect Mixer requires Android 14 or newer</string>
-    <string name="set_usb_old">Requires Android 10 or newer</string>
+    <string name="set_usb_old">Requires Android 7 or newer</string>
     <string name="set_yt_hist_on">On • songs you listen to in LastWave, including lossless &amp; downloads, appear in your YouTube Music history</string>
     <string name="set_yt_hist_off">Off • listening in LastWave stays out of your YouTube Music history</string>
     <string name="set_discord_title">Discord Rich Presence</string>
@@ -1126,7 +1178,7 @@
     <string name="toast_yt_channels_fail">Couldn\'t load YouTube channels. Please try again.</string>
     <string name="toast_yt_switched">Switched to %1$s — refreshing library…</string>
     <string name="toast_usb_on">Direct USB (usbdevfs) selected</string>
-    <string name="toast_usb_old">USB exclusive needs Android 10 or newer</string>
+    <string name="toast_usb_old">USB exclusive needs Android 7 or newer</string>
     <string name="toast_backup_ok">Backup saved successfully (%1$d KB)</string>
     <string name="toast_backup_fail">Backup failed: %1$s</string>
     <string name="toast_backup_empty">Backup creation failed: empty data</string>
@@ -1182,6 +1234,9 @@
     <string name="set_translation_language_app">App language</string>
     <string name="set_translation_language_follows">Follows the app language</string>
     <string name="set_translation_language_desc">The language the translate button on the Lyrics screen turns songs into.</string>
+    <string name="set_always_romanize_title">Always romanize lyrics</string>
+    <string name="set_always_romanize_on">Automatically show romanized lyrics when available</string>
+    <string name="set_always_romanize_off">Turn on romanization manually for each song</string>
     <string name="ly_translate_cd">Translate lyrics</string>
     <string name="ly_romanize_cd">Romanize lyrics</string>
     <string name="ly_show_original_cd">Show original lyrics</string>
@@ -1197,6 +1252,8 @@
     <string name="set_excl_count">%1$d songs excluded</string>
     <string name="set_lyrics_wbw">Word-by-word lyrics</string>
     <string name="set_lyrics_wbw_sub">Turn off to use LRCLIB line-by-line lyrics</string>
+    <string name="set_lyrics_estimated_wbw">Estimated word-by-word</string>
+    <string name="set_lyrics_estimated_wbw_sub">Estimate word timing for line-synced lyrics</string>
     <string name="set_lyrics_off">Off</string>
     <string name="set_offset_off">Off • highlight follows the audio exactly</string>
     <string name="set_offset_value">%1$s%2$d ms • + shows lyrics early, − delays them</string>
@@ -1382,6 +1439,69 @@
     <string name="lyshare_color_black">Black</string>
     <string name="lyshare_color_accent">Accent</string>
     <string name="lyshare_color_brand">LastWave Lime</string>
+    <string name="lyshare_max_clip_reached">A clip can be up to 1 minute long</string>
+    <string name="lyshare_kind_card">Card</string>
+    <string name="lyshare_kind_clip">Karaoke clip</string>
+    <string name="lyshare_clip_title">Karaoke clip</string>
+    <string name="lyshare_clip_sound">%1$s with sound</string>
+    <string name="lyshare_clip_silent">%1$s, GIFs have no sound</string>
+    <string name="lyshare_saved_to_movies">Saved to Movies/LastWave</string>
+    <string name="lyshare_clip_failed">Couldn\'t make the clip. Try again, or pick another background.</string>
+    <string name="lyshare_making">%1$d%% · tap to stop</string>
+    <string name="lyshare_format_video">Video</string>
+    <string name="lyshare_format_gif">GIF</string>
+    <string name="lyshare_tab_style">Style</string>
+    <string name="lyshare_tab_backdrop">Background</string>
+    <string name="lyshare_tab_text">Text</string>
+    <string name="lyshare_tab_karaoke">Karaoke</string>
+    <string name="lyshare_tab_more">Layout</string>
+    <string name="lyshare_style_stage">Stage</string>
+    <string name="lyshare_style_player">Player</string>
+    <string name="lyshare_style_vinyl">Vinyl</string>
+    <string name="lyshare_style_poster">Poster</string>
+    <string name="lyshare_style_polaroid">Instant photo</string>
+    <string name="lyshare_style_chat">Chat</string>
+    <string name="lyshare_style_neon">Neon</string>
+    <string name="lyshare_style_film">Film</string>
+    <string name="lyshare_style_quote">Quote</string>
+    <string name="lyshare_style_front_page">Front page</string>
+    <string name="lyshare_style_ticket">Ticket</string>
+    <string name="lyshare_style_receipt">Receipt</string>
+    <string name="lyshare_style_terminal">Terminal</string>
+    <string name="lyshare_shape_story">Story 9:16</string>
+    <string name="lyshare_shape_portrait">Portrait 4:5</string>
+    <string name="lyshare_shape_square">Square 1:1</string>
+    <string name="lyshare_shape_wide">Wide 16:9</string>
+    <string name="lyshare_backdrop_cover">Cover art</string>
+    <string name="lyshare_backdrop_canvas">Canvas</string>
+    <string name="lyshare_backdrop_color">Colour</string>
+    <string name="lyshare_backdrop_photo">Your photo</string>
+    <string name="lyshare_photo_part">Choose part</string>
+    <string name="lyshare_photo_change">Change photo</string>
+    <string name="lyshare_photo_hint">Drag to move, pinch to zoom. What is in the frame becomes the background.</string>
+    <string name="lyshare_photo_zoom">Zoom</string>
+    <string name="lyshare_photo_left">Move left</string>
+    <string name="lyshare_photo_right">Move right</string>
+    <string name="lyshare_photo_failed">Couldn\'t open that photo</string>
+    <string name="lyshare_canvas_none">No canvas for this song</string>
+    <string name="lyshare_canvas_looking">Looking for a canvas…</string>
+    <string name="lyshare_karaoke_fill">Fill</string>
+    <string name="lyshare_karaoke_pop">Pop</string>
+    <string name="lyshare_karaoke_glow">Glow</string>
+    <string name="lyshare_karaoke_marker">Marker</string>
+    <string name="lyshare_karaoke_type">Appear</string>
+    <string name="lyshare_auto">Auto</string>
+    <string name="lyshare_align_start">Left</string>
+    <string name="lyshare_align_center">Centre</string>
+    <string name="lyshare_align_end">Right</string>
+    <string name="lyshare_blur">Blur</string>
+    <string name="lyshare_dim">Dim</string>
+    <string name="lyshare_size">Size</string>
+    <string name="lyshare_show_cover">Cover</string>
+    <string name="lyshare_show_title">Song and artist</string>
+    <string name="lyshare_show_logo">LastWave logo</string>
+    <string name="lyshare_classic_note">Song and Lyrics cards only change their colour. Pick another style for more options.</string>
+    <string name="lyshare_line_timed_note">These lyrics are timed by line, so each line lights up whole.</string>
     <string name="lyshare_accessibility_line_selected">Selected, line %1$d of %2$d</string>
     <string name="lyshare_accessibility_line_unselected">Line %1$d of %2$d</string>
     <!-- Remaining screen strings -->
@@ -1526,6 +1646,7 @@
     <string name="spotify_playlists_section_title">Spotify</string>
     <string name="spotify_liked_songs_title">Liked Songs</string>
     <string name="spotify_liked_songs_sub">Your Spotify likes</string>
+    <string name="player_best_part">Best part</string>
     <string name="recognize_music">Identify music</string>
     <string name="recognize_listening">Listening…</string>
     <string name="recognize_listening_hint">Hold your phone near the music</string>
@@ -1544,6 +1665,39 @@
     <string name="recognize_error_network">The recognition service could not be reached. Check your connection and try again.</string>
     <string name="set_cat_wear">Wear OS</string>
     <string name="set_cat_wear_sub">Remote playback and selected playlists</string>
+    <string name="reporting_summary">Crashes &amp; usage · Hold for details</string>
+    <string name="reporting_details">Show reporting and privacy details</string>
     <string name="settings_crash_reporting">Crash reporting</string>
     <string name="settings_crash_reporting_sub">Send crash and error reports to Sentry to help fix bugs</string>
+    <string name="settings_usage_statistics_note">Also controls usage statistics sent to LastWave: a hashed device ID, app and Android version, listening time, and announcement views and taps</string>
+    <string name="settings_predictive_back_blur">Predictive back gesture blur</string>
+    <string name="settings_predictive_back_blur_sub">Soften the previous screen as you swipe back on supported devices</string>
+    <string name="library_shuffle_all">Shuffle library</string>
+    <string name="library_shuffle_empty">No playable songs available in your library.</string>
+    <string name="local_delete_confirm">Permanently delete “%1$s” from this device? This deletes the audio file for all apps and cannot be undone.</string>
+    <string name="local_delete_failed">File missing or access denied. No songs were removed from your library.</string>
+    <string name="local_deleted">Audio file deleted</string>
+    <string name="play_next_tip">Double-tap a song to play it next</string>
+    <string name="play_next_tip_dismiss">Dismiss</string>
+
+    <!-- Google Takeout listening history import -->
+    <string name="takeout_history_transfer_section">Transfer</string>
+    <string name="takeout_history_import_title">Import Google Takeout history</string>
+    <string name="takeout_history_import_summary">Import YouTube Music listening history from a Takeout JSON or ZIP file</string>
+    <string name="takeout_history_import_instructions">In Google Takeout, select YouTube and YouTube Music, include history, and choose JSON format. Open the history JSON file or the downloaded ZIP here.</string>
+    <string name="takeout_history_import_music_only">Only entries explicitly marked as music are imported into local listening history; other YouTube videos are ignored. Listening durations are estimated. Import runs offline without an account connection. Nothing is uploaded to Google or sent to scrobblers.</string>
+    <string name="takeout_history_import_choose_file">Choose Takeout file</string>
+    <string name="takeout_history_import_running">Importing listening history…</string>
+    <string name="takeout_history_import_completed">History import completed</string>
+    <string name="takeout_history_import_cancelled">History import cancelled</string>
+    <string name="takeout_history_import_failed">History import failed. Choose a valid Takeout history JSON or ZIP file and try again.</string>
+    <string name="takeout_history_import_retained_batches">Already saved batches are kept. It is safe to choose the file again; duplicate plays will not be imported again.</string>
+    <string name="takeout_history_import_processed">Processed: %1$d</string>
+    <string name="takeout_history_import_imported">Imported: %1$d</string>
+    <string name="takeout_history_import_duplicates">Duplicates: %1$d</string>
+    <string name="takeout_history_import_invalid">Invalid: %1$d</string>
+    <string name="takeout_history_import_ignored">Ignored (not music): %1$d</string>
+    <string name="takeout_import_notification_channel">History imports</string>
+    <string name="takeout_import_notification_title">Importing YouTube Music history</string>
+    <string name="takeout_import_notification_progress">%1$d records checked · %2$d new plays saved</string>
 </resources>

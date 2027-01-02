@@ -101,7 +101,7 @@
     <string name="player_android_native_haptics" formatted="false">"Android native haptics"</string>
     <string name="profile_settings_sub" formatted="false">"App voorkeuren en audio opties"</string>
     <string name="set_scrobbler_browser_approval_sub" formatted="false">"Goedkeuren in uw browser. U kunt op elk moment de verbinding verbreken - Statistieken blijven lokaal werken."</string>
-    <string name="set_prefer_canvas_sub" formatted="false">"Vraag Spotify eerst voordat Apple Music, Tidal en community bestandswerk"</string>
+    <string name="set_prefer_canvas_sub" formatted="false">"Vraag Spotify eerst voordat Apple Music en community bestandswerk"</string>
     <string name="player_audio_controls" formatted="false">"Audio besturing"</string>
     <string name="set_automix" formatted="false">"AutoMix"</string>
     <string name="set_autoplay_similar_songs" formatted="false">"Soortgelijke nummers automatisch afspelen"</string>
@@ -267,7 +267,6 @@
     <string name="player_speed_and_pitch" formatted="false">"Snelheid &amp; Pitch"</string>
     <string name="set_spotify_account" formatted="false">"Spotify account"</string>
     <string name="set_canvas" formatted="false">"Spotify Canvas (Lusende achtergrondvideo's)"</string>
-    <string name="set_standard_320_kbps_mp3" formatted="false">"Standaard (320 kbps MP3)"</string>
     <string name="player_standard_definition" formatted="false">"Standaard definitie"</string>
     <string name="set_standard_quality" formatted="false">"Standaard Kwaliteit"</string>
     <string name="player_standby_deck_empty" formatted="false">"Stand-by dek leeg"</string>
@@ -325,7 +324,6 @@
     <string name="set_import" formatted="false">"Jouw Spotify Afspeellijsten"</string>
     <string name="profile_top_artists_tracks_recaps" formatted="false">"Je top artiesten, tracks &amp; recaps"</string>
     <string name="set_youtube_music_account" formatted="false">"YouTube Muziek Account"</string>
-    <string name="set_download_quality_fallback_sub" formatted="false">"YouTube Muziek downloadt strikt als-is (nooit upgrades). Dolby Atmos downloadt alleen als het geselecteerd is — anders wordt het nooit gedownload. Atmo's vallen terug naar Hi-Res → CD → 320 kbps → YouTube. Hi-Res naar beneden naar lagere niveaus en daarna YouTube als laatste."</string>
     <string name="set_streaming_quality_fallback_sub" formatted="false">"YouTube Music speelt strikt as-is (nooit upgrades). Dolby Atmos speelt alleen wanneer geselecteerd — anders speelt het nooit af. Atmo's vallen terug naar Hi-Res → CD → 320 kbps → YouTube. Hi-Res naar beneden om verlieslagen en dan YouTube als laatste."</string>
     <string name="player_youtube_video_link_or_id" formatted="false">"YouTube-video link of ID"</string>
     <string name="pl_value_folders">"%1$s mappen"</string>

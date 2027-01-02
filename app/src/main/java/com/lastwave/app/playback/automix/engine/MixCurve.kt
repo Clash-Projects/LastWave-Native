@@ -10,6 +10,7 @@ object MixCurve {
      * Cap on the summed amplitude of both decks. Equal power alone reaches
      * 1.41 at the midpoint, which clips two loud masters whose peaks line
      * up; 1.2 costs about 1.4 dB of loudness there for uncorrelated music.
+     * The coordinator trims the rest of the way to full scale while blending.
      */
     const val MAX_SUM = 1.2f
 

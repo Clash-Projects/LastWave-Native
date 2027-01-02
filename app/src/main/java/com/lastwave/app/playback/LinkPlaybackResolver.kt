@@ -216,6 +216,7 @@ class LinkPlaybackResolver @Inject constructor(
                 artworkUrl = artworkUrl ?: match.artworkUrl,
                 videoId = match.videoId,
                 durationMs = match.durationSeconds?.takeIf { it > 0 }?.times(1_000L),
+                isExplicit = match.isExplicit,
             )
         } else {
             PlayableTrack(
@@ -245,5 +246,6 @@ class LinkPlaybackResolver @Inject constructor(
         artworkUrl = artworkUrl,
         videoId = videoId,
         durationMs = durationSeconds?.takeIf { it > 0 }?.times(1_000L),
+        isExplicit = isExplicit,
     )
 }

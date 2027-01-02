@@ -2,6 +2,20 @@
 
 package com.lastwave.app.ui.player
 
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.draw.clipToBounds
+import com.lastwave.app.ui.theme.LocalRadioSurfaces
+import androidx.compose.ui.graphics.layer.drawLayer
+import androidx.compose.ui.unit.toIntSize
+import com.lastwave.app.ui.theme.floatingGlass
+import androidx.compose.foundation.layout.BoxScope
+import androidx.compose.foundation.layout.navigationBarsIgnoringVisibility
+import androidx.compose.foundation.layout.consumeWindowInsets
+import com.lastwave.app.ui.theme.LocalIosTheme
+import com.lastwave.app.ui.common.ExplicitTitle
+import com.lastwave.app.ui.common.explicitTitleWidth
+import com.lastwave.app.ui.skin.SkinCornerShape
 import com.lastwave.app.R
 
 import com.lastwave.app.data.local.NowPlayingDesign
@@ -23,11 +37,13 @@ import android.graphics.drawable.BitmapDrawable
 import android.net.Uri
 import android.os.Build
 import android.os.SystemClock
+import androidx.activity.compose.BackHandler
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.ui.platform.LocalView
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
+import com.lastwave.app.ui.common.LocalPredictiveBackActive
 import com.lastwave.app.ui.common.PredictiveBackScreen
 import com.lastwave.app.ui.theme.SystemBarIconAppearance
 import com.lastwave.app.playback.haptics.MusicHapticsConfig
@@ -37,6 +53,8 @@ import com.lastwave.app.playback.haptics.MusicHapticsMode
 import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.expandVertically
@@ -59,8 +77,10 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.animateIntAsState
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.core.updateTransition
 import com.lastwave.app.ui.player.automix.AutoMixPopupHost
 import com.lastwave.app.ui.player.automix.AutoMixPopupState
 import com.lastwave.app.ui.player.automix.autoMixIdentity
@@ -192,8 +212,8 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.LinearProgressIndicator
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
+import com.lastwave.app.ui.theme.ThemedIcon as Icon
+import com.lastwave.app.ui.theme.ThemedIconButton as IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
@@ -309,18 +329,14 @@ import com.lastwave.app.playback.isSpatialAudioCodec
 import com.lastwave.app.playback.qualityBadgeLabel
 import com.lastwave.app.playback.SignalPathReport
 import com.lastwave.app.playback.PlaybackProgressState
-import androidx.hilt.navigation.compose.hiltViewModel
 import com.lastwave.app.data.artwork.ArtworkNormalizer
 import com.lastwave.app.playback.PlayableTrack
 import com.lastwave.app.playback.toGeneratedTrack
 import com.lastwave.app.playback.resolve.MetadataLog
 import com.lastwave.app.ui.common.ArtworkImage
 import com.lastwave.app.ui.common.ArtworkViewModel
-import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.asSharedFlow
-import kotlinx.coroutines.flow.combine
 import com.lastwave.app.ui.common.ExpressiveInlineLoadingIndicator
 import com.lastwave.app.ui.common.ExpressiveMotion
 import com.lastwave.app.ui.support.LocalSupportPrompt
@@ -350,20 +366,15 @@ import com.lastwave.app.ui.theme.Backdrop
 import com.lastwave.app.ui.theme.rememberLayerBackdrop
 import android.graphics.Bitmap
 import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.tween
 import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.graphics.rememberGraphicsLayer
-import androidx.compose.ui.graphics.toArgb
 import androidx.core.graphics.scale
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
-import kotlinx.coroutines.withContext
 import java.nio.IntBuffer
 import kotlin.time.Duration.Companion.seconds
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
 import kotlin.math.abs
-import kotlin.math.roundToInt
 
 
 @Composable
@@ -380,6 +391,7 @@ internal fun FullPlayer(
     nowPlayingMediaGlassEnabled: Boolean = false,
     nowPlayingDesign: NowPlayingDesign = NowPlayingDesign.CLASSIC,
     musicVideoFullBleed: Boolean = false,
+    showSongVideoSwitch: Boolean = true,
     nowPlayingMonetMode: NowPlayingMonetMode = NowPlayingMonetMode.ARTWORK,
     nowPlayingMonetColorHex: String = "#7C4DFF",
     rotatingBackgroundEnabled: Boolean = true,
@@ -394,6 +406,8 @@ internal fun FullPlayer(
     lyricsButtonsAutoHideSeconds: Int = 5,
     /** Language the lyric translate button targets; blank = app language. */
     translationLanguage: String = "",
+    /** When true, synced lyrics automatically show romanization when available. */
+    alwaysRomanizeLyrics: Boolean = false,
     nowPlayingMiniLyricsEnabled: Boolean = false,
     canvas: com.lastwave.app.data.canvas.CanvasArtwork? = null,
     canvasEnabled: Boolean = true,
@@ -432,7 +446,8 @@ internal fun FullPlayer(
     )
     val haptics = LocalHapticFeedback.current
     val windowActive = rememberPlayerWindowActive()
-    val ambientActive = com.lastwave.app.ui.common.LocalAmbientAnimationsActive.current
+    val motion = com.lastwave.app.ui.theme.LocalRenderingPolicy.current.decorativeMotion
+    val ambientActive = com.lastwave.app.ui.common.LocalAmbientAnimationsActive.current && motion
     val reduceMotion = rememberPlayerReduceMotion()
     val unlikeOverlayActive = isOpen && ambientActive && !reduceMotion
     val trackKey = lyricsTrackKey(track)
@@ -486,24 +501,34 @@ internal fun FullPlayer(
     val syncedVideoVm: SyncedVideoViewModel = hiltViewModel()
     val showSyncedVideo by syncedVideoVm.isVideoActive.collectAsStateWithLifecycle()
     val syncedVideoState by syncedVideoVm.uiState.collectAsStateWithLifecycle()
-    val canWatchVideo = !syncedVideoVm.isVideoUnavailableFor(
-        title = track.title,
-        artist = track.artist,
-        videoId = track.videoId,
-        durationMs = track.durationMs,
-        state = syncedVideoState,
-    )
-    var videoFullBleedOverride by remember(musicVideoFullBleed) { mutableStateOf<Boolean?>(null) }
+    val entry = track.videoEntry()
+    val canWatchVideo = !syncedVideoVm.isVideoUnavailableFor(track, syncedVideoState)
+    val showModeSwitch = showSongVideoSwitch &&
+        track.mediaType == com.lastwave.app.playback.MediaType.SONG && canWatchVideo
+    var videoFullBleedOverride by remember(entry, musicVideoFullBleed) { mutableStateOf<Boolean?>(null) }
     val effectiveVideoFullBleed = videoFullBleedOverride ?: musicVideoFullBleed
-    var isVideoFullscreen by remember(track.videoId, track.title) { mutableStateOf(false) }
-    val videoFullscreenActive = isVideoFullscreen && showSyncedVideo
+    var isVideoFullscreen by remember(entry) { mutableStateOf(false) }
+    val videoFullscreenActive = isVideoFullscreen && showSyncedVideo && currentTab != FullPlayerTab.QUEUE
     val isFullBleedVideo = showSyncedVideo && effectiveVideoFullBleed && !videoFullscreenActive
     val isVideoActive = showSyncedVideo && !effectiveVideoFullBleed && !videoFullscreenActive
-    LaunchedEffect(track.videoId, track.title, track.durationMs) {
-        if (track.artworkUrl?.startsWith("file://") == true) return@LaunchedEffect
+
+    fun changeVideoMode(active: Boolean, fullBleed: Boolean? = null) {
+        isVideoFullscreen = false
+        videoFullBleedOverride = fullBleed
+        syncedVideoVm.setVideoActive(active)
+    }
+
+    LaunchedEffect(entry, canWatchVideo, showSyncedVideo) {
+        if (showSyncedVideo && !canWatchVideo) {
+            changeVideoMode(false)
+            android.widget.Toast.makeText(textContext, R.string.video_stream_unavailable, android.widget.Toast.LENGTH_SHORT).show()
+        }
+    }
+    LaunchedEffect(entry) {
+        if (track.startInVideoMode || track.artworkUrl?.startsWith("file://") == true) return@LaunchedEffect
         // Waits out rapid skips, so only a song the user stays on spends the lookup.
         delay(VIDEO_PRELOAD_DELAY_MS)
-        syncedVideoVm.preloadVideo(track.title, track.artist, track.videoId, track.durationMs)
+        if (!syncedVideoVm.isVideoActive.value) syncedVideoVm.preloadVideo(track)
     }
     // This full bleed is the single-column (portrait) hero. The two-column
     // landscape layout draws its own full-bleed art pane on the left
@@ -545,6 +570,7 @@ internal fun FullPlayer(
         lyricsState = lyricsState,
         translationLanguage = translationLanguage,
         lyricsFontScale = lyricsFontScale,
+        alwaysRomanizeLyrics = alwaysRomanizeLyrics,
     )
     var lyricsFullscreen by remember(currentTab) { mutableStateOf(false) }
     var lyricsControlsVisible by remember(currentTab) { mutableStateOf(true) }
@@ -617,7 +643,6 @@ internal fun FullPlayer(
     var showAudioControls by remember { mutableStateOf(false) }
     var showAutoEq by remember { mutableStateOf(false) }
     var showEqualizer by remember { mutableStateOf(false) }
-    val usbDac by player.usbDacState.collectAsStateWithLifecycle()
     var isArtworkDragging by remember(track.videoId, track.title) { mutableStateOf(false) }
     var artworkDragX by remember(track.videoId, track.title) { mutableFloatStateOf(0f) }
     var dismissDragY by remember(track.videoId, track.title) { mutableFloatStateOf(0f) }
@@ -667,17 +692,22 @@ internal fun FullPlayer(
     val context = LocalContext.current
     val artworkViewModel: ArtworkViewModel = hiltViewModel()
     val artworkKey = remember(track.title, track.artist) { ArtworkNormalizer.cacheKey(track.title, track.artist) }
-    val onlineAmbientUrl by remember(artworkKey) {
-        artworkViewModel.resolved.map { it[artworkKey] }.distinctUntilChanged()
-    }.collectAsStateWithLifecycle(initialValue = artworkViewModel.resolved.value[artworkKey])
+    val onlineAmbientUrl = androidx.compose.runtime.key(artworkKey) {
+        val current by remember(artworkKey) {
+            artworkViewModel.resolved.map { it[artworkKey] }.distinctUntilChanged()
+        }.collectAsStateWithLifecycle(initialValue = artworkViewModel.resolved.value[artworkKey])
+        current
+    }
     // Local songs: the cover embedded in the user's file wins over online art.
     val resolvedAmbientUrl = if (track.artworkUrl?.startsWith("file://") == true) null else onlineAmbientUrl
 
-    var ambientPrimary by remember(track.videoId, track.artworkUrl, track.title, track.artist) { mutableStateOf<Color?>(null) }
-    LaunchedEffect(track.videoId, track.artworkUrl, track.title, track.artist, resolvedAmbientUrl) {
-        val url = resolvedAmbientUrl?.takeIf { it.isNotBlank() }
-            ?: ArtworkNormalizer.upscaleYoutubeArtwork(track.artworkUrl)?.takeIf { it.isNotBlank() }
-            ?: return@LaunchedEffect
+    val darkMonet = nowPlayingBackgroundStyle == NowPlayingBackgroundStyle.MONET_COLORS
+    val cover = ArtworkNormalizer.upscaleYoutubeArtwork(track.artworkUrl)?.takeIf { it.isNotBlank() }
+    // A resolved album image may be shared by several recordings. Prefer this track's own cover.
+    val paletteUrl = if (darkMonet) cover ?: resolvedAmbientUrl else resolvedAmbientUrl ?: cover
+    var ambientPrimary by remember(track.videoId, paletteUrl, track.title, track.artist) { mutableStateOf<Color?>(null) }
+    LaunchedEffect(track.videoId, track.title, track.artist, paletteUrl) {
+        val url = paletteUrl?.takeIf { it.isNotBlank() } ?: return@LaunchedEffect
         val cached = ambientPaletteCache.get(url)
         if (cached != null) {
             ambientPrimary = cached
@@ -708,7 +738,7 @@ internal fun FullPlayer(
     )
 
     val isSolidBg = nowPlayingBackgroundStyle == NowPlayingBackgroundStyle.SOLID
-    val isMonetColorsBg = nowPlayingBackgroundStyle == NowPlayingBackgroundStyle.MONET_COLORS
+    val isMonetColorsBg = darkMonet
     val hasTonalControls = isSolidBg || isMonetColorsBg
     val isMonetBg = nowPlayingBackgroundStyle == NowPlayingBackgroundStyle.MONET_DYNAMIC
 
@@ -725,7 +755,8 @@ internal fun FullPlayer(
     val artworkSeedHex = remember(solidSeed) {
         String.format("#%06X", 0xFFFFFF and solidSeed.toArgb())
     }
-    val monetScheme = remember(nowPlayingMonetMode, nowPlayingMonetColorHex, artworkSeedHex, context) {
+    // Dark tonal surfaces follow the track. Wallpaper/custom belong to Monet Dynamic.
+    val monetScheme = if (isMonetColorsBg) solidScheme else remember(nowPlayingMonetMode, nowPlayingMonetColorHex, artworkSeedHex, context) {
         when (nowPlayingMonetMode) {
             NowPlayingMonetMode.ARTWORK -> Md3SchemeBuilder.buildDarkScheme(
                 hex = artworkSeedHex,
@@ -751,7 +782,7 @@ internal fun FullPlayer(
         }
     }
     val activePaletteScheme = if (isMonetBg || isMonetColorsBg) monetScheme else solidScheme
-    val inheritedScheme = MaterialTheme.colorScheme
+    val inheritedScheme = LocalRadioSurfaces.current?.original ?: MaterialTheme.colorScheme
     val playerScheme = remember(inheritedScheme, activePaletteScheme, hasTonalControls) {
         inheritedScheme.copy(
             primary = activePaletteScheme.primary,
@@ -792,7 +823,7 @@ internal fun FullPlayer(
         label = "playerSolidSurface",
     )
     val monetColorsSurface by animateColorAsState(
-        targetValue = lerp(monetScheme.surfaceContainerLow, monetScheme.primaryContainer, 0.34f),
+        targetValue = lerp(monetScheme.surfaceContainerLow, monetScheme.primaryContainer, 0.54f),
         animationSpec = tween(700),
         label = "playerMonetColorsSurface",
     )
@@ -926,11 +957,7 @@ internal fun FullPlayer(
                     track = track,
                     musicPlayer = player,
                     onMinimize = { isVideoFullscreen = false },
-                    onCloseVideo = {
-                        isVideoFullscreen = false
-                        videoFullBleedOverride = null
-                        syncedVideoVm.setVideoActive(false)
-                    },
+                    onCloseVideo = { changeVideoMode(false) },
                     modifier = Modifier.fillMaxSize(),
                 )
             }
@@ -966,6 +993,16 @@ internal fun FullPlayer(
         LocalLiquidGlassOverlayBackdrop provides if (fullGlass) playerBackdrop else null,
         LocalIsDarkTheme provides !isThemeLight,
         LocalPlayerForeground provides playerForeground,
+        // The full-bleed hero covers the top. The utility rail still sits over the
+        // same bottom scrim even when the header uses white artwork controls.
+        LocalSelectedUtility provides if (com.lastwave.app.ui.skin.LocalSkin.current == null && !mediaBackgroundVisible) {
+            selectedUtility(controlSurface, activePaletteScheme.primary, LocalIosTheme.current, isSolidBg, isMonetColorsBg)
+        } else null,
+        LocalMonetUtilitySurface provides when {
+            monetColorsBackgroundVisible -> monetColorsSurface
+            solidBackgroundVisible && LocalIosTheme.current && com.lastwave.app.ui.skin.LocalSkin.current == null -> solidSurface
+            else -> null
+        },
         LocalPlayerButtonContainer provides if (!isControlsTranslucent) solidButtonContainerColor else null,
         LocalPlayerButtonContent provides if (!isControlsTranslucent) solidButtonContentColor else null,
         LocalCanvasMotionSource provides if (canvasMotionVisible || isFullBleedVideo) canvasMotionSource else null,
@@ -1004,9 +1041,19 @@ internal fun FullPlayer(
                 }
             },
     ) {
-        BoxWithConstraints(Modifier.fillMaxSize()) {
+        var heroRootCoords by remember { mutableStateOf<androidx.compose.ui.layout.LayoutCoordinates?>(null) }
+        BoxWithConstraints(
+            Modifier
+                .fillMaxSize()
+                .onGloballyPositioned { heroRootCoords = it },
+        ) {
             val bgWidth = constraints.maxWidth.toFloat()
             val bgHeight = constraints.maxHeight.toFloat()
+            // The classic sleeve begins about one eighth down the *whole* player.
+            // Subtract the same safe inset and header that the content consumes.
+            val headerBottom = WindowInsets.safeDrawing.union(WindowInsets.statusBarsIgnoringVisibility)
+                .asPaddingValues().calculateTopPadding() + 58.dp
+            val sleeveInset = (maxHeight * 0.1265f - headerBottom).coerceAtLeast(6.dp)
             val bgMaxDimension = maxOf(bgWidth, bgHeight, 1f)
             val density = LocalDensity.current
             val canvasGradientEffect = remember(liveCanvasGradientBlur, bgHeight, density) {
@@ -1030,9 +1077,19 @@ internal fun FullPlayer(
                     1f to Color.Black.copy(alpha = 0.90f),
                 )
             }
+            val queueOpen = currentTab == FullPlayerTab.QUEUE
+            var queueExitedByPredictiveBack by remember { mutableStateOf(false) }
+            val queueTransition = updateTransition(queueOpen, label = "queueOverlay")
+            LaunchedEffect(queueOpen, queueTransition.currentState) {
+                if (queueOpen || !queueTransition.currentState) queueExitedByPredictiveBack = false
+            }
             val heroAlpha by animateFloatAsState(
                 targetValue = if (currentTab == FullPlayerTab.NOW_PLAYING && !supportArtworkVisible) 1f else 0f,
-                animationSpec = tween(280, easing = FastOutSlowInEasing),
+                animationSpec = if (queueExitedByPredictiveBack && currentTab == FullPlayerTab.NOW_PLAYING) {
+                    snap()
+                } else {
+                    tween(280, easing = FastOutSlowInEasing)
+                },
                 label = "heroAlpha",
             )
             val heroHeight = with(LocalDensity.current) {
@@ -1064,25 +1121,29 @@ internal fun FullPlayer(
                 }
             }
 
-            // Glass needs the artwork beneath the scrims to retain its colours.
-            // Capture only backgrounds; controls and live video remain siblings.
-            Box(Modifier.matchParentSize().liquidGlassSource(if (fullGlass) playerBackdrop else null)) {
-            if (!mediaBackgroundVisible && !isMonetBg && !isMonetColorsBg && !isSolidBg) {
+            @Composable
+            fun BoxScope.PlayerBackgroundLayer(preview: Boolean = false) {
+                val bgMedia = !preview && mediaBackgroundVisible
+                val bgLyrics = !preview && isLyricsTab
+                val bgFluid = !preview && showLyricsFluid
+                val bgBeatSync = !preview && beatSyncActive
+                val bgHeroAlpha = if (preview) 1f else heroAlpha
+                if (!bgMedia && !isMonetBg && !isMonetColorsBg && !isSolidBg) {
                 FluidArtworkBackground(
                     track = track,
                     // Full-screen artwork fades into this background; only the queue hides it.
-                    isPlaying = state.isPlaying && currentTab != FullPlayerTab.QUEUE,
+                    isPlaying = !preview && state.isPlaying && !queueOpen,
                     modifier = Modifier.fillMaxSize(),
                     extraBlur = false,
-                    rotatingBackgroundEnabled = showLyricsFluid,
-                    lyricsRotatingBackgroundEnabled = showLyricsFluid,
-                    fluidBeatSyncEnabled = beatSyncActive,
+                    rotatingBackgroundEnabled = bgFluid,
+                    lyricsRotatingBackgroundEnabled = bgFluid,
+                    fluidBeatSyncEnabled = bgBeatSync,
                     fallback = {
-                        val staticBlurTransform = remember(currentTab) {
+                        val staticBlurTransform = remember(bgLyrics) {
                             if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) {
                                 listOf(
                                     BlurTransformation(
-                                        radius = if (currentTab == FullPlayerTab.LYRICS) 25 else 18,
+                                        radius = if (bgLyrics) 25 else 18,
                                         maxDimension = 100,
                                     )
                                 )
@@ -1101,7 +1162,7 @@ internal fun FullPlayer(
                                 }
                                 .then(
                                     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-                                        if (currentTab == FullPlayerTab.LYRICS) {
+                                        if (bgLyrics) {
                                             Modifier.blur(36.dp)
                                         } else {
                                             Modifier.blur(20.dp)
@@ -1114,7 +1175,7 @@ internal fun FullPlayer(
                             decodeSizePx = 200,
                             transformations = staticBlurTransform,
                         )
-                        Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = if (isLyricsTab) 0.40f else 0.52f)))
+                        Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = if (bgLyrics) 0.40f else 0.52f)))
                         Box(
                             Modifier
                                 .fillMaxSize()
@@ -1157,7 +1218,7 @@ internal fun FullPlayer(
                     }
                 )
             }
-            if (mediaBackgroundVisible) {
+            if (bgMedia) {
                 PlayerArtwork(
                     track = track,
                     modifier = Modifier.fillMaxSize(),
@@ -1167,7 +1228,7 @@ internal fun FullPlayer(
                 )
                 Box(Modifier.fillMaxSize().background(mediaContrast))
             }
-                if (!mediaBackgroundVisible && isMonetBg) {
+                if (!bgMedia && isMonetBg) {
                     Box(Modifier.fillMaxSize().background(monetScheme.surfaceContainerLowest))
                     Box(
                         Modifier
@@ -1195,8 +1256,8 @@ internal fun FullPlayer(
                                 )
                             )
                     )
-                    Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = if (isLyricsTab) 0.24f else 0.14f)))
-                } else if (!mediaBackgroundVisible && isMonetColorsBg) {
+                    Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = if (bgLyrics) 0.24f else 0.14f)))
+                } else if (!bgMedia && isMonetColorsBg) {
                     Box(Modifier.fillMaxSize().background(monetColorsSurface))
                     Box(
                         Modifier
@@ -1222,13 +1283,13 @@ internal fun FullPlayer(
                                 )
                             )
                     )
-                } else if (!mediaBackgroundVisible && isSolidBg) {
+                } else if (!bgMedia && isSolidBg) {
                     Box(Modifier.fillMaxSize().background(solidSurface))
-                } else if (!mediaBackgroundVisible) {
+                } else if (!bgMedia) {
                     // Lyrics keep the same accent as the player as their ambient orbs drift.
-                    if (showLyricsFluid) {
+                    if (bgFluid) {
                         LyricsDynamicAmbientBackdrop(
-                            isLyricsTab = isLyricsTab,
+                            isLyricsTab = bgLyrics,
                             lyricsState = lyricsState,
                             progressState = progressState,
                             lyricsOffsetMs = lyricsOffsetMs,
@@ -1239,7 +1300,7 @@ internal fun FullPlayer(
                         )
                     }
                     // Beat sync skips both, as Lyra does: its shader already dims the flow.
-                    if (!beatSyncActive) {
+                    if (!bgBeatSync) {
                         // Contrast scrim gradient (ensures text & controls are clear while preserving vibrant colors).
                         Box(
                             Modifier
@@ -1272,7 +1333,7 @@ internal fun FullPlayer(
                         )
                     }
                 }
-                if (fullGlass && showFullBleed) {
+                if ((fullGlass || preview) && showFullBleed) {
                     Box(
                         modifier = Modifier
                             .align(Alignment.TopStart)
@@ -1285,13 +1346,13 @@ internal fun FullPlayer(
                             embeddedUrl = track.artworkUrl,
                             resolvedUrl = resolvedAmbientUrl,
                             bottomFade = 0.38f,
-                            alpha = heroAlpha,
+                            alpha = bgHeroAlpha,
                             modifier = Modifier.fillMaxSize().then(lyricsArtBlurModifier),
                         )
                     }
                     Box(
                         Modifier.fillMaxSize()
-                            .graphicsLayer { alpha = heroAlpha }
+                            .graphicsLayer { alpha = bgHeroAlpha }
                             .background(
                                 Brush.verticalGradient(
                                     0f to Color.Black.copy(alpha = 0.62f),
@@ -1304,6 +1365,12 @@ internal fun FullPlayer(
                             )
                     )
                 }
+            }
+
+            // Glass needs the artwork beneath the scrims to retain its colours.
+            // Capture only backgrounds; controls and live video remain siblings.
+            Box(Modifier.matchParentSize().liquidGlassSource(if (fullGlass) playerBackdrop else null)) {
+                PlayerBackgroundLayer(preview = false)
             }
             // Gradient mode blurs the live video below; a sampled backdrop trails it by 320 ms
             // and TextureView readbacks can stall playback on the UI thread.
@@ -1427,48 +1494,34 @@ internal fun FullPlayer(
             Box(Modifier.fillMaxSize().drawBehind { drawRect(Color.Black, alpha = playerLyricsScrim.value) })
             // Bottom inset is applied per tab below, so the queue can run under the gesture pill.
             val showError = state.error != null && !lyricsFullscreen
-            val bottomInset = WindowInsets.safeDrawing.asPaddingValues().calculateBottomPadding()
+            // One edge-to-edge surface behind the title, controls and rows. The captured
+            // artwork layer above is a sibling, so the queue never samples its own blur.
+            val queueSurface = if (hasTonalControls) controlSurface else playerScheme.surfaceContainer
+            // Reuse the actual glass render on the moving card. A second blur would
+            // sample different artwork as the card translates and changes scale.
+            val queueGlass = if (fullGlass && playerBackdrop != null && (queueOpen || queueTransition.currentState)) {
+                rememberGraphicsLayer()
+            } else null
+            if (queueOpen && queueGlass != null) {
+                // Record at (0, 0) without painting onto the root canvas so the moving
+                // Queue card owns every pixel during predictive back.
+                Box(
+                    Modifier.matchParentSize()
+                        .drawWithContent {
+                            queueGlass.record(this, layoutDirection, size.toIntSize()) {
+                                this@drawWithContent.drawContent()
+                            }
+                        }
+                        .floatingGlass(androidx.compose.ui.graphics.RectangleShape, playerBackdrop, queueSurface),
+                )
+            }
+            val queueInsets = WindowInsets.safeDrawing.union(WindowInsets.statusBarsIgnoringVisibility)
+                .union(WindowInsets.navigationBarsIgnoringVisibility)
+            val bottomInset = (if (queueOpen) queueInsets else WindowInsets.safeDrawing)
+                .asPaddingValues().calculateBottomPadding()
             val tabBottomInset = if (showError) 0.dp else bottomInset
-            val playerContent: @Composable () -> Unit = {
-            Column(
-                Modifier
-                    .fillMaxSize()
-                    .windowInsetsPadding(
-                        // Keep artwork steady when only the status bar follows the header timeout.
-                        (if (lyricsFullscreen || videoFullscreenActive) WindowInsets.safeDrawing
-                        else WindowInsets.safeDrawing.union(WindowInsets.statusBarsIgnoringVisibility))
-                            .only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal),
-                    ),
-                horizontalAlignment = Alignment.CenterHorizontally,
-            ) {
-                // â”€â”€ Header: slimmer, calmer, premium â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
-                // Keep the compact artwork's measured area stable while the header fades.
-                Box(Modifier.then(
-                    if (currentTab == FullPlayerTab.NOW_PLAYING && !canvasFullBleedEnabled) {
-                        Modifier.height(58.dp)
-                    } else Modifier,
-                )) {
-                if (!showHeader && currentTab == FullPlayerTab.NOW_PLAYING) {
-                    // Explicit focusable/clickable restore target so keyboard and switch-access
-                    // users can always bring back header actions after the 5s auto-hide.
-                    Box(
-                        Modifier
-                            .fillMaxWidth()
-                            .height(48.dp)
-                            .semantics { contentDescription = "Show player controls" }
-                            .clickable(
-                                interactionSource = remember { MutableInteractionSource() },
-                                indication = null,
-                                role = Role.Button,
-                                onClick = { headerControlsInteraction++ },
-                            ),
-                    )
-                }
-                androidx.compose.animation.AnimatedVisibility(
-                    visible = showHeader,
-                    enter = fadeIn(tween(200)) + expandVertically(tween(200)),
-                    exit = fadeOut(tween(200)) + shrinkVertically(tween(200)),
-                ) {
+            @Composable
+            fun PlayerHeader(tab: FullPlayerTab) {
                     Column(
                         modifier = Modifier
                             .fillMaxWidth()
@@ -1485,8 +1538,12 @@ internal fun FullPlayer(
                             Modifier
                                 .fillMaxWidth()
                                 .height(52.dp)
-                                .padding(horizontal = if (isTabletLandscape) 32.dp else 20.dp)
-                                .playerVerticalSwipe(enabled = currentTab == FullPlayerTab.QUEUE),
+                                .padding(horizontal = when {
+                                    isTabletLandscape -> 32.dp
+                                    (showModeSwitch && tab == FullPlayerTab.NOW_PLAYING) && isFullBleedVideo && configuration.screenWidthDp < 360 -> 8.dp
+                                    else -> 20.dp
+                                })
+                                .playerVerticalSwipe(enabled = tab == FullPlayerTab.QUEUE),
                         ) {
                             // FullPlayer sits on a dark blurred-artwork scrim in both light and
                             // dark mode, so foreground must use the white overlay palette â€”
@@ -1499,7 +1556,7 @@ internal fun FullPlayer(
                                 ?: if (isThemeLight) Color(0xFF222226) else Color.White.copy(alpha = 0.94f)
                             LiquidGlassSurface(
                                 onClick = hapticClick {
-                                    if (currentTab != FullPlayerTab.NOW_PLAYING) {
+                                    if (tab != FullPlayerTab.NOW_PLAYING) {
                                         onTabChange(FullPlayerTab.NOW_PLAYING)
                                     } else {
                                         onCollapse()
@@ -1518,49 +1575,60 @@ internal fun FullPlayer(
                                     .size(44.dp),
                             ) {
                                 Icon(
-                                    if (currentTab != FullPlayerTab.NOW_PLAYING) Icons.Rounded.ArrowBack else Icons.Rounded.ExpandMore,
-                                    if (currentTab != FullPlayerTab.NOW_PLAYING) textContext.getString(R.string.player_back_to_player) else textContext.getString(R.string.player_minimize_player),
+                                    if (tab != FullPlayerTab.NOW_PLAYING) Icons.Rounded.ArrowBack else Icons.Rounded.ExpandMore,
+                                    if (tab != FullPlayerTab.NOW_PLAYING) textContext.getString(R.string.player_back_to_player) else textContext.getString(R.string.player_minimize_player),
                                     modifier = Modifier.size(26.dp),
                                 )
                             }
-                            Column(
-                                Modifier
-                                    .align(Alignment.Center)
-                                    .fillMaxWidth()
-                                    .padding(horizontal = 96.dp),
-                                horizontalAlignment = Alignment.CenterHorizontally,
-                            ) {
-                                Text(
-                                    when (currentTab) {
-                                        FullPlayerTab.NOW_PLAYING -> textContext.getString(R.string.common_player_heading)
-                                        FullPlayerTab.LYRICS -> textContext.getString(R.string.player_lyrics)
-                                        FullPlayerTab.QUEUE -> textContext.getString(R.string.player_playing_queue)
-                                    },
-                                    style = MaterialTheme.typography.labelMedium,
-                                    color = if (isThemeLight) Color(0xFF222226) else Color.White.copy(alpha = 0.95f),
-                                    fontWeight = FontWeight.Bold,
-                                    letterSpacing = 0.9.sp,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis,
+                            if ((showModeSwitch && tab == FullPlayerTab.NOW_PLAYING)) {
+                                SongVideoPillSwitcher(
+                                    isVideoActive = showSyncedVideo,
+                                    onModeChange = { changeVideoMode(it) },
+                                    containerColor = headerBtnColor,
+                                    contentColor = headerBtnFg,
+                                    modifier = Modifier.align(Alignment.Center)
+                                        .padding(horizontal = if (isFullBleedVideo) 96.dp else 48.dp),
                                 )
-                                Text(
-                                    if (currentTab == FullPlayerTab.LYRICS) {
-                                        textContext.getString(R.string.set_clarity_row, (track.title).toString(), (track.artist).toString())
-                                    } else {
-                                        state.sourceLabel.takeIf { it.isNotBlank() } ?: "LastWave"
-                                    },
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = if (isThemeLight) Color(0xFF444448) else Color.White.copy(alpha = 0.70f),
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis,
-                                )
+                            } else {
+                                Column(
+                                    Modifier
+                                        .align(Alignment.Center)
+                                        .fillMaxWidth()
+                                        .padding(horizontal = 96.dp),
+                                    horizontalAlignment = Alignment.CenterHorizontally,
+                                ) {
+                                    Text(
+                                        when (tab) {
+                                            FullPlayerTab.NOW_PLAYING -> textContext.getString(R.string.common_player_heading)
+                                            FullPlayerTab.LYRICS -> textContext.getString(R.string.player_lyrics)
+                                            FullPlayerTab.QUEUE -> textContext.getString(R.string.player_playing_queue)
+                                        },
+                                        style = MaterialTheme.typography.labelMedium,
+                                        color = if (isThemeLight) Color(0xFF222226) else Color.White.copy(alpha = 0.95f),
+                                        fontWeight = FontWeight.Bold,
+                                        letterSpacing = 0.9.sp,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
+                                    )
+                                    Text(
+                                        if (tab == FullPlayerTab.LYRICS) {
+                                            textContext.getString(R.string.set_clarity_row, (track.title).toString(), (track.artist).toString())
+                                        } else {
+                                            state.sourceLabel.takeIf { it.isNotBlank() } ?: "LastWave"
+                                        },
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = if (isThemeLight) Color(0xFF444448) else Color.White.copy(alpha = 0.70f),
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
+                                    )
+                                }
                             }
                             Row(
                                 modifier = Modifier.align(Alignment.CenterEnd),
                                 verticalAlignment = Alignment.CenterVertically,
                                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                             ) {
-                                if (currentTab == FullPlayerTab.LYRICS && onSetLyricsOffsetMs != null) {
+                                if (tab == FullPlayerTab.LYRICS && onSetLyricsOffsetMs != null) {
                                     LiquidGlassSurface(
                                         onClick = hapticClick { showLyricsOffsetDialog = true },
                                         shape = CircleShape,
@@ -1581,7 +1649,7 @@ internal fun FullPlayer(
                                         )
                                     }
                                 }
-                                if (currentTab == FullPlayerTab.NOW_PLAYING && isFullBleedVideo) {
+                                if (tab == FullPlayerTab.NOW_PLAYING && isFullBleedVideo) {
                                     LiquidGlassSurface(
                                         onClick = hapticClick { videoFullBleedOverride = false },
                                         shape = CircleShape,
@@ -1623,202 +1691,8 @@ internal fun FullPlayer(
                         }
                         Spacer(Modifier.height(6.dp))
                     }
-                }
-                }
-
-                AnimatedContent(
-                    targetState = currentTab,
-                    modifier = Modifier
-                        .weight(1f)
-                        .then(
-                            // No cap in landscape: the split's art pane must reach the
-                            // screen edge, or wide (>1200dp) tablets get a hard-edged band.
-                            if (isTabletLandscape) {
-                                Modifier.fillMaxWidth()
-                            } else {
-                                Modifier.adaptiveContentWidth(maxWidth = 680.dp)
-                            }
-                        ),
-                    transitionSpec = {
-                        // Matched fade durations keep both layers visible
-                        // throughout the crossfade so the background never
-                        // flashes through between cover and canvas/lyrics.
-                        // Same language as the player open/close: the panel
-                        // rises and grows into place like a card while the
-                        // one it covers recedes, and the reverse going back.
-                        val dur = 280
-                        val ease = tween<Float>(dur, easing = FastOutSlowInEasing)
-                        if (targetState != FullPlayerTab.NOW_PLAYING) {
-                            (slideInVertically(tween(dur, easing = FastOutSlowInEasing)) { it / 8 } +
-                                scaleIn(ease, initialScale = 0.92f, transformOrigin = TransformOrigin(0.5f, 1f)) +
-                                fadeIn(tween(dur))) togetherWith
-                                (scaleOut(ease, targetScale = 0.94f, transformOrigin = TransformOrigin(0.5f, 0f)) +
-                                    fadeOut(tween(dur)))
-                        } else {
-                            (scaleIn(ease, initialScale = 0.94f, transformOrigin = TransformOrigin(0.5f, 0f)) +
-                                fadeIn(tween(dur))) togetherWith
-                                (slideOutVertically(tween(dur, easing = FastOutSlowInEasing)) { it / 8 } +
-                                    scaleOut(ease, targetScale = 0.92f, transformOrigin = TransformOrigin(0.5f, 1f)) +
-                                    fadeOut(tween(dur)))
-                        }
-                    },
-                    label = "playerTabContent",
-                ) { tab ->
-                    Box(Modifier.padding(bottom = if (tab == FullPlayerTab.QUEUE) 0.dp else tabBottomInset)) {
-                    when (tab) {
-                        FullPlayerTab.LYRICS -> {
-                            PredictiveBackScreen(
-                                enabled = isOpen && currentTab == FullPlayerTab.LYRICS,
-                                backgroundColor = Color.Transparent,
-                                resetKey = currentTab to lyricsFullscreen,
-                                onBack = {
-                                    if (lyricsFullscreen) {
-                                        lyricsFullscreen = false
-                                    } else {
-                                        onTabChange(FullPlayerTab.NOW_PLAYING)
-                                    }
-                                },
-                            ) {
-                                // Landscape: lyrics beside the same art pane as Now Playing, fullscreen too.
-                                // Tablet fullscreen lyrics span a wide screen; side-staged rows
-                                // read as ragged, so they are always centred there.
-                                val tabletFullscreen = isTablet && lyricsFullscreen
-                                CompositionLocalProvider(
-                                    LocalLyricsAlignment provides if (tabletFullscreen) LyricsAlignment(centered = true) else LocalLyricsAlignment.current,
-                                ) {
-                                Row(Modifier.fillMaxSize()) {
-                                if (isTabletLandscape) {
-                                    LandscapeArtworkPane(
-                                        track = track,
-                                        state = state,
-                                        player = player,
-                                        canvas = if (showSleeveCanvas) activeCanvas ?: canvas else null,
-                                        resolvedArtworkUrl = resolvedAmbientUrl,
-                                        onDoubleTapLike = onArtworkLike,
-                                        dismissPaused = dismissPaused,
-                                        swipeThreshold = swipeThreshold,
-                                        isVideoActive = isVideoActive,
-                                        onCloseVideo = {
-                                            videoFullBleedOverride = null
-                                            syncedVideoVm.setVideoActive(false)
-                                        },
-                                        onEnterFullscreen = { isVideoFullscreen = true },
-                                        fullBleed = canvasFullBleedEnabled,
-                                        modifier = Modifier.weight(1f),
-                                    )
-                                }
-                                ModernLyricsPanel(
-                                    state = state,
-                                    player = player,
-                                    lyricsState = lyricsState,
-                                    lyricsProviderStatuses = lyricsProviderStatuses,
-                                    onProbeLyricsProviders = onProbeLyricsProviders,
-                                    progressState = progressState,
-                                    seekbarStyle = seekbarStyle,
-                                    wavySeekbarEnabled = wavySeekbarEnabled,
-                                    lyricsStyle = lyricsStyle,
-                                    onLyricsStyleChange = onSetLyricsStyle ?: {},
-                                    lyricsOffsetMs = lyricsOffsetMs,
-                                    lyricsFontScale = lyricsFontScale,
-                                    onLyricsFontScaleChange = onSetLyricsFontScale ?: {},
-                                    controlsAutoHideSeconds = lyricsButtonsAutoHideSeconds,
-                                    controlsVisibleState = lyricsControlsVisible,
-                                    onControlsVisibleChange = { lyricsControlsVisible = it },
-                                    translationLanguage = translationLanguage,
-                                    onRetry = onRetryLyrics,
-                                    onSelectLyricsProvider = onSelectLyricsProvider,
-                                    onTryAnotherLyricsSource = onTryAnotherLyricsSource,
-                                    // Full Screen cycles: Player Lyrics -> lyrics -> full screen -> back
-                                    // to Player Lyrics. The two-column landscape has no Player Lyrics,
-                                    // so it lands on its Now Playing.
-                                    onToggleFullscreen = {
-                                        if (lyricsFullscreen) {
-                                            if (!isTabletLandscape) onPlayerLyricsChange(true)
-                                            onTabChange(FullPlayerTab.NOW_PLAYING)
-                                        } else {
-                                            lyricsFullscreen = true
-                                        }
-                                    },
-                                    isFullscreen = lyricsFullscreen,
-                                    onOpenLyricsOffset = { showLyricsOffsetDialog = true },
-                                    primaryColor = ambientColor,
-                                    secondaryColor = ambientColor,
-                                    tertiaryColor = ambientColor,
-                                    resolvedArtworkUrl = resolvedAmbientUrl,
-                                    modifier = if (isTabletLandscape) {
-                                        Modifier
-                                            .weight(1.15f)
-                                            .fillMaxHeight()
-                                    } else {
-                                        Modifier
-                                            .fillMaxSize()
-                                            .adaptiveContentWidth(maxWidth = if (isTabletLandscape) 960.dp else 720.dp)
-                                    },
-                                )
-                                }
-                                }
-                            }
-                        }
-
-                        FullPlayerTab.QUEUE -> {
-                            val queuePullDown = remember(swipeThreshold) {
-                                object : NestedScrollConnection {
-                                    override fun onPreScroll(available: Offset, source: NestedScrollSource): Offset {
-                                        if (source == NestedScrollSource.UserInput && available.y < 0f && dismissDragY > 0f) {
-                                            val next = (dismissDragY + available.y).coerceAtLeast(0f)
-                                            val consumedY = next - dismissDragY
-                                            dismissDragY = next
-                                            return Offset(0f, consumedY)
-                                        }
-                                        return Offset.Zero
-                                    }
-
-                                    override fun onPostScroll(
-                                        consumed: Offset,
-                                        available: Offset,
-                                        source: NestedScrollSource,
-                                    ): Offset {
-                                        if (source == NestedScrollSource.UserInput && available.y > 0f) {
-                                            isDismissDragging = true
-                                            dismissDragY = (dismissDragY + available.y).coerceAtLeast(0f)
-                                            return Offset(0f, available.y)
-                                        }
-                                        return Offset.Zero
-                                    }
-
-                                    override suspend fun onPreFling(available: Velocity): Velocity {
-                                        if (dismissDragY > 0f) {
-                                            isDismissDragging = false
-                                            if (dismissDragY > swipeThreshold) {
-                                                onTabChange(FullPlayerTab.NOW_PLAYING)
-                                            }
-                                            dismissDragY = 0f
-                                            return available
-                                        }
-                                        return Velocity.Zero
-                                    }
-                                }
-                            }
-                            PredictiveBackScreen(
-                                enabled = isOpen && currentTab == FullPlayerTab.QUEUE,
-                                backgroundColor = Color.Transparent,
-                                resetKey = currentTab,
-                                onBack = { onTabChange(FullPlayerTab.NOW_PLAYING) },
-                            ) {
-                                QueuePanel(
-                                    state,
-                                    player,
-                                    bottomPadding = tabBottomInset,
-                                    modifier = Modifier
-                                        .fillMaxSize()
-                                        .nestedScroll(queuePullDown)
-                                        .adaptiveContentWidth(maxWidth = if (isTabletLandscape) 960.dp else 720.dp)
-                                        .padding(horizontal = 12.dp),
-                                )
-                            }
-                        }
-
-                        FullPlayerTab.NOW_PLAYING -> {
+            }
+            val nowPlaying: @Composable () -> Unit = {
                             if (isTabletLandscape) {
                                 FullPlayerLandscape(
                                     track = track,
@@ -1849,10 +1723,7 @@ internal fun FullPlayer(
                                     autoMixUi = autoMixUi,
                                     onOpenAudioControls = { showAudioControls = true },
                                     isVideoActive = isVideoActive,
-                                    onCloseVideo = {
-                                        videoFullBleedOverride = null
-                                        syncedVideoVm.setVideoActive(false)
-                                    },
+                                    onCloseVideo = { changeVideoMode(false) },
                                     onEnterFullscreen = { isVideoFullscreen = true },
                                     resolvedArtworkUrl = resolvedAmbientUrl,
                                 )
@@ -1865,6 +1736,10 @@ internal fun FullPlayer(
                                         .padding(bottom = 12.dp),
                                     horizontalAlignment = Alignment.CenterHorizontally,
                                 ) {
+                                    val compactSleeve = !showFullBleed && !isVideoActive && !isFullBleedVideo
+                                    val compactJump = if (compactSleeve && !playerLyricsActive) {
+                                        rememberBestPartAhead(track, lyricsState, progressState, lyricsOffsetMs)
+                                    } else null
                                     val hasArtwork = !track.artworkUrl.isNullOrBlank() || !resolvedAmbientUrl.isNullOrBlank() || activeCanvas != null
                                     // Player Lyrics takes the sleeve's place and a video moves up. A
                                     // sleeve canvas stays composed, dimmed, so it keeps playing under
@@ -1884,6 +1759,18 @@ internal fun FullPlayer(
                                         label = "videoBias",
                                     )
 
+                                    val predictiveBackActive = LocalPredictiveBackActive.current
+                                    val latestPredictiveBackActive by rememberUpdatedState(predictiveBackActive)
+                                    val artworkView = LocalView.current
+                                    val artworkRootLeftPx = remember { FloatArray(1) }
+                                    val edgeBackExclusionPx = with(LocalDensity.current) { 36.dp.toPx() }
+                                    LaunchedEffect(predictiveBackActive) {
+                                        if (predictiveBackActive) {
+                                            isArtworkDragging = false
+                                            artworkDragX = 0f
+                                        }
+                                    }
+
                                     SupportPromptArtwork(
                                         modifier = Modifier.fillMaxWidth().weight(1f),
                                         accent = ambientColor,
@@ -1894,11 +1781,19 @@ internal fun FullPlayer(
                                             .playerLikeArtwork()
                                             .onGloballyPositioned { coordinates ->
                                                 val rootPos = coordinates.positionInRoot()
-                                                val bottom = rootPos.y + coordinates.size.height
-                                                if (bottom > 0f && bottom != heroBottomPx) {
-                                                    heroBottomPx = bottom
+                                                artworkRootLeftPx[0] = rootPos.x
+                                                // Measure in FullPlayer's own local coordinate space so parent
+                                                // predictive-back scale/translation never shifts or stretches hero artwork.
+                                                if (!latestPredictiveBackActive) {
+                                                    val localY = heroRootCoords?.takeIf { it.isAttached }
+                                                        ?.localPositionOf(coordinates, Offset.Zero)?.y
+                                                        ?: return@onGloballyPositioned
+                                                    val bottom = localY + coordinates.size.height
+                                                    if (bottom > 0f && bottom != heroBottomPx) {
+                                                        heroBottomPx = bottom
+                                                    }
+                                                    if (localY != heroTopPx) heroTopPx = localY
                                                 }
-                                                if (rootPos.y != heroTopPx) heroTopPx = rootPos.y
                                             }
                                             .pointerInput(track.videoId, track.title, isVideoActive, isFullBleedVideo, playerLyricsActive) {
                                                 // Lyric rows own taps in Player Lyrics: a double tap
@@ -1906,16 +1801,25 @@ internal fun FullPlayer(
                                                 if (isVideoActive || isFullBleedVideo || playerLyricsActive) return@pointerInput
                                                 awaitEachGesture {
                                                     val down = awaitFirstDown(requireUnconsumed = false)
+                                                    val downRootX = artworkRootLeftPx[0] + down.position.x
+                                                    val windowWidth = artworkView.width.toFloat()
+                                                    val nearSystemEdge = windowWidth > 0f &&
+                                                        (downRootX < edgeBackExclusionPx || downRootX > windowWidth - edgeBackExclusionPx)
+                                                    if (nearSystemEdge || latestPredictiveBackActive) return@awaitEachGesture
                                                     var isDrag = false
+                                                    var releasedNormally = false
                                                     val touchSlop = viewConfiguration.touchSlop
                                                     val initialX = down.position.x
                                                     val initialY = down.position.y
 
+                                                    try {
                                                     while (true) {
                                                         val event = awaitPointerEvent()
                                                         val change = event.changes.firstOrNull { it.id == down.id } ?: break
 
                                                         if (!change.pressed) {
+                                                            if (!isDrag && change.isConsumed) break
+                                                            releasedNormally = true
                                                             if (isDrag) {
                                                                 isArtworkDragging = false
                                                                 when {
@@ -1977,7 +1881,7 @@ internal fun FullPlayer(
                                                             break
                                                         }
 
-                                                        if (change.isConsumed) {
+                                                        if (change.isConsumed || latestPredictiveBackActive) {
                                                             isArtworkDragging = false
                                                             artworkDragX = 0f
                                                             lastLikeTapTimestamp = 0L
@@ -2002,13 +1906,33 @@ internal fun FullPlayer(
                                                             artworkDragX = dx
                                                         }
                                                     }
+                                                    } finally {
+                                                        if (!releasedNormally) {
+                                                            isArtworkDragging = false
+                                                            artworkDragX = 0f
+                                                        }
+                                                    }
                                                 }
                                             },
                                         contentAlignment = if (isVideoActive) BiasAlignment(0f, videoBias) else BiasAlignment(0f, if (isTablet) -0.15f else -0.55f),
                                     ) {
-                                        val artworkSize = (minOf(maxWidth, maxHeight) - 6.dp)
-                                            .coerceAtLeast(0.dp)
-                                            .coerceAtMost(if (isTablet) 460.dp else 370.dp)
+                                        // Reserve the same caption slot whether a jump is available
+                                        // or not. On short windows only the available height caps the square.
+                                        val sizeLimit = if (isTablet) 460.dp else 370.dp
+                                        val targetSize = (maxWidth - 6.dp).coerceIn(0.dp, sizeLimit)
+                                        val coverTop = if (isTablet) {
+                                            ((maxHeight - targetSize - 48.dp) * 0.425f).coerceAtLeast(6.dp)
+                                        } else sleeveInset
+                                        val artworkSize = if (compactSleeve) {
+                                            val labelHeight = MaterialTheme.typography.labelLarge.lineHeight
+                                            val captionRoom = if (labelHeight.isSp) {
+                                                maxOf(46.dp, with(LocalDensity.current) { labelHeight.toDp() } + 22.dp)
+                                            } else 46.dp
+                                            minOf(targetSize, (maxHeight - coverTop - captionRoom).coerceAtLeast(0.dp))
+                                        } else (minOf(maxWidth, maxHeight) - 6.dp).coerceIn(0.dp, sizeLimit)
+                                        val sleevePosition = if (compactSleeve) {
+                                            Modifier.align(Alignment.TopCenter).offset(y = coverTop)
+                                        } else Modifier
 
                                         if (sleeveAlpha > 0.001f) {
                                             if (isVideoActive) {
@@ -2036,7 +1960,7 @@ internal fun FullPlayer(
                                                 )
 
                                                 Surface(
-                                                    shape = RoundedCornerShape(0.dp),
+                                                    shape = SkinCornerShape(0.dp),
                                                     color = Color.Black,
                                                     border = null,
                                                     tonalElevation = 0.dp,
@@ -2053,10 +1977,7 @@ internal fun FullPlayer(
                                                     SyncedCoverVideoPlayer(
                                                         track = track,
                                                         musicPlayer = player,
-                                                        onCloseVideo = {
-                                                            videoFullBleedOverride = null
-                                                            syncedVideoVm.setVideoActive(false)
-                                                        },
+                                                        onCloseVideo = { changeVideoMode(false) },
                                                         onEnterFullscreen = { isVideoFullscreen = true },
                                                         onEnterPortraitFullscreen = { videoFullBleedOverride = true },
                                                         modifier = Modifier.fillMaxSize(),
@@ -2069,7 +1990,8 @@ internal fun FullPlayer(
                                                 label = "artworkGlowAlpha",
                                             )
                                             Box(
-                                                modifier = Modifier
+                                                modifier = sleevePosition
+                                                    .offset(y = if (compactSleeve) (-14).dp else 0.dp)
                                                     .size(artworkSize + 28.dp)
                                                     .graphicsLayer {
                                                         translationX = shownArtworkX * 0.7f
@@ -2095,12 +2017,12 @@ internal fun FullPlayer(
                                             )
 
                                             Surface(
-                                                shape = RoundedCornerShape(22.dp),
+                                                shape = SkinCornerShape(22.dp),
                                                 color = MaterialTheme.colorScheme.surfaceContainerHighest.copy(alpha = 0.88f * sleeveAlpha),
                                                 tonalElevation = 6.dp * sleeveAlpha,
                                                 shadowElevation = if (state.isPlaying) 28.dp * sleeveAlpha else 12.dp * sleeveAlpha,
-                                                modifier = Modifier
-                                                    .size(artworkSize)
+                                                modifier = sleevePosition
+                                                    .size(artworkSize).testTag("player_sleeve")
                                                     .graphicsLayer {
                                                         scaleX = artworkPlayingScale
                                                         scaleY = artworkPlayingScale
@@ -2117,6 +2039,15 @@ internal fun FullPlayer(
                                                     isPlaying = state.isPlaying,
                                                     pausedForTransition = !isOpen || dismissPaused || currentTab != FullPlayerTab.NOW_PLAYING,
                                                     onAspectRatioChanged = { canvasAspect = it },
+                                                )
+                                            }
+                                            if (compactSleeve && !playerLyricsActive) {
+                                                BestPartButton(
+                                                    track, lyricsState, progressState, lyricsOffsetMs, player::seekTo,
+                                                    modifier = Modifier.align(Alignment.TopCenter)
+                                                        .offset(y = coverTop + artworkSize + 2.dp),
+                                                    bestPart = compactJump,
+                                                    compact = true,
                                                 )
                                             }
                                             }
@@ -2170,7 +2101,7 @@ internal fun FullPlayer(
                                             Box(
                                                 modifier = Modifier
                                                     .fillMaxSize()
-                                                    .clip(RoundedCornerShape(topStart = 32.dp, bottomStart = 32.dp, topEnd = 72.dp, bottomEnd = 72.dp))
+                                                    .clip(SkinCornerShape(topStart = 32.dp, bottomStart = 32.dp, topEnd = 72.dp, bottomEnd = 72.dp))
                                                     .background(Color.Black.copy(alpha = 0.58f)),
                                                 contentAlignment = Alignment.Center,
                                             ) {
@@ -2215,7 +2146,7 @@ internal fun FullPlayer(
                                             Box(
                                                 modifier = Modifier
                                                     .fillMaxSize()
-                                                    .clip(RoundedCornerShape(topEnd = 32.dp, bottomEnd = 32.dp, topStart = 72.dp, bottomStart = 72.dp))
+                                                    .clip(SkinCornerShape(topEnd = 32.dp, bottomEnd = 32.dp, topStart = 72.dp, bottomStart = 72.dp))
                                                     .background(Color.Black.copy(alpha = 0.58f)),
                                                 contentAlignment = Alignment.Center,
                                             ) {
@@ -2250,23 +2181,60 @@ internal fun FullPlayer(
                                     }
                                     }
                                     val showMiniLyricsSlot = nowPlayingMiniLyricsEnabled && !playerLyricsActive
-                                    Spacer(Modifier.height(if (showMiniLyricsSlot) 4.dp else 8.dp))
+                                    val sleeveGap = if (compactSleeve || showMiniLyricsSlot) 4.dp else 8.dp
+                                    val controlLift = sleeveGap + if (canvasFullBleedEnabled) 0.dp else 24.dp
+                                    // Reserve the transport lift in measurement so the title clears the sleeve.
+                                    Spacer(Modifier.height(if (compactSleeve) 0.dp else sleeveGap))
                                     Column(
                                         modifier = Modifier
                                             .fillMaxWidth()
                                             .padding(horizontal = if (isVideoActive) 20.dp else 0.dp),
                                         horizontalAlignment = Alignment.CenterHorizontally,
                                     ) {
-                                    // Keep artwork and utility pills fixed while lifting compact-player controls.
                                     Column(
-                                        modifier = Modifier.fillMaxWidth().offset(
-                                            y = (if (showMiniLyricsSlot) (-4).dp else (-8).dp) -
-                                                (if (canvasFullBleedEnabled) 0.dp else 24.dp),
+                                        modifier = Modifier.fillMaxWidth().then(
+                                            if (compactSleeve) Modifier else Modifier.offset(y = -controlLift)
                                         ),
                                         horizontalAlignment = Alignment.CenterHorizontally,
                                     ) {
+                                    val inlineBadge = compactSleeve || seekbarStyle != SeekbarStyle.WAVEFORM &&
+                                        seekbarStyle != SeekbarStyle.WAVY &&
+                                        !wavySeekbarEnabled &&
+                                        LocalIosTheme.current &&
+                                        com.lastwave.app.ui.skin.LocalSkin.current == null
+                                    // Keep the sleeve and transport constraints stable. Move only the
+                                    // caption-to-badge column, including its hit targets, at placement time.
+                                    val lift = animateDpAsState(
+                                        when {
+                                            !compactSleeve || playerLyricsActive -> 0.dp
+                                            compactJump != null -> 4.dp
+                                            showMiniLyricsSlot -> 28.dp
+                                            else -> 36.dp
+                                        },
+                                        animationSpec = if (motion && !reduceMotion) tween(240) else snap(),
+                                        label = "Sleeve metadata",
+                                    )
+                                    Column(
+                                        Modifier.fillMaxWidth().offset { IntOffset(0, -lift.value.roundToPx()) },
+                                        horizontalAlignment = Alignment.CenterHorizontally,
+                                    ) {
+                                    if (!compactSleeve && !playerLyricsActive && !isVideoActive) {
+                                        BestPartButton(
+                                            track = track,
+                                            lyricsState = lyricsState,
+                                            progressState = progressState,
+                                            lyricsOffsetMs = lyricsOffsetMs,
+                                            onSeek = player::seekTo,
+                                            // Floats over the artwork's lower edge, so nothing moves when it comes and goes.
+                                            modifier = Modifier.layout { measurable, constraints ->
+                                                val pill = measurable.measure(constraints.copy(minHeight = 0))
+                                                layout(pill.width, 0) { pill.placeRelative(0, -pill.height) }
+                                            },
+                                        )
+                                    }
                                     NowPlayingMiniLyrics(
                                         enabled = showMiniLyricsSlot,
+                                        compact = compactSleeve,
                                         trackKey = lyricsTrackKey(track),
                                         lyricsState = lyricsState,
                                         progressState = progressState,
@@ -2276,7 +2244,9 @@ internal fun FullPlayer(
                                         onOpenFullLyrics = { onTabChange(FullPlayerTab.LYRICS) },
                                         modifier = Modifier.fillMaxWidth().padding(horizontal = 4.dp),
                                     )
-                                    if (showMiniLyricsSlot) {
+                                    if (compactSleeve && !showMiniLyricsSlot) {
+                                        Spacer(Modifier.height(compactPreviewHeight()))
+                                    } else if (showMiniLyricsSlot && !compactSleeve) {
                                         Spacer(Modifier.height(6.dp))
                                     }
                                     Row(
@@ -2286,20 +2256,22 @@ internal fun FullPlayer(
                                         verticalAlignment = Alignment.CenterVertically,
                                     ) {
                                         Column(Modifier.weight(1f)) {
-                                            Text(
-                                                track.title,
-                                                style = MaterialTheme.typography.headlineSmall.copy(
-                                                    letterSpacing = (-0.35).sp,
-                                                    fontWeight = FontWeight.ExtraBold,
-                                                ),
-                                                color = playerForeground,
-                                                maxLines = 1,
-                                                overflow = TextOverflow.Ellipsis,
-                                                modifier = Modifier
-                                                    .fillMaxWidth()
-                                                    .playingMarquee(state.isPlaying && windowActive),
-                                            )
-                                            Spacer(Modifier.height(4.dp))
+                                            ExplicitTitle(track.isExplicit, tagColor = playerForeground) {
+                                                Text(
+                                                    track.title,
+                                                    style = if (LocalIosTheme.current) MaterialTheme.typography.headlineMedium else MaterialTheme.typography.headlineSmall.copy(
+                                                        letterSpacing = (-0.35).sp,
+                                                        fontWeight = FontWeight.ExtraBold,
+                                                    ),
+                                                    color = playerForeground,
+                                                    maxLines = 1,
+                                                    overflow = TextOverflow.Ellipsis,
+                                                    modifier = Modifier
+                                                        .explicitTitleWidth(track.isExplicit)
+                                                        .playingMarquee(state.isPlaying && windowActive),
+                                                )
+                                            }
+                                            Spacer(Modifier.height(if (compactSleeve) 2.dp else 4.dp))
                                             val splitArtists = remember(track.artist) {
                                                 com.lastwave.app.util.ArtistHelper.splitArtists(track.artist)
                                             }
@@ -2314,7 +2286,7 @@ internal fun FullPlayer(
                                                         text = artName,
                                                         style = MaterialTheme.typography.titleMedium.copy(
                                                             fontSize = 17.sp,
-                                                            fontWeight = FontWeight.Medium,
+                                                            fontWeight = if (LocalIosTheme.current) FontWeight.Normal else FontWeight.Medium,
                                                         ),
                                                         color = playerForeground.copy(alpha = 0.72f),
                                                         maxLines = 1,
@@ -2414,7 +2386,7 @@ internal fun FullPlayer(
                                             }
                                         }
                                     }
-                                    Spacer(Modifier.height(10.dp))
+                                    if (!compactSleeve) Spacer(Modifier.height(10.dp))
                                     SeekBar(
                                         progressState = progressState,
                                         isPlaying = state.isPlaying,
@@ -2428,39 +2400,141 @@ internal fun FullPlayer(
                                         secondaryColor = ambientColor,
                                         tertiaryColor = ambientColor,
                                         telemetry = state.deckBlendTelemetry,
+                                        compactSleeve = compactSleeve,
+                                        centerBadge = if (inlineBadge) {
+                                            {
+                                                AppleMusicQualityBadge(
+                                                    state = state,
+                                                    signalPathFlow = player.signalPath,
+                                                    isTranslucent = isControlsTranslucent || showFullBleed,
+                                                    autoMixUi = autoMixUi,
+                                                    progressState = progressState,
+                                                    onClick = openBadge,
+                                                )
+                                            }
+                                        } else null,
                                     )
-                                    Spacer(Modifier.height(0.dp))
-                                    AppleMusicQualityBadge(
-                                        state = state,
-                                        signalPathFlow = player.signalPath,
-                                        isTranslucent = isControlsTranslucent || showFullBleed,
-                                        autoMixUi = autoMixUi,
-                                        progressState = progressState,
-                                        onClick = openBadge,
-                                        modifier = Modifier.offset(y = (-8).dp),
-                                    )
-                                    Spacer(Modifier.height(6.dp))
-                                    MainControls(state, player, isTranslucent = isControlsTranslucent, design = nowPlayingDesign)
+                                    if (!inlineBadge) {
+                                        Spacer(Modifier.height(0.dp))
+                                        AppleMusicQualityBadge(
+                                            state = state,
+                                            signalPathFlow = player.signalPath,
+                                            isTranslucent = isControlsTranslucent || showFullBleed,
+                                            autoMixUi = autoMixUi,
+                                            progressState = progressState,
+                                            onClick = openBadge,
+                                            modifier = Modifier.offset(y = (-8).dp),
+                                        )
                                     }
-                                    Spacer(Modifier.height(14.dp))
+                                    }
+                                    Spacer(Modifier.height(if (!compactSleeve && inlineBadge) 18.dp else 6.dp))
+                                    Box(Modifier.testTag("player_transport")) {
+                                        MainControls(state, player, isTranslucent = isControlsTranslucent, design = nowPlayingDesign)
+                                    }
+                                    }
+                                    Spacer(Modifier.height(14.dp + if (compactSleeve) controlLift else 0.dp))
                                     PlayerUtilityControls(
                                         state = state,
                                         player = player,
                                         isTranslucent = isControlsTranslucent,
                                         onOpenAudioControls = { showAudioControls = true },
-                                        modifier = Modifier.padding(top = 4.dp),
+                                        modifier = Modifier.padding(top = 4.dp).testTag("player_utilities"),
                                     )
                                 }
                                 }
                             }
                         }
-                    }
-                    }
-                }
+            val lyricsContent: @Composable () -> Unit = {
+                            BackHandler(enabled = isOpen && currentTab == FullPlayerTab.LYRICS) {
+                                if (lyricsFullscreen) {
+                                    lyricsFullscreen = false
+                                } else {
+                                    onTabChange(FullPlayerTab.NOW_PLAYING)
+                                }
+                            }
+                            // Landscape: lyrics beside the same art pane as Now Playing, fullscreen too.
+                            // Tablet fullscreen lyrics span a wide screen; side-staged rows
+                            // read as ragged, so they are always centred there.
+                            val tabletFullscreen = isTablet && lyricsFullscreen
+                            CompositionLocalProvider(
+                                LocalLyricsAlignment provides if (tabletFullscreen) LyricsAlignment(centered = true) else LocalLyricsAlignment.current,
+                            ) {
+                            Row(Modifier.fillMaxSize()) {
+                                if (isTabletLandscape) {
+                                    LandscapeArtworkPane(
+                                        track = track,
+                                        state = state,
+                                        player = player,
+                                        canvas = if (showSleeveCanvas) activeCanvas ?: canvas else null,
+                                        resolvedArtworkUrl = resolvedAmbientUrl,
+                                        onDoubleTapLike = onArtworkLike,
+                                        dismissPaused = dismissPaused,
+                                        swipeThreshold = swipeThreshold,
+                                        isVideoActive = isVideoActive,
+                                        onCloseVideo = { changeVideoMode(false) },
+                                        onEnterFullscreen = { isVideoFullscreen = true },
+                                        fullBleed = canvasFullBleedEnabled,
+                                        modifier = Modifier.weight(1f),
+                                    )
+                                }
+                                ModernLyricsPanel(
+                                    state = state,
+                                    player = player,
+                                    lyricsState = lyricsState,
+                                    lyricsProviderStatuses = lyricsProviderStatuses,
+                                    onProbeLyricsProviders = onProbeLyricsProviders,
+                                    progressState = progressState,
+                                    seekbarStyle = seekbarStyle,
+                                    wavySeekbarEnabled = wavySeekbarEnabled,
+                                    lyricsStyle = lyricsStyle,
+                                    onLyricsStyleChange = onSetLyricsStyle ?: {},
+                                    lyricsOffsetMs = lyricsOffsetMs,
+                                    lyricsFontScale = lyricsFontScale,
+                                    onLyricsFontScaleChange = onSetLyricsFontScale ?: {},
+                                    controlsAutoHideSeconds = lyricsButtonsAutoHideSeconds,
+                                    controlsVisibleState = lyricsControlsVisible,
+                                    onControlsVisibleChange = { lyricsControlsVisible = it },
+                                    translationLanguage = translationLanguage,
+                                    alwaysRomanizeLyrics = alwaysRomanizeLyrics,
+                                    onRetry = onRetryLyrics,
+                                    onSelectLyricsProvider = onSelectLyricsProvider,
+                                    onTryAnotherLyricsSource = onTryAnotherLyricsSource,
+                                    // Full Screen cycles: Player Lyrics -> lyrics -> full screen -> back
+                                    // to Player Lyrics. The two-column landscape has no Player Lyrics,
+                                    // so it lands on its Now Playing.
+                                    onToggleFullscreen = {
+                                        if (lyricsFullscreen) {
+                                            if (!isTabletLandscape) onPlayerLyricsChange(true)
+                                            onTabChange(FullPlayerTab.NOW_PLAYING)
+                                        } else {
+                                            lyricsFullscreen = true
+                                        }
+                                    },
+                                    isFullscreen = lyricsFullscreen,
+                                    onOpenLyricsOffset = { showLyricsOffsetDialog = true },
+                                    primaryColor = ambientColor,
+                                    secondaryColor = ambientColor,
+                                    tertiaryColor = ambientColor,
+                                    resolvedArtworkUrl = resolvedAmbientUrl,
+                                    modifier = if (isTabletLandscape) {
+                                        Modifier
+                                            .weight(1.15f)
+                                            .fillMaxHeight()
+                                    } else {
+                                        Modifier
+                                            .fillMaxSize()
+                                            .adaptiveContentWidth(maxWidth = if (isTabletLandscape) 960.dp else 720.dp)
+                                    },
+                                )
+                                }
+                            }
+            }
+            @Composable
+            fun ErrorBanner() {
                 state.error?.takeIf { showError }?.let { message ->
                     Surface(
                         onClick = hapticClick(action = player::retry),
-                        shape = RoundedCornerShape(20.dp),
+                        shape = SkinCornerShape(20.dp),
                         color = MaterialTheme.colorScheme.errorContainer,
                         contentColor = MaterialTheme.colorScheme.onErrorContainer,
                         modifier = Modifier.fillMaxWidth().padding(bottom = 12.dp + bottomInset),
@@ -2494,24 +2568,253 @@ internal fun FullPlayer(
                     }
                 }
             }
-            }
-            if (isFullBleedVideo && currentTab == FullPlayerTab.NOW_PLAYING) {
-                SyncedCoverVideoPlayer(
-                    track = track,
-                    musicPlayer = player,
-                    onCloseVideo = {
-                        videoFullBleedOverride = null
-                        syncedVideoVm.setVideoActive(false)
+            val queueOverlay: @Composable () -> Unit = {
+                val queuePullDown = remember(swipeThreshold) {
+                    object : NestedScrollConnection {
+                        override fun onPreScroll(available: Offset, source: NestedScrollSource): Offset {
+                            if (source == NestedScrollSource.UserInput && available.y < 0f && dismissDragY > 0f) {
+                                val next = (dismissDragY + available.y).coerceAtLeast(0f)
+                                val consumedY = next - dismissDragY
+                                dismissDragY = next
+                                return Offset(0f, consumedY)
+                            }
+                            return Offset.Zero
+                        }
+
+                        override fun onPostScroll(
+                            consumed: Offset,
+                            available: Offset,
+                            source: NestedScrollSource,
+                        ): Offset {
+                            if (source == NestedScrollSource.UserInput && available.y > 0f) {
+                                isDismissDragging = true
+                                dismissDragY = (dismissDragY + available.y).coerceAtLeast(0f)
+                                return Offset(0f, available.y)
+                            }
+                            return Offset.Zero
+                        }
+
+                        override suspend fun onPreFling(available: Velocity): Velocity {
+                            if (dismissDragY > 0f) {
+                                isDismissDragging = false
+                                if (dismissDragY > swipeThreshold) {
+                                    onTabChange(FullPlayerTab.NOW_PLAYING)
+                                }
+                                dismissDragY = 0f
+                                return available
+                            }
+                            return Velocity.Zero
+                        }
+                    }
+                }
+                PredictiveBackScreen(
+                    enabled = isOpen && currentTab == FullPlayerTab.QUEUE,
+                    backgroundColor = Color.Transparent,
+                    cardBackgroundColor = queueSurface,
+                    resetKey = currentTab,
+                    onPredictiveCommit = { queueExitedByPredictiveBack = true },
+                    preview = {
+                        Box(Modifier.fillMaxSize()) {
+                            PlayerBackgroundLayer(preview = true)
+                            Column(
+                                Modifier
+                                    .fillMaxSize()
+                                    .windowInsetsPadding(
+                                        WindowInsets.safeDrawing.union(WindowInsets.statusBarsIgnoringVisibility)
+                                            .only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal),
+                                    ),
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                            ) {
+                                Box(Modifier.then(if (!canvasFullBleedEnabled) Modifier.height(58.dp) else Modifier)) {
+                                    PlayerHeader(tab = FullPlayerTab.NOW_PLAYING)
+                                }
+                                Box(
+                                    Modifier
+                                        .weight(1f)
+                                        .padding(bottom = tabBottomInset)
+                                        .then(
+                                            if (isTabletLandscape) Modifier.fillMaxWidth()
+                                            else Modifier.adaptiveContentWidth(maxWidth = 680.dp),
+                                        ),
+                                ) {
+                                    nowPlaying()
+                                }
+                            }
+                        }
                     },
-                    onEnterFullscreen = { isVideoFullscreen = true },
-                    onEnterPortraitFullscreen = { videoFullBleedOverride = false },
-                    fullBleed = true,
+                    onBack = { onTabChange(FullPlayerTab.NOW_PLAYING) },
                     modifier = Modifier.fillMaxSize(),
-                    artworkAlpha = supportArtworkAlpha,
-                    overlay = playerContent,
-                )
-            } else {
-                playerContent()
+                ) {
+                    val edges = queueInsets.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal)
+                    Column(
+                        Modifier
+                            .fillMaxSize()
+                            // Paint the recorded backdrop before insets so status and nav bar areas move with the card.
+                            .then(
+                                if (queueGlass != null) {
+                                    Modifier.drawBehind {
+                                        if (queueGlass.size.width > 0 && queueGlass.size.height > 0) {
+                                            drawLayer(queueGlass)
+                                        }
+                                    }
+                                } else Modifier,
+                            )
+                            // Reserve the real cutout and bar space inside the moving Queue card.
+                            .padding(edges.asPaddingValues())
+                            .consumeWindowInsets(edges),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                    ) {
+                        PlayerHeader(tab = FullPlayerTab.QUEUE)
+                        QueuePanel(
+                            state,
+                            player,
+                            bottomPadding = tabBottomInset,
+                            queueSurface = queueSurface,
+                            modifier = Modifier
+                                .weight(1f)
+                                .fillMaxWidth()
+                                .nestedScroll(queuePullDown)
+                                .adaptiveContentWidth(maxWidth = if (isTabletLandscape) 960.dp else 680.dp)
+                                .padding(horizontal = 12.dp),
+                        )
+                        ErrorBanner()
+                    }
+                }
+            }
+            var lastBaseTab by remember {
+                mutableStateOf(if (currentTab == FullPlayerTab.QUEUE) FullPlayerTab.NOW_PLAYING else currentTab)
+            }
+            if (currentTab != FullPlayerTab.QUEUE) lastBaseTab = currentTab
+            val basePlayerContent: @Composable (FullPlayerTab) -> Unit = { baseTab ->
+                val baseShowHeader = !lyricsFullscreen &&
+                    (baseTab != FullPlayerTab.LYRICS || lyricsControlsVisible || showLyricsOffsetDialog || showTrackMenu) &&
+                    (baseTab != FullPlayerTab.NOW_PLAYING || headerControlsVisible)
+                Column(
+                    Modifier
+                        .fillMaxSize()
+                        .windowInsetsPadding(
+                            (if (lyricsFullscreen || videoFullscreenActive) WindowInsets.safeDrawing
+                            else WindowInsets.safeDrawing.union(WindowInsets.statusBarsIgnoringVisibility))
+                                .only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal),
+                        ),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                ) {
+                    // Keep the compact artwork's measured area stable while the header fades.
+                    Box(Modifier.then(
+                        if (baseTab == FullPlayerTab.NOW_PLAYING && !canvasFullBleedEnabled) {
+                            Modifier.height(58.dp)
+                        } else Modifier,
+                    )) {
+                        if (!baseShowHeader && baseTab == FullPlayerTab.NOW_PLAYING) {
+                            // Explicit focusable/clickable restore target so keyboard and switch-access
+                            // users can always bring back header actions after the 5s auto-hide.
+                            Box(
+                                Modifier
+                                    .fillMaxWidth()
+                                    .height(48.dp)
+                                    .semantics { contentDescription = "Show player controls" }
+                                    .clickable(
+                                        interactionSource = remember { MutableInteractionSource() },
+                                        indication = null,
+                                        role = Role.Button,
+                                        onClick = { headerControlsInteraction++ },
+                                    ),
+                            )
+                        }
+                        androidx.compose.animation.AnimatedVisibility(
+                            visible = baseShowHeader,
+                            enter = fadeIn(tween(200)) + expandVertically(tween(200)),
+                            exit = fadeOut(tween(200)) + shrinkVertically(tween(200)),
+                        ) {
+                            PlayerHeader(tab = baseTab)
+                        }
+                    }
+                    AnimatedContent(
+                        targetState = baseTab,
+                        modifier = Modifier
+                            .weight(1f)
+                            .then(
+                                // No cap in landscape: the split's art pane must reach the
+                                // screen edge, or wide (>1200dp) tablets get a hard-edged band.
+                                if (isTabletLandscape) {
+                                    Modifier.fillMaxWidth()
+                                } else {
+                                    Modifier.adaptiveContentWidth(maxWidth = 680.dp)
+                                },
+                            ),
+                        transitionSpec = {
+                            if (!motion) return@AnimatedContent fadeIn(tween(95)) togetherWith fadeOut(tween(95))
+                            val dur = 280
+                            val ease = tween<Float>(dur, easing = FastOutSlowInEasing)
+                            if (targetState != FullPlayerTab.NOW_PLAYING) {
+                                (slideInVertically(tween(dur, easing = FastOutSlowInEasing)) { it / 8 } +
+                                    scaleIn(ease, initialScale = 0.92f, transformOrigin = TransformOrigin(0.5f, 1f)) +
+                                    fadeIn(tween(dur))) togetherWith
+                                    (scaleOut(ease, targetScale = 0.94f, transformOrigin = TransformOrigin(0.5f, 0f)) +
+                                        fadeOut(tween(dur)))
+                            } else {
+                                (scaleIn(ease, initialScale = 0.94f, transformOrigin = TransformOrigin(0.5f, 0f)) +
+                                    fadeIn(tween(dur))) togetherWith
+                                    (slideOutVertically(tween(dur, easing = FastOutSlowInEasing)) { it / 8 } +
+                                        scaleOut(ease, targetScale = 0.92f, transformOrigin = TransformOrigin(0.5f, 1f)) +
+                                        fadeOut(tween(dur)))
+                            }
+                        },
+                        label = "playerTabContent",
+                    ) { tab ->
+                        Box(Modifier.padding(bottom = tabBottomInset)) {
+                            when (tab) {
+                                FullPlayerTab.LYRICS -> lyricsContent()
+                                FullPlayerTab.NOW_PLAYING, FullPlayerTab.QUEUE -> nowPlaying()
+                            }
+                        }
+                    }
+                    ErrorBanner()
+                }
+            }
+            queueTransition.AnimatedContent(
+                modifier = Modifier.fillMaxSize(),
+                transitionSpec = {
+                    if (queueExitedByPredictiveBack && !targetState) {
+                        EnterTransition.None togetherWith ExitTransition.None
+                    } else if (!motion) {
+                        fadeIn(tween(95)) togetherWith fadeOut(tween(95))
+                    } else {
+                        val dur = 280
+                        val ease = tween<Float>(dur, easing = FastOutSlowInEasing)
+                        if (targetState) {
+                            (slideInVertically(tween(dur, easing = FastOutSlowInEasing)) { it / 8 } +
+                                scaleIn(ease, initialScale = 0.92f, transformOrigin = TransformOrigin(0.5f, 1f)) +
+                                fadeIn(tween(dur))) togetherWith
+                                (scaleOut(ease, targetScale = 0.94f, transformOrigin = TransformOrigin(0.5f, 0f)) +
+                                    fadeOut(tween(dur)))
+                        } else {
+                            (scaleIn(ease, initialScale = 0.94f, transformOrigin = TransformOrigin(0.5f, 0f)) +
+                                fadeIn(tween(dur))) togetherWith
+                                (slideOutVertically(tween(dur, easing = FastOutSlowInEasing)) { it / 8 } +
+                                    scaleOut(ease, targetScale = 0.92f, transformOrigin = TransformOrigin(0.5f, 1f)) +
+                                    fadeOut(tween(dur)))
+                        }
+                    }
+                },
+            ) { showQueue ->
+                if (showQueue) {
+                    queueOverlay()
+                } else if (isFullBleedVideo && !queueOpen && lastBaseTab == FullPlayerTab.NOW_PLAYING) {
+                    SyncedCoverVideoPlayer(
+                        track = track,
+                        musicPlayer = player,
+                        onCloseVideo = { changeVideoMode(false) },
+                        onEnterFullscreen = { isVideoFullscreen = true },
+                        onEnterPortraitFullscreen = { videoFullBleedOverride = false },
+                        fullBleed = true,
+                        modifier = Modifier.fillMaxSize(),
+                        artworkAlpha = supportArtworkAlpha,
+                        overlay = { basePlayerContent(lastBaseTab) },
+                    )
+                } else {
+                    basePlayerContent(lastBaseTab)
+                }
             }
             PlayerLikeAnimation(
                 trigger = likeAnimationTrigger,
@@ -2534,10 +2837,8 @@ internal fun FullPlayer(
             onPlayInLastWave = { player.play(track, sourceLabel = state.sourceLabel) },
             canWatchVideo = canWatchVideo,
             onWatchVideo = {
-                videoFullBleedOverride = false
-                isVideoFullscreen = false
                 onTabChange(FullPlayerTab.NOW_PLAYING)
-                syncedVideoVm.setVideoActive(true)
+                changeVideoMode(true, fullBleed = false)
             },
         )
     }
@@ -2558,36 +2859,7 @@ internal fun FullPlayer(
         player = player,
         tracks = autoMixTracks,
     )
-    if (showSignalPath) {
-        val signalPath by player.signalPath.collectAsStateWithLifecycle()
-        val dac = usbDac.dac
-        val internalAvailability by player.internalDirectAvailability.collectAsStateWithLifecycle()
-        LaunchedEffect(Unit) { player.refreshInternalDirectAvailability() }
-        val directUsbSelected = player.usesDirectUsbDriver
-        val platformUnsupportedReason = if (!directUsbSelected) {
-            player.platformBitPerfectUnsupportedReason()
-        } else {
-            null
-        }
-        val canSwitchToDirectUsb = platformUnsupportedReason != null && dac?.hasUsbPeripheral == true
-        // Offered whichever driver is selected: releasing the DAC deselects Direct USB, and this is the way back.
-        val canEngageUsb = !canSwitchToDirectUsb && dac != null && dac.hasUsbPeripheral && dac.usbPermissionGranted && !signalPath.usbExclusiveActive
-        SignalPathDialog(
-            report = signalPath,
-            needsUsbPermission = dac != null && dac.hasUsbPeripheral && !dac.usbPermissionGranted,
-            onRequestUsbAccess = player::requestUsbPermission,
-            onDismiss = { showSignalPath = false },
-            onDowngrade = player::downgradeCurrentToYoutube,
-            onReleaseUsbAccess = if (signalPath.usbExclusiveActive) player::releaseExclusiveUsb else null,
-            onEngageUsbAccess = if (canEngageUsb) player::engageExclusiveUsb else null,
-            platformBitPerfectUnsupportedReason = platformUnsupportedReason,
-            onSwitchToDirectUsb = if (canSwitchToDirectUsb) player::engageExclusiveUsb else null,
-            internalAvailability = internalAvailability,
-            internalEnabled = player.isInternalDirectPrefEnabled,
-            internalUnderruns = if (signalPath.internalDirectActive) player.internalDirectUnderruns() else null,
-            usbDiagnostic = if (dac != null) player::usbDiagnosticReport else null,
-        )
-    }
+    if (showSignalPath) SignalPathHost(player, onDismiss = { showSignalPath = false })
     if (showAudioControls) {
         AudioControlsSheet(
             player = player,

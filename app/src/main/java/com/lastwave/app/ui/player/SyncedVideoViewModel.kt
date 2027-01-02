@@ -1,132 +1,18 @@
 package com.lastwave.app.ui.player
 
-import android.app.Activity
-import android.content.pm.ActivityInfo
-import android.os.SystemClock
-import androidx.compose.animation.scaleIn
-import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.layout.fillMaxHeight
-import androidx.compose.material.icons.rounded.FastForward
-import androidx.compose.material.icons.rounded.FastRewind
-import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.ui.unit.sp
-import com.lastwave.app.ui.common.ExpressiveMotion
 import kotlinx.coroutines.Job
-import android.content.ContextWrapper
 import android.util.Log
-import android.view.SurfaceView
-import androidx.compose.material.icons.rounded.MusicNote
-import androidx.compose.material.icons.rounded.SmartDisplay
-import androidx.compose.material.icons.rounded.ExpandMore
-import androidx.compose.runtime.mutableDoubleStateOf
-import android.view.ViewGroup
-import android.widget.FrameLayout
-import androidx.activity.compose.BackHandler
 import androidx.annotation.OptIn
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.core.FastOutSlowInEasing
-import androidx.compose.animation.core.RepeatMode
-import androidx.compose.animation.core.animateFloat
-import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.rememberInfiniteTransition
-import androidx.compose.animation.core.tween
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.aspectRatio
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Check
-import androidx.compose.material.icons.rounded.Close
-import androidx.compose.material.icons.rounded.Forward10
-import androidx.compose.material.icons.rounded.Fullscreen
-import androidx.compose.material.icons.rounded.FullscreenExit
-import androidx.compose.material.icons.rounded.HighQuality
-import androidx.compose.material.icons.rounded.Search
-import androidx.compose.material.icons.rounded.Pause
-import androidx.compose.material.icons.rounded.PlayArrow
-import androidx.compose.material.icons.rounded.Replay10
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.FilledTonalButton
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Slider
-import androidx.compose.material3.SliderDefaults
-import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableFloatStateOf
-import androidx.compose.runtime.mutableLongStateOf
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.input.pointer.PointerEventPass
-import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalView
-import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.dp
-import androidx.compose.ui.viewinterop.AndroidView
-import androidx.compose.ui.window.Dialog
-import androidx.compose.ui.window.DialogProperties
-import androidx.core.view.WindowCompat
-import androidx.core.view.WindowInsetsCompat
-import androidx.core.view.WindowInsetsControllerCompat
-import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.ViewModel
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
 import androidx.media3.common.C
-import androidx.media3.common.MediaItem
-import androidx.media3.common.PlaybackParameters
 import androidx.media3.common.MimeTypes
-import androidx.media3.common.Player
-import androidx.media3.common.VideoSize
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.datasource.DataSource
 import androidx.media3.datasource.DefaultDataSource
 import com.lastwave.app.playback.ChunkedRangeDataSource
 import androidx.media3.datasource.okhttp.OkHttpDataSource
-import androidx.media3.exoplayer.DefaultLoadControl
 import androidx.media3.exoplayer.ExoPlayer
-import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
-import androidx.media3.exoplayer.trackselection.AdaptiveTrackSelection
-import androidx.media3.exoplayer.trackselection.DefaultTrackSelector
-import androidx.media3.exoplayer.upstream.DefaultBandwidthMeter
 import com.lastwave.app.R
 import com.lastwave.app.data.music.YouTubeVideoStream
 import com.lastwave.app.data.music.TextMatch
@@ -134,13 +20,10 @@ import com.lastwave.app.data.video.SyncedVideoRepository
 import com.lastwave.app.data.video.VideoSearchCandidate
 import com.lastwave.app.data.video.extractYoutubeVideoId
 import com.lastwave.app.data.video.shouldPreloadVideo
-import com.lastwave.app.playback.MusicPlayer
+import com.lastwave.app.playback.MusicPlayerState
 import com.lastwave.app.playback.PlayableTrack
-import com.lastwave.app.ui.common.EdgeToEdgeDialogWindow
-import com.lastwave.app.ui.common.ExpressiveLoadingIndicator
-import com.lastwave.app.ui.common.adaptiveContentWidth
+import com.lastwave.app.playback.mediaIdKey
 import dagger.hilt.android.lifecycle.HiltViewModel
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -181,6 +64,13 @@ sealed interface VideoPickerUiState {
     data class Error(val message: String) : VideoPickerUiState
 }
 
+internal data class VideoEntry(val mediaId: String, val startInVideoMode: Boolean)
+
+internal fun PlayableTrack.videoEntry() = VideoEntry(mediaIdKey(), startInVideoMode)
+
+internal fun PlayableTrack.selectedVideoId(savedOverride: () -> String?): String? =
+    if (startInVideoMode) videoId else savedOverride()
+
 @HiltViewModel
 class SyncedVideoViewModel @Inject constructor(
     private val videoRepository: SyncedVideoRepository,
@@ -203,22 +93,18 @@ class SyncedVideoViewModel @Inject constructor(
     private var alignJob: Job? = null
     private var alignedVideoId: String? = null
     private var currentAudioVideoId: String? = null
-    private data class VideoPickerRequest(
-        val title: String,
-        val artist: String,
-        val audioVideoId: String?,
-        val durationMs: Long?,
-    )
-    private var videoPickerRequest: VideoPickerRequest? = null
+    private var videoPickerRequest: PlayableTrack? = null
     private var videoSearchJob: Job? = null
 
-    private var currentKey: String? = null
-    private var loadJob: kotlinx.coroutines.Job? = null
-    private var preloadJob: kotlinx.coroutines.Job? = null
-    private var openedAwaitingLoad = false
+    private var playingEntry: VideoEntry? = null
+    private var playingIndex = -1
+    private var playingQueueEntryId: Long? = null
+    private var currentKey: Pair<VideoEntry, String?>? = null
+    private var loadJob: Job? = null
+    private var preloadJob: Job? = null
 
     /** Shared HTTP factory for video streams – reused across cover and fullscreen players. */
-    val httpFactory: OkHttpDataSource.Factory = OkHttpDataSource.Factory(videoMediaHttp(appContext))
+    val httpFactory by lazy { OkHttpDataSource.Factory(videoMediaHttp(appContext)) }
 
     private var _playerInitialized = false
 
@@ -241,8 +127,40 @@ class SyncedVideoViewModel @Inject constructor(
             }
     }
 
+    // Track transitions also arrive while Now Playing is collapsed or the activity is stopped.
+    internal fun onTrackChanged(state: MusicPlayerState, explicitPlay: Boolean = false) {
+        val entry = state.current?.videoEntry()
+        val queueEntryChanged = if (state.currentQueueEntryId != null && playingQueueEntryId != null) {
+            state.currentQueueEntryId != playingQueueEntryId
+        } else {
+            // The initial snapshot precedes Media3 assigning an ID. Keep any choice made while loading.
+            state.currentIndex != playingIndex &&
+                state.queue.getOrNull(playingIndex)?.videoEntry() == entry
+        }
+        playingIndex = state.currentIndex
+        playingQueueEntryId = state.currentQueueEntryId
+        if (entry == playingEntry && !queueEntryChanged && !explicitPlay) return
+        playingEntry = entry
+        preloadJob?.cancel()
+        dismissVideoPicker()
+        if (currentKey?.first != entry) clearVideo()
+        _isVideoActive.value = entry?.startInVideoMode == true
+    }
+
+    private fun clearVideo() {
+        loadJob?.cancel()
+        alignJob?.cancel()
+        alignedVideoId = null
+        currentKey = null
+        refreshLinks = null
+        _uiState.value = SyncedVideoUiState.Loading
+        if (_playerInitialized) {
+            player.stop()
+            player.clearMediaItems()
+        }
+    }
+
     fun setVideoActive(active: Boolean) {
-        openedAwaitingLoad = active
         _isVideoActive.value = active
         if (active) {
             val nowMs = System.currentTimeMillis()
@@ -253,32 +171,24 @@ class SyncedVideoViewModel @Inject constructor(
         }
     }
 
-    fun isVideoUnavailableFor(
-        title: String,
-        artist: String,
-        videoId: String?,
-        durationMs: Long?,
-        state: SyncedVideoUiState,
-    ): Boolean {
-        // Runs on every FullPlayer recomposition; the key costs two Unicode
-        // normalizations and a prefs read, so only build it when it can matter.
-        if ((state as? SyncedVideoUiState.Error)?.noMatchingVideo != true) return false
-        val selectedVideoId = savedVideoOverride(title, artist)
-        return currentKey == videoRequestKey(title, artist, videoId, durationMs, selectedVideoId)
-    }
+    internal fun stateFor(track: PlayableTrack, state: SyncedVideoUiState): SyncedVideoUiState =
+        if (currentKey?.first == track.videoEntry()) state else SyncedVideoUiState.Loading
+
+    fun isVideoUnavailableFor(track: PlayableTrack, state: SyncedVideoUiState): Boolean =
+        state is SyncedVideoUiState.Error && state.noMatchingVideo && currentKey?.first == track.videoEntry()
 
     /** Readies the video before the tap, only for people likely to want one. */
-    fun preloadVideo(title: String, artist: String, videoId: String?, durationMs: Long? = null) {
+    fun preloadVideo(track: PlayableTrack) {
         preloadJob?.cancel()
         preloadJob = viewModelScope.launch(kotlinx.coroutines.Dispatchers.IO) {
             val lastUsedMs = videoPrefs.getLong(PREF_VIDEO_LAST_USED_MS, -1L).takeIf { it >= 0L }
             val batterySaverOn = appContext.getSystemService(android.os.PowerManager::class.java)?.isPowerSaveMode == true
             val preload = shouldPreloadVideo(lastUsedMs, System.currentTimeMillis(), batterySaverOn)
-            Log.i(TAG, "Preload ${if (preload) "started" else "skipped"} for '$title' (lastUsed=$lastUsedMs batterySaver=$batterySaverOn)")
+            Log.i(TAG, "Preload ${if (preload) "started" else "skipped"} for '${track.title}' (lastUsed=$lastUsedMs batterySaver=$batterySaverOn)")
             if (preload) {
                 kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Main) {
                     if (kotlin.coroutines.coroutineContext[kotlinx.coroutines.Job]?.isActive == true) {
-                        loadVideo(title, artist, videoId, durationMs)
+                        loadVideo(track)
                     }
                 }
             }
@@ -298,71 +208,42 @@ class SyncedVideoViewModel @Inject constructor(
             // The sync loop seeks to the new offset once it lands.
             videoRepository.measureContentOffsetMs(bundle, audioVideoId)?.let { offsetMs ->
                 val ready = _uiState.value as? SyncedVideoUiState.Ready
-                if (ready?.bundle?.videoId == bundle.videoId) {
+                if (isActive && ready?.bundle?.videoId == bundle.videoId) {
                     _uiState.value = ready.copy(bundle = ready.bundle.copy(introOffsetMs = offsetMs))
                 }
             }
         }
     }
 
-    fun loadVideo(title: String, artist: String, videoId: String?, durationMs: Long? = null) {
+    fun loadVideo(track: PlayableTrack) {
         preloadJob?.cancel()
-        val selectedVideoId = savedVideoOverride(title, artist)
-        val key = videoRequestKey(title, artist, videoId, durationMs, selectedVideoId)
-        // The video view only calls this once shown, so opening it on a new song also
-        // changes the key. Only a track change under an already open video should close it.
-        val justOpened = openedAwaitingLoad
-        openedAwaitingLoad = false
-        // A resolve can take several seconds; a second one would reload the player when it lands.
+        val selectedVideoId = track.selectedVideoId { savedVideoOverride(track.title, track.artist) }
+        val key = track.videoEntry() to selectedVideoId
+        // Reattaching a surface or learning the duration must not restart a pending resolve.
         if (currentKey == key && (_uiState.value is SyncedVideoUiState.Ready || loadJob?.isActive == true)) return
-        loadJob?.cancel()
-        alignJob?.cancel()
-        alignedVideoId = null
-        currentAudioVideoId = videoId
-
-        if (currentKey != null && currentKey != key) {
-            // Track changed – reset video toggle and stop player
-            if (!justOpened) _isVideoActive.value = false
-            if (_playerInitialized) {
-                player.stop()
-                player.clearMediaItems()
-            }
-        }
+        clearVideo()
+        currentAudioVideoId = track.videoId
         currentKey = key
         linkRefreshesLeft = MAX_LINK_REFRESHES_PER_SONG
-        refreshLinks = { avoidClientName -> resolveStream(title, artist, videoId, durationMs, selectedVideoId, avoidClientName) }
-        resolveStream(title, artist, videoId, durationMs, selectedVideoId, avoidClientName = null)
+        refreshLinks = { avoidClientName -> resolveStream(track, selectedVideoId, avoidClientName) }
+        resolveStream(track, selectedVideoId, avoidClientName = null)
     }
 
-    private fun videoRequestKey(
-        title: String,
-        artist: String,
-        videoId: String?,
-        durationMs: Long?,
-        selectedVideoId: String?,
-    ): String = "$title|$artist|$videoId|$durationMs|$selectedVideoId"
-
-    private fun resolveStream(
-        title: String,
-        artist: String,
-        videoId: String?,
-        durationMs: Long?,
-        selectedVideoId: String?,
-        avoidClientName: String?,
-    ) {
+    private fun resolveStream(track: PlayableTrack, selectedVideoId: String?, avoidClientName: String?) {
         loadJob = viewModelScope.launch {
             _uiState.value = SyncedVideoUiState.Loading
             videoRepository.resolveVideo(
-                title,
-                artist,
-                videoId,
-                expectedDurationMs = durationMs,
+                track.title,
+                track.artist,
+                track.videoId,
+                expectedDurationMs = track.durationMs,
                 avoidClientName = avoidClientName,
                 selectedVideoId = selectedVideoId,
             )
                 .onSuccess { resolved ->
+                    if (!isActive) return@launch
                     // A saved offset applies before the video starts, so there is no jump.
-                    val savedOffset = videoRepository.savedOffsetMs(resolved, videoId)
+                    val savedOffset = videoRepository.savedOffsetMs(resolved, track.videoId)
                     if (savedOffset != null) Log.i(TAG, "Using saved offset $savedOffset ms for ${resolved.videoId}")
                     val bundle = savedOffset?.let { resolved.copy(introOffsetMs = it) } ?: resolved
                     _uiState.value = SyncedVideoUiState.Ready(
@@ -373,6 +254,7 @@ class SyncedVideoViewModel @Inject constructor(
                     startAlignmentIfNeeded()
                 }
                 .onFailure { error ->
+                    if (!isActive) return@launch
                     _uiState.value = SyncedVideoUiState.Error(
                         message = error.message ?: "Unable to resolve video stream",
                         noMatchingVideo = error.message?.startsWith("No verified music video found") == true,
@@ -458,20 +340,19 @@ class SyncedVideoViewModel @Inject constructor(
         return true
     }
 
-    fun retry(title: String, artist: String, videoId: String?, durationMs: Long? = null) {
-        videoRepository.invalidate(videoId)
+    fun retry(track: PlayableTrack) {
+        videoRepository.invalidate(track.videoId)
         currentKey = null
-        loadVideo(title, artist, videoId, durationMs)
+        loadVideo(track)
     }
 
-    fun openVideoPicker(title: String, artist: String, videoId: String?, durationMs: Long?) {
+    fun openVideoPicker(request: PlayableTrack) {
         videoSearchJob?.cancel()
-        val request = VideoPickerRequest(title, artist, videoId, durationMs)
         videoPickerRequest = request
         _videoPickerState.value = VideoPickerUiState.Loading
         videoSearchJob = viewModelScope.launch {
             val candidates = runCatching {
-                videoRepository.searchVideoCandidates(title, artist, durationMs)
+                videoRepository.searchVideoCandidates(request.title, request.artist, request.durationMs)
             }.getOrElse { error ->
                 if (videoPickerRequest == request) {
                     _videoPickerState.value = VideoPickerUiState.Error(error.message ?: "Could not search videos")
@@ -481,7 +362,7 @@ class SyncedVideoViewModel @Inject constructor(
             if (videoPickerRequest != request || _videoPickerState.value != VideoPickerUiState.Loading) return@launch
             _videoPickerState.value = VideoPickerUiState.Results(
                 candidates = candidates,
-                savedVideoId = savedVideoOverride(title, artist),
+                savedVideoId = savedVideoOverride(request.title, request.artist),
             )
         }
     }
@@ -507,16 +388,14 @@ class SyncedVideoViewModel @Inject constructor(
         val request = videoPickerRequest ?: return
         videoOverridePrefs.edit().putString(videoOverrideKey(request.title, request.artist), videoId).apply()
         dismissVideoPicker()
-        currentKey = null
-        loadVideo(request.title, request.artist, request.audioVideoId, request.durationMs)
+        loadVideo(request)
     }
 
     fun clearVideoOverride() {
         val request = videoPickerRequest ?: return
         videoOverridePrefs.edit().remove(videoOverrideKey(request.title, request.artist)).apply()
         dismissVideoPicker()
-        currentKey = null
-        loadVideo(request.title, request.artist, request.audioVideoId, request.durationMs)
+        loadVideo(request)
     }
 
     private fun savedVideoOverride(title: String, artist: String): String? =

@@ -1,5 +1,7 @@
 package com.lastwave.app.ui.settings
 
+import com.lastwave.app.ui.skin.SkinCard
+import com.lastwave.app.ui.skin.SkinCornerShape
 import androidx.compose.ui.platform.LocalContext
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -28,12 +30,12 @@ import androidx.compose.material.icons.rounded.Extension
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
+import com.lastwave.app.ui.theme.ThemedIcon as Icon
+import com.lastwave.app.ui.theme.ThemedIconButton as IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHostState
-import androidx.compose.material3.Switch
+import com.lastwave.app.ui.theme.ThemedSwitch as Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import com.lastwave.app.ui.common.ExpressiveInlineLoadingIndicator
@@ -59,9 +61,9 @@ import com.lastwave.app.ui.player.MiniPlayerAwareSnackbarHost
 import androidx.compose.material.icons.rounded.Cloud
 import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material.icons.rounded.MusicNote
-import androidx.compose.material3.AlertDialog
+import com.lastwave.app.ui.skin.SkinAlertDialog as AlertDialog
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.TextButton
+import com.lastwave.app.ui.theme.ThemedTextButton as TextButton
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import com.lastwave.app.data.addon.AddonHealth
@@ -191,8 +193,8 @@ fun ModulesScreen(
 
             itemsIndexed(httpAddons, key = { _, it -> it.id }) { index, addon ->
                 val health = addonHealthMap[addon.id]
-                Card(
-                    shape = RoundedCornerShape(20.dp),
+                SkinCard(
+                    shape = SkinCornerShape(20.dp),
                     modifier = Modifier.fillMaxWidth(),
                     colors = CardDefaults.cardColors(
                         containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.6f),
@@ -293,8 +295,8 @@ fun ModulesScreen(
 
 
             item {
-                Card(
-                    shape = RoundedCornerShape(20.dp),
+                SkinCard(
+                    shape = SkinCornerShape(20.dp),
                     colors = CardDefaults.cardColors(
                         containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.6f),
                     ),
@@ -330,8 +332,8 @@ fun ModulesScreen(
 
             if (httpAddons.size > 1) {
                 item {
-                    Card(
-                        shape = RoundedCornerShape(20.dp),
+                    SkinCard(
+                        shape = SkinCornerShape(20.dp),
                         modifier = Modifier.fillMaxWidth(),
                         colors = CardDefaults.cardColors(
                             containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.6f),
@@ -358,13 +360,13 @@ fun ModulesScreen(
             }
 
             item {
-                Card(
+                SkinCard(
                     onClick = {
                         editingAddonId = null
                         addonInputText = ""
                         showAddonDialog = true
                     },
-                    shape = RoundedCornerShape(20.dp),
+                    shape = SkinCornerShape(20.dp),
                     colors = CardDefaults.cardColors(
                         containerColor = if (httpAddons.isEmpty()) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.35f),
                     ),
@@ -416,9 +418,9 @@ fun ModulesScreen(
             }
 
             item {
-                Card(
+                SkinCard(
                     onClick = { if (!busy) com.lastwave.app.ui.common.launchSafely(picker, arrayOf("*/*"), textContext) },
-                    shape = RoundedCornerShape(20.dp),
+                    shape = SkinCornerShape(20.dp),
                     colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.secondaryContainer),
                     modifier = Modifier.fillMaxWidth(),
                 ) {
@@ -478,8 +480,8 @@ private fun ModuleRow(
     val textContext = LocalContext.current
 
     val manifest = module.manifest
-    Card(
-        shape = RoundedCornerShape(18.dp),
+    SkinCard(
+        shape = SkinCornerShape(18.dp),
         modifier = Modifier.fillMaxWidth(),
     ) {
         Row(

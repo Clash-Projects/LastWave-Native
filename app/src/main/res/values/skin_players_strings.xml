@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="skin_players_title">Player style</string>
+    <string name="skin_players_player">Player</string>
+    <string name="skin_players_style">Style</string>
+</resources>

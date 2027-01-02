@@ -44,13 +44,13 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.tasks.await
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 import java.io.ByteArrayOutputStream
 import javax.inject.Inject
 import javax.inject.Singleton
 import kotlin.math.abs
-import kotlin.math.roundToInt
 
 @Singleton
 class PhoneWearableBridge @Inject constructor(
@@ -73,6 +73,7 @@ class PhoneWearableBridge @Inject constructor(
     private val visibleNodes = mutableSetOf<String>()
     private var observers: Job? = null
     private var cachedLyrics: WearLyricsPayload? = null
+    private var handover: Job? = null
     private val artworkCache = object : LinkedHashMap<String, Asset?>(16, 0.75f, true) {
         override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, Asset?>): Boolean = size > 24
     }
@@ -167,7 +168,7 @@ class PhoneWearableBridge @Inject constructor(
         return WearPlaybackState(
             songId = current?.wearId(), title = current?.title.orEmpty().take(500),
             artist = current?.artist.orEmpty().take(500), album = current?.album.orEmpty().take(500),
-            artworkUrl = current?.artworkUrl.smallArtwork()?.let {
+            artworkUrl = current?.artworkUrl.smallArtwork(PLAYING_ARTWORK_PX)?.let {
                 if (it.length <= 2_048) it else "wear-art:playing:${current?.wearId()}"
             }, isPlaying = state.isPlaying,
             isBuffering = state.isBuffering, positionMs = state.positionMs, durationMs = state.durationMs,
@@ -266,22 +267,64 @@ class PhoneWearableBridge @Inject constructor(
         )
     }
     override suspend fun lyrics(request: WearLyricsRequest): WearLyricsPayload = withContext(Dispatchers.IO) {
-        val current = player.state.value.current
-        if (current == null || current.wearId() != request.songId) return@withContext WearLyricsPayload(request.songId)
+        val playing = player.state.value.current?.takeIf { it.wearId() == request.songId }
+        val song = playing ?: watchSong(request.songId, request.title, request.artist, request.album)
+        if (song.title.isBlank()) return@withContext WearLyricsPayload(request.songId)
         var payload = cachedLyrics?.takeIf { it.songId == request.songId }
         if (payload == null) {
-            val result = lyricsProvider.get().getLyrics(title = current.title, artist = current.artist, album = current.album,
-                durationSeconds = (player.state.value.durationMs / 1000).toInt().takeIf { it > 0 },
-                wordByWord = false, videoId = current.videoId, localAudioUrl = current.playbackUrl)
+            val result = lyricsProvider.get().getLyrics(title = song.title, artist = song.artist, album = song.album,
+                durationSeconds = if (playing != null) (player.state.value.durationMs / 1000).toInt().takeIf { it > 0 } else request.durationSec,
+                wordByWord = false, videoId = song.videoId, localAudioUrl = song.playbackUrl)
             payload = if (result is LyricsResult.Success) WearLyricsPayload(songId = request.songId,
                 isSynced = result.isSynced, lines = result.lines.map { WearLyricLine(it.timeMs, it.text.take(1_000)) },
                 plainLyrics = result.plainLyrics ?: result.lines.joinToString("\n") { it.text },
                 isInstrumental = result.isInstrumental, source = result.source) else WearLyricsPayload(request.songId)
-            if (player.state.value.current?.wearId() == request.songId) cachedLyrics = payload
+            cachedLyrics = payload
         }
         val offset = settingsPreferences.settings.first().lyricsOffsetMs
         payload.windowAt(request.positionMs + offset).let { window ->
             window.copy(lines = window.lines.map { it.copy(timeMs = (it.timeMs - offset).coerceAtLeast(0)) })
+        }
+    }
+
+    override suspend fun like(request: WearLikeRequest): WearLikeState = withContext(Dispatchers.Main.immediate) {
+        val song = player.state.value.current?.takeIf { it.wearId() == request.songId }
+            ?: watchSong(request.songId, request.title, request.artist)
+        val liked = when {
+            song.title.isBlank() -> false
+            request.toggle -> trackLikeController.toggle(song)
+            else -> trackLikeController.isLiked(song)
+        }
+        WearLikeState(request.songId, liked)
+    }
+
+    /** Goes on with the song the watch was playing: in the queue when it is there, else in its playlist, else alone. */
+    private suspend fun continueFromWatch(command: PlaybackCommand) {
+        val songId = command.songId ?: return
+        val position = command.positionMs?.coerceAtLeast(0L) ?: 0L
+        val state = player.state.value
+        if (state.current?.wearId() == songId) {
+            player.seekTo(position)
+            player.resume()
+            return
+        }
+        val queued = state.queue.indexOfFirst { it.wearId() == songId }
+        val (title, tracks) = if (queued < 0 && command.playlistId != null) playlistTracks(command.playlistId!!) else "" to emptyList<PlayableTrack>()
+        val listed = tracks.indexOfFirst { it.wearId() == songId }
+        when {
+            queued >= 0 -> player.seekToQueueItem(queued)
+            listed >= 0 -> player.playQueue(tracks, startIndex = listed, sourceLabel = title)
+            command.title.isNullOrBlank() -> return
+            else -> {
+                player.play(watchSong(songId, command.title!!, command.artist.orEmpty()), sourceLabel = "Watch", startPositionMs = position)
+                return
+            }
+        }
+        // The song starts from the beginning and only accepts a place once it plays.
+        handover?.cancel()
+        handover = scope.launch {
+            withTimeoutOrNull(15_000L) { player.state.first { it.current?.wearId() == songId && it.isPlaying } } ?: return@launch
+            player.seekTo(position)
         }
     }
 
@@ -304,10 +347,7 @@ class PhoneWearableBridge @Inject constructor(
                 audioManager.adjustStreamVolume(AudioManager.STREAM_MUSIC,
                     if (it > 0) AudioManager.ADJUST_RAISE else AudioManager.ADJUST_LOWER, 0)
             }
-            PlaybackCommand.Action.SET_VOLUME -> command.volumeFraction?.takeIf { it.isFinite() }?.let {
-                audioManager.setStreamVolume(AudioManager.STREAM_MUSIC,
-                    (it.coerceIn(0f, 1f) * audioManager.getStreamMaxVolume(AudioManager.STREAM_MUSIC)).roundToInt(), 0)
-            }
+            PlaybackCommand.Action.CONTINUE_ON_PHONE -> continueFromWatch(command)
             PlaybackCommand.Action.PLAY_QUEUE_INDEX -> {
                 command.queueTargetIndex(player.state.value.queue)?.let { player.seekToQueueItem(it) }
             }
@@ -338,24 +378,25 @@ class PhoneWearableBridge @Inject constructor(
             require(payload.toByteArray(Charsets.UTF_8).size <= 90_000)
             val request = PutDataMapRequest.create(path)
             request.dataMap.putString("payload", payload)
-            artwork?.let { uri -> artworkAsset(uri)?.let { request.dataMap.putAsset("artwork", it) } }
+            artwork?.let { uri -> artworkAsset(uri, PLAYING_ARTWORK_PX)?.let { request.dataMap.putAsset("artwork", it) } }
             for ((key, uri) in artworkItems) artworkAsset(uri)?.let { request.dataMap.putAsset(key, it) }
             dataClient.putDataItem(request.asPutDataRequest().setUrgent()).await()
             Unit
         }
 
-    private suspend fun artworkAsset(uri: String): Asset? {
-        synchronized(artworkCache) { if (artworkCache.containsKey(uri)) return artworkCache[uri] }
+    private suspend fun artworkAsset(uri: String, px: Int = LIST_ARTWORK_PX): Asset? {
+        val key = "$px:$uri"
+        synchronized(artworkCache) { if (artworkCache.containsKey(key)) return artworkCache[key] }
         val result = context.imageLoader.execute(
-            ImageRequest.Builder(context).data(uri).size(96).allowHardware(false).build(),
+            ImageRequest.Builder(context).data(uri).size(px).allowHardware(false).build(),
         )
-        val asset = (result as? SuccessResult)?.drawable?.toBitmap(96, 96)?.let { bitmap ->
+        val asset = (result as? SuccessResult)?.drawable?.toBitmap(px, px)?.let { bitmap ->
             ByteArrayOutputStream().use { bytes ->
                 bitmap.compress(android.graphics.Bitmap.CompressFormat.JPEG, 70, bytes)
                 Asset.createFromBytes(bytes.toByteArray())
             }
         }
-        synchronized(artworkCache) { artworkCache[uri] = asset }
+        synchronized(artworkCache) { artworkCache[key] = asset }
         return asset
     }
 
@@ -383,7 +424,17 @@ private fun PlayableTrack.toWearTrackItem() = WearTrackItem(id = wearId(), title
 private fun DownloadedTrackEntity.toPhoneTrack() = PlayableTrack(title = title, artist = artist, album = album,
     artworkUrl = artworkUrl, internalTrackId = trackKey, playbackUrl = mediaStoreUri ?: filePath, durationMs = durationMs)
 
-private fun String?.smallArtwork(): String? = this?.replace(Regex("=w\\d+-h\\d+"), "=w96-h96")
+private const val LIST_ARTWORK_PX = 96
+/** The playing song's cover fills the watch screen. */
+private const val PLAYING_ARTWORK_PX = 320
+
+private fun String?.smallArtwork(px: Int = LIST_ARTWORK_PX): String? = this?.replace(Regex("=w\\d+-h\\d+"), "=w$px-h$px")
+
+private val VIDEO_ID = Regex("[A-Za-z0-9_-]{11}")
+
+/** A song only the watch is playing. Its id is a YouTube id, or one that means nothing outside the watch. */
+internal fun watchSong(songId: String, title: String, artist: String, album: String? = null) =
+    PlayableTrack(title = title, artist = artist, album = album, videoId = songId.takeIf(VIDEO_ID::matches))
 
 internal fun PlaybackCommand.queueTargetIndex(queue: List<PlayableTrack>): Int? {
     val index = trackIndex ?: return null

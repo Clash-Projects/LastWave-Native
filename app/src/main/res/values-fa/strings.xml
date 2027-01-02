@@ -2,8 +2,6 @@
 <resources>
     <string name="widget_name">پخش‌کننده LastWave</string>
     <string name="widget_description">تصویر جلد، جزئیات قطعه و کنترل‌های پخش برای هر برنامه رسانه</string>
-    <string name="widget_obsidian_name">شیشه ابسیدین LastWave</string>
-    <string name="widget_obsidian_description">پخش‌کننده شیشه‌ای ابسیدین مات با عمق نیمه‌شفاف و حاشیه کریستالی</string>
     <!-- Wave home-screen widgets -->
     <string name="wave_widget_strip_name">نوار LastWave · 3×1–4×1</string>
     <string name="wave_widget_strip_description">پخش‌کننده تمام‌جلد با دکمه‌های پسندیدن، قبلی، پخش، بعدی و پخش تصادفی؛ تغییر اندازه بین 3×1 و 4×1</string>
@@ -192,7 +190,7 @@
     <string name="settings_studio_clarity_on">صدای شفاف و باز • جزئیات هوایی • تفکیک عمیق و تمیز</string>
     <string name="settings_studio_clarity_off">خروجی اصلی بدون تغییر</string>
     <string name="settings_canvas_enabled">کانواس متحرک آلبوم</string>
-    <string name="settings_canvas_enabled_sub">پخش حلقه‌های کاور متحرک از Apple Music، Tidal و جامعه کاربران</string>
+    <string name="settings_canvas_enabled_sub">پخش حلقه‌های کاور متحرک از Apple Music و جامعه کاربران</string>
     <string name="settings_canvas_full_bleed">کاور تمام‌صفحه</string>
     <string name="settings_canvas_full_bleed_sub">کاور تمام‌صفحه لبه به لبه برای قطعات ثابت و متحرک</string>
     <string name="settings_canvas_gradient_blur">مات‌شدگی گرادیانت روی کانواس</string>
@@ -682,7 +680,6 @@
     <string name="artist_sort_recent">اخیر</string>
     <string name="artist_sort_known">آهنگ هایی که می شناسم</string>
     <string name="pl_filter_all">همه</string>
-    <string name="pl_filter_generated">تولید شده است</string>
     <string name="pl_filter_ytmusic">YT Music</string>
     <string name="pl_filter_spotify">Spotify</string>
     <string name="pl_filter_imported">وارداتی</string>

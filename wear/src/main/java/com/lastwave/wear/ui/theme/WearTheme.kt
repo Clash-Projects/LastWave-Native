@@ -1,12 +1,8 @@
 package com.lastwave.wear.ui.theme
 
 import android.graphics.drawable.BitmapDrawable
-import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.core.tween
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -27,8 +23,6 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
 private val DefaultAccent = Color(0xFFFF6B6B)
-
-val LocalArtworkAccentColor = compositionLocalOf { DefaultAccent }
 
 private fun buildOledColorScheme(accent: Color): ColorScheme {
     val hsl = FloatArray(3)
@@ -113,19 +107,11 @@ fun LastWaveWearTheme(
         targetAccent = extracted ?: DefaultAccent
     }
 
-    val animatedAccent by animateColorAsState(
-        targetValue = targetAccent,
-        animationSpec = tween(durationMillis = 450),
-        label = "wearAccent",
-    )
-
     val colorScheme = remember(targetAccent) { buildOledColorScheme(targetAccent) }
 
-    CompositionLocalProvider(LocalArtworkAccentColor provides animatedAccent) {
-        MaterialTheme(
-            colorScheme = colorScheme,
-            motionScheme = MotionScheme.expressive(),
-            content = content,
-        )
-    }
+    MaterialTheme(
+        colorScheme = colorScheme,
+        motionScheme = MotionScheme.expressive(),
+        content = content,
+    )
 }

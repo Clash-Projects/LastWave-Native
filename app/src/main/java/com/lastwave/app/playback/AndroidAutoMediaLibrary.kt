@@ -181,7 +181,8 @@ class AndroidAutoMediaLibrary @Inject constructor(
 
         val tracks = searchTracks(cleanQuery)
         if (tracks.isEmpty()) return false
-        player.playQueue(tracks, sourceLabel = "Voice search: $cleanQuery")
+        // The other results are versions of the same song, not what to play next.
+        player.play(tracks.first(), sourceLabel = "Voice search: $cleanQuery")
         return true
     }
 
@@ -285,8 +286,8 @@ class AndroidAutoMediaLibrary @Inject constructor(
         val token = parts.getOrNull(0) ?: return false
         val index = parts.getOrNull(1)?.toIntOrNull() ?: return false
         val tracks = synchronized(searchQueues) { searchQueues[token] } ?: return false
-        if (index !in tracks.indices) return false
-        player.playQueue(tracks, startIndex = index, sourceLabel = "Android Auto Search")
+        val track = tracks.getOrNull(index) ?: return false
+        player.play(track, sourceLabel = "Android Auto Search")
         return true
     }
 
@@ -366,9 +367,8 @@ class AndroidAutoMediaLibrary @Inject constructor(
         MediaBrowserCompat.MediaItem.FLAG_PLAYABLE,
     )
 
-    private fun appIconUri(): Uri = Uri.parse(
-        "android.resource://${context.packageName}/${com.lastwave.app.R.drawable.ic_car_attribution}",
-    )
+    private fun appIconUri(): Uri =
+        com.lastwave.app.playback.auto.AndroidAutoItems.iconUri(context, com.lastwave.app.R.drawable.ic_car_attribution)
 
     private fun trackCountLabel(count: Int) = if (count == 1) "1 track" else "$count tracks"
 

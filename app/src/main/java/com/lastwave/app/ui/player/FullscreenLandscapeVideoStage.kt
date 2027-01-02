@@ -1,5 +1,7 @@
 package com.lastwave.app.ui.player
 
+import com.lastwave.app.ui.theme.LiquidSlider
+import com.lastwave.app.ui.skin.SkinCornerShape
 import android.os.SystemClock
 import androidx.compose.animation.scaleIn
 import androidx.compose.foundation.BorderStroke
@@ -60,10 +62,9 @@ import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.Pause
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.Replay10
-import androidx.compose.material3.FilledTonalButton
-import androidx.compose.material3.Icon
+import com.lastwave.app.ui.theme.ThemedFilledTonalButton as FilledTonalButton
+import com.lastwave.app.ui.theme.ThemedIcon as Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -124,7 +125,8 @@ fun FullscreenLandscapeVideoStage(
     val textContext = LocalContext.current
 
     val context = LocalContext.current
-    val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    val videoState by viewModel.uiState.collectAsStateWithLifecycle()
+    val uiState = viewModel.stateFor(track, videoState)
     val playerState by musicPlayer.stateWithoutProgress.collectAsStateWithLifecycle()
     val progressState by musicPlayer.progressState.collectAsStateWithLifecycle()
 
@@ -138,8 +140,8 @@ fun FullscreenLandscapeVideoStage(
     val coroutineScope = rememberCoroutineScope()
     var lastHardSeekTime by remember { mutableLongStateOf(0L) }
 
-    LaunchedEffect(track.videoId, track.title, track.durationMs) {
-        viewModel.loadVideo(track.title, track.artist, track.videoId, track.durationMs)
+    LaunchedEffect(track.videoEntry()) {
+        viewModel.loadVideo(track)
     }
 
     // Auto-hide controls in fullscreen after 3.5s
@@ -221,14 +223,16 @@ fun FullscreenLandscapeVideoStage(
 
     val syncActive = playerState.isPlaying && rememberIsForeground()
 
-    // Load stream into video player
-    LaunchedEffect(uiState, introOffsetMs) {
+    // Consecutive copies can share a URL even after the renderer has reached STATE_ENDED.
+    LaunchedEffect(uiState, introOffsetMs, playerState.currentQueueEntryId ?: playerState.currentIndex) {
         val state = uiState
         if (state is SyncedVideoUiState.Ready) {
             val stream = state.activeStream
             val currentMediaUri = videoPlayer.currentMediaItem?.localConfiguration?.uri?.toString()
             // Idle means the last attempt failed, so the same URI still needs loading.
             if (currentMediaUri == state.playbackUri && videoPlayer.playbackState != Player.STATE_IDLE) {
+                val target = (musicPlayer.currentPositionMs() + introOffsetMs).coerceAtLeast(0L)
+                if (abs(videoPlayer.currentPosition - target) > 100L) videoPlayer.seekTo(target)
                 videoPlayer.playWhenReady = syncActive
                 return@LaunchedEffect
             }
@@ -355,7 +359,7 @@ fun FullscreenLandscapeVideoStage(
                     )
                     Spacer(Modifier.height(12.dp))
                     FilledTonalButton(
-                        onClick = { viewModel.retry(track.title, track.artist, track.videoId, track.durationMs) },
+                        onClick = { viewModel.retry(track) },
                     ) {
                         Text(textContext.getString(R.string.video_retry))
                     }
@@ -401,7 +405,7 @@ fun FullscreenLandscapeVideoStage(
             Box(
                 modifier = Modifier
                     .fillMaxSize()
-                    .clip(RoundedCornerShape(topStart = 0.dp, bottomStart = 0.dp, topEnd = 70.dp, bottomEnd = 70.dp))
+                    .clip(SkinCornerShape(topStart = 0.dp, bottomStart = 0.dp, topEnd = 70.dp, bottomEnd = 70.dp))
                     .background(Color.Black.copy(alpha = 0.65f)),
                 contentAlignment = Alignment.Center,
             ) {
@@ -425,7 +429,7 @@ fun FullscreenLandscapeVideoStage(
             Box(
                 modifier = Modifier
                     .fillMaxSize()
-                    .clip(RoundedCornerShape(topEnd = 0.dp, bottomEnd = 0.dp, topStart = 70.dp, bottomStart = 70.dp))
+                    .clip(SkinCornerShape(topEnd = 0.dp, bottomEnd = 0.dp, topStart = 70.dp, bottomStart = 70.dp))
                     .background(Color.Black.copy(alpha = 0.65f)),
                 contentAlignment = Alignment.Center,
             ) {
@@ -498,7 +502,7 @@ fun FullscreenLandscapeVideoStage(
 
                 // Live Sync Tag
                 Surface(
-                    shape = RoundedCornerShape(50),
+                    shape = SkinCornerShape(50),
                     color = Color.Black.copy(alpha = 0.55f),
                     border = BorderStroke(0.8.dp, Color.White.copy(alpha = 0.20f)),
                 ) {
@@ -526,8 +530,8 @@ fun FullscreenLandscapeVideoStage(
                 }
 
                 Spacer(Modifier.width(8.dp))
-                Surface(
-                    onClick = { viewModel.openVideoPicker(track.title, track.artist, track.videoId, track.durationMs) },
+                if (!track.startInVideoMode) Surface(
+                    onClick = { viewModel.openVideoPicker(track) },
                     shape = CircleShape,
                     color = Color.Black.copy(alpha = 0.55f),
                     border = BorderStroke(0.8.dp, Color.White.copy(alpha = 0.20f)),
@@ -544,7 +548,7 @@ fun FullscreenLandscapeVideoStage(
                 if (uiState is SyncedVideoUiState.Ready) {
                     Surface(
                         onClick = { showQualityDialog = true },
-                        shape = RoundedCornerShape(50),
+                        shape = SkinCornerShape(50),
                         color = Color.Black.copy(alpha = 0.55f),
                         border = BorderStroke(0.8.dp, Color.White.copy(alpha = 0.20f)),
                     ) {
@@ -738,7 +742,7 @@ fun FullscreenLandscapeVideoStage(
                         color = Color.White.copy(alpha = 0.9f),
                     )
 
-                    Slider(
+                    LiquidSlider(
                         value = sliderValue,
                         onValueChange = {
                             isUserScrubbing = true
@@ -800,5 +804,5 @@ fun FullscreenLandscapeVideoStage(
             onDismiss = { showQualityDialog = false },
         )
     }
-    VideoCandidatePickerDialog(viewModel, track)
+    if (!track.startInVideoMode) VideoCandidatePickerDialog(viewModel, track)
 }

@@ -2,8 +2,6 @@
 <resources>
     <string name="widget_name">LastWave Afspiller</string>
     <string name="widget_description">Artwork, spordetaljer og afspilningskontrol for hver medieapp</string>
-    <string name="widget_obsidian_name">LastWave Obsidiansk Glas</string>
-    <string name="widget_obsidian_description">Frosted obsidian glas spiller med gennemskinnelig dybde og krystal rand</string>
     <!-- Wave home-screen widgets -->
     <string name="wave_widget_strip_name">LastWave Strip · 3×1–4×1</string>
     <string name="wave_widget_strip_description">Full-cover spiller med lignende, tidligere, spille, næste og shuffle; ændre størrelse mellem 3×1 og 4×1</string>
@@ -192,7 +190,7 @@
     <string name="settings_studio_clarity_on">Krystalklar åben lyd • luftige detaljer • dyb ren adskillelse</string>
     <string name="settings_studio_clarity_off">Oprindelig uformet output</string>
     <string name="settings_canvas_enabled">Animeret Albumlærred</string>
-    <string name="settings_canvas_enabled_sub">Stream motion artwork loops fra Apple Music, Tidal og community</string>
+    <string name="settings_canvas_enabled_sub">Stream motion artwork loops fra Apple Music og community</string>
     <string name="settings_canvas_full_bleed">Fuldskærms Kunstværker</string>
     <string name="settings_canvas_full_bleed_sub">Fuldskærms kant-til-kant-grafik for statiske og animerede spor</string>
     <string name="settings_canvas_gradient_blur">Gradient sløring på lærred</string>
@@ -682,7 +680,6 @@
     <string name="artist_sort_recent">Seneste</string>
     <string name="artist_sort_known">Sange som jeg kender</string>
     <string name="pl_filter_all">Alle</string>
-    <string name="pl_filter_generated">Genereret</string>
     <string name="pl_filter_ytmusic">YT Musik</string>
     <string name="pl_filter_spotify">Spotify</string>
     <string name="pl_filter_imported">Importeret</string>

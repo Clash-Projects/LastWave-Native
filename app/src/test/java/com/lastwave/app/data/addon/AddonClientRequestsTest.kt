@@ -69,6 +69,8 @@ class AddonClientRequestsTest {
         assertThat(AddonClient.matchQuality("lossless", listOf("mp3", "flac"))).isEqualTo("flac")
         assertThat(AddonClient.matchQuality("hi_res", listOf("LOSSLESS", "HIGH"))).isEqualTo("LOSSLESS")
         assertThat(AddonClient.matchQuality("high", listOf("LOSSLESS"))).isNull()
+        assertThat(AddonClient.matchQuality("atmos", listOf("HIGH", "LOSSLESS", "HI_RES_LOSSLESS"))).isEqualTo("HI_RES_LOSSLESS")
+        assertThat(AddonClient.matchQuality("atmos", listOf("HIGH", "DOLBY_ATMOS"))).isEqualTo("DOLBY_ATMOS")
         assertThat(AddonClient.busyWaitMs("30")).isEqualTo(2_000L)
         assertThat(AddonClient.busyWaitMs(null)).isEqualTo(1_000L)
     }

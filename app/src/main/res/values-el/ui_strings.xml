@@ -101,7 +101,7 @@
     <string name="player_android_native_haptics" formatted="false">"Αρρενωπή ιθαγενική απτική"</string>
     <string name="profile_settings_sub" formatted="false">"Προτιμήσεις εφαρμογών και επιλογές ήχου"</string>
     <string name="set_scrobbler_browser_approval_sub" formatted="false">"Εγκρίνετε στον περιηγητή σας. Μπορείτε να αποσυνδεθείτε οποιαδήποτε στιγμή - Τα στατιστικά συνεχίζουν να λειτουργούν τοπικά."</string>
-    <string name="set_prefer_canvas_sub" formatted="false">"Ρωτήστε το Spotify πρώτα, πριν από το Apple Music, Tidal και κοινότητα έργα τέχνης"</string>
+    <string name="set_prefer_canvas_sub" formatted="false">"Ρωτήστε το Spotify πρώτα, πριν από το Apple Music και κοινότητα έργα τέχνης"</string>
     <string name="player_audio_controls" formatted="false">"Στοιχεία ελέγχου ήχου"</string>
     <string name="set_automix" formatted="false">"AutoMix"</string>
     <string name="set_autoplay_similar_songs" formatted="false">"Αυτόματη αναπαραγωγή παρόμοιων τραγουδιών"</string>
@@ -267,7 +267,6 @@
     <string name="player_speed_and_pitch" formatted="false">"Ταχύτητα &amp; Πίσσα"</string>
     <string name="set_spotify_account" formatted="false">"Λογαριασμός Spotify"</string>
     <string name="set_canvas" formatted="false">"Spotify Canvas (βίντεο υποβάθρου looping)"</string>
-    <string name="set_standard_320_kbps_mp3" formatted="false">"Πρότυπο (320 kbps MP3)"</string>
     <string name="player_standard_definition" formatted="false">"Τυπική Ορισμός"</string>
     <string name="set_standard_quality" formatted="false">"Τυπική Ποιότητα"</string>
     <string name="player_standby_deck_empty" formatted="false">"Κενή Τράπουλα Σε Αναμονή"</string>
@@ -325,7 +324,6 @@
     <string name="set_import" formatted="false">"Οι Λίστες Spotify"</string>
     <string name="profile_top_artists_tracks_recaps" formatted="false">"Οι κορυφαίοι καλλιτέχνες, κομμάτια &amp; recaps"</string>
     <string name="set_youtube_music_account" formatted="false">"Λογαριασμός Μουσικής Youtube"</string>
-    <string name="set_download_quality_fallback_sub" formatted="false">"Οι λήψεις YouTube Music είναι αυστηρά όπως (ποτέ αναβαθμίσεις). Οι λήψεις Dolby Atmos μόνο όταν είναι επιλεγμένες — αλλιώς δεν γίνεται ποτέ λήψη. Ο Atmos επιστρέφει στο Hi-Res → CD → 320 kbps → YouTube."</string>
     <string name="set_streaming_quality_fallback_sub" formatted="false">"Το YouTube Music παίζει αυστηρά όπως είναι (ποτέ αναβαθμίσεις). Dolby Atmos παίζει μόνο όταν είναι επιλεγμένο — αλλιώς δεν παίζει ποτέ. Ο Atmos πέφτει πίσω στο Hi-Res → CD → 320 kbps → YouTube."</string>
     <string name="player_youtube_video_link_or_id" formatted="false">"Σύνδεσμος βίντεο YouTube ή ID"</string>
     <string name="pl_value_folders">"Φάκελοι %1$s"</string>

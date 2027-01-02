@@ -11,6 +11,7 @@ import com.google.android.gms.wearable.DataMapItem
 import com.google.android.gms.wearable.Node
 import com.google.android.gms.wearable.Wearable
 import com.lastwave.core.sync.PlaybackCommand
+import com.lastwave.core.sync.WearLikeRequest
 import com.lastwave.core.sync.WearLyricsRequest
 import com.lastwave.core.sync.WearPlaylistTracksRequest
 import com.lastwave.core.sync.WearPlaylistTracksResponse
@@ -156,8 +157,6 @@ class WearSyncClient(context: Context, private val repository: WearRepository) {
         return nodes
     }
 
-    suspend fun refreshPhoneConnection(): Boolean = connectedPhoneNodes().isNotEmpty()
-
     suspend fun sendCommand(command: PlaybackCommand): Boolean =
         sendRequest(WearableProtocol.PATH_COMMAND, json.encodeToString(command))
 
@@ -225,6 +224,10 @@ class WearSyncClient(context: Context, private val repository: WearRepository) {
             }
         }
     }
+
+    /** Only the phone knows what is liked. [toggle] changes it first. */
+    suspend fun requestLike(songId: String, title: String, artist: String, toggle: Boolean = false): Boolean =
+        sendRequest(WearableProtocol.PATH_LIKE_REQUEST, json.encodeToString(WearLikeRequest(songId, title, artist, toggle)))
 
     suspend fun requestLyrics(
         songId: String,

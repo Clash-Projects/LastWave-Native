@@ -1,10 +1,20 @@
 @file:OptIn(
     androidx.compose.material3.ExperimentalMaterial3Api::class,
     androidx.compose.foundation.ExperimentalFoundationApi::class,
+    androidx.compose.foundation.layout.ExperimentalLayoutApi::class,
 )
 
 package com.lastwave.app.ui.playlist
 
+import com.lastwave.app.ui.common.elasticEdges
+import com.lastwave.app.ui.theme.liquidGlassSource
+import com.lastwave.app.ui.theme.rememberBackdrop
+import com.lastwave.app.ui.theme.isLiquidGlassBackdropSupported
+import com.lastwave.app.data.localmusic.DeleteResult
+import com.lastwave.app.ui.theme.headerLiquidGlass
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.material.icons.rounded.QueuePlayNext
+import com.lastwave.app.ui.skin.SkinCornerShape
 import android.Manifest
 import android.content.Context
 import android.content.pm.PackageManager
@@ -36,6 +46,8 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.isImeVisible
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBars
@@ -80,42 +92,46 @@ import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.Shuffle
 import androidx.compose.material.icons.rounded.Tune
 import androidx.compose.material.icons.rounded.FavoriteBorder
-import androidx.compose.material3.AlertDialog
+import com.lastwave.app.ui.skin.SkinAlertDialog as AlertDialog
 import androidx.compose.material3.Button
-import androidx.compose.material3.DropdownMenu
+import com.lastwave.app.ui.skin.SkinDropdownMenu as DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.FilledTonalButton
-import androidx.compose.material3.FilledTonalIconButton
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
+import com.lastwave.app.ui.theme.ThemedFilledTonalButton as FilledTonalButton
+import com.lastwave.app.ui.theme.ThemedFilledTonalIconButton as FilledTonalIconButton
+import com.lastwave.app.ui.theme.ThemedIcon as Icon
+import com.lastwave.app.ui.theme.ThemedIconButton as IconButton
 import androidx.compose.material3.LinearWavyProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.OutlinedButton
+import com.lastwave.app.ui.theme.ThemedOutlinedButton as OutlinedButton
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
+import com.lastwave.app.ui.theme.ThemedTextButton as TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
-import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -131,6 +147,7 @@ import com.lastwave.app.R
 import com.lastwave.app.data.generate.GeneratedTrack
 import com.lastwave.app.data.generate.LocalAudioFormats
 import com.lastwave.app.data.localmusic.LocalMusicLibrary
+import com.lastwave.app.data.localmusic.LocalMusicSearch
 import com.lastwave.app.data.localmusic.LocalOfflineRepository
 import com.lastwave.app.data.playlist.SavedPlaylist
 import com.lastwave.app.playback.MusicPlayer
@@ -142,7 +159,6 @@ import com.lastwave.app.ui.common.ExpressiveGroupTrackRow
 import com.lastwave.app.ui.common.ExpressiveModalSheet
 import com.lastwave.app.ui.common.ExpressiveMotion
 import com.lastwave.app.ui.common.ExpressiveSegmentedOptionRow
-import com.lastwave.app.ui.common.FastScrollBar
 import com.lastwave.app.ui.common.GroupGap
 import com.lastwave.app.ui.common.GroupPosition
 import com.lastwave.app.ui.common.OverflowMenuButton
@@ -151,6 +167,7 @@ import com.lastwave.app.ui.common.TrackMenuCapabilities
 import com.lastwave.app.ui.common.TrackMenuTarget
 import com.lastwave.app.ui.common.adaptiveContentWidth
 import com.lastwave.app.ui.common.groupPositionFor
+import com.lastwave.app.ui.player.LocalBottomChromeHidden
 import com.lastwave.app.ui.settings.formatBytes
 import com.lastwave.app.ui.settings.formatDuration
 import com.lastwave.app.ui.shell.FloatingNavDefaults
@@ -161,6 +178,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import java.io.File
 import javax.inject.Inject
 
@@ -202,6 +220,13 @@ fun LocalMusicHub(
         )
     }
     var selectedUrls by remember { mutableStateOf(emptySet<String>()) }
+    var deleteUrl by rememberSaveable { mutableStateOf<String?>(null) }
+    // Never batch a destructive grant. Each file gets its own named confirmation.
+    var remainingDeletes by remember { mutableStateOf(emptyList<String>()) }
+    fun cancelDeletes() {
+        remainingDeletes = emptyList()
+        deleteUrl = null
+    }
 
     var hasAudioPermission by remember { mutableStateOf(checkAudioPermission(context)) }
     var showSourcesSheet by remember { mutableStateOf(false) }
@@ -294,25 +319,116 @@ fun LocalMusicHub(
         }
     }
 
+    val sortsByAdded = sortMode == LocalSortMode.ADDED
+    val addedOrder by produceState(emptyMap<String, Long>(), playlist.tracks, sortsByAdded) {
+        if (sortsByAdded) value = withContext(Dispatchers.IO) { localAddedOrder(playlist.tracks) }
+    }
+
+    val search = remember(searchQuery) { LocalMusicSearch(searchQuery) }
+    val activeDetailOfflinePlaylist = remember(detailRoute, offlinePlaylists) {
+        val id = (detailRoute as? LocalDetailRoute.OfflinePlaylistDetail)?.playlistId ?: return@remember null
+        offlinePlaylists.firstOrNull { it.id == id }
+    }
+
+    LaunchedEffect(detailRoute, activeDetailOfflinePlaylist, offlinePlaylists) {
+        if (detailRoute is LocalDetailRoute.OfflinePlaylistDetail && activeDetailOfflinePlaylist == null) {
+            detailRoute = null
+        }
+    }
+
+    val selectionActive = selectedUrls.isNotEmpty()
+    val searchVisible = isSearchActive && !selectionActive
+    val focusManager = LocalFocusManager.current
+    val keyboard = LocalSoftwareKeyboardController.current
+    // The keyboard owns the bottom edge while typing: the dock and mini player step aside
+    // so the bar sits right above the IME and fits even in landscape or split screen.
+    val searchAboveKeyboard = searchVisible && WindowInsets.isImeVisible
+    val bottomChromeHidden = LocalBottomChromeHidden.current
+    DisposableEffect(searchAboveKeyboard) {
+        bottomChromeHidden.value = searchAboveKeyboard
+        onDispose { bottomChromeHidden.value = false }
+    }
+
+    fun openSearch() {
+        haptic.performHapticFeedback(HapticFeedbackType.ContextClick)
+        isSearchActive = true
+    }
+
+    fun closeSearch() {
+        keyboard?.hide()
+        focusManager.clearFocus()
+        isSearchActive = false
+        searchQuery = ""
+    }
+
+    fun openDetail(route: LocalDetailRoute) {
+        if (isSearchActive) closeSearch()
+        detailRoute = route
+    }
+
+    BackHandler(enabled = searchVisible, onBack = ::closeSearch)
+
+    val runningImport = importState is LocalMusicLibrary.ImportState.Scanning ||
+        importState is LocalMusicLibrary.ImportState.Copying
+
+    BackHandler(enabled = selectionActive) {
+        selectedUrls = emptySet()
+    }
+
+    val selectedTracks = remember(selectedUrls, playlist.tracks) {
+        playlist.tracks.filter { it.url in selectedUrls }
+    }
+
+    fun toggleSelection(track: GeneratedTrack) {
+        haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+        if (searchVisible) {
+            keyboard?.hide()
+            focusManager.clearFocus()
+        }
+        selectedUrls = if (track.url in selectedUrls) {
+            selectedUrls - track.url
+        } else {
+            selectedUrls + track.url
+        }
+    }
+
+    fun requestAutoScanWithPermission() {
+        if (hasAudioPermission) {
+            viewModel.setAutoScanEnabled(true)
+            viewModel.rescan()
+        } else {
+            permissionLauncher.launch(requiredAudioPermission())
+        }
+    }
+
+    val selectedTitle = when (val route = detailRoute) {
+        is LocalDetailRoute.Album -> route.title
+        is LocalDetailRoute.Artist -> route.name
+        is LocalDetailRoute.Folder -> route.title
+        LocalDetailRoute.OfflineLikes -> stringResource(R.string.local_offline_likes)
+        is LocalDetailRoute.OfflinePlaylistDetail -> activeDetailOfflinePlaylist?.name ?: stringResource(R.string.local_offline_playlists)
+        null -> playlist.title
+    }
+
+    val sourceLabel = selectedTitle
+
+    fun exitDetail() { detailRoute = null }
+
+    @Composable
+    fun LibraryPage(detailRoute: LocalDetailRoute?, listState: androidx.compose.foundation.lazy.LazyListState) {
+    val detailTitle = if (detailRoute == null) playlist.title else selectedTitle
+    val sourceLabel = detailTitle
     val displayedSongs = remember(
+        addedOrder,
         playlist.tracks,
         currentDetailTracks,
         detailRoute,
         sortMode,
         sortAscending,
-        searchQuery,
+        search,
     ) {
         val base = if (detailRoute != null) currentDetailTracks else playlist.tracks
-        val filtered = if (searchQuery.isBlank()) {
-            base
-        } else {
-            val q = searchQuery.trim()
-            base.filter { t ->
-                t.name.contains(q, ignoreCase = true) ||
-                    t.artist.contains(q, ignoreCase = true) ||
-                    (t.album?.contains(q, ignoreCase = true) == true)
-            }
-        }
+        val filtered = if (search.isEmpty) base else base.filter(search::matches)
         val preservePlaylistOrder = detailRoute is LocalDetailRoute.OfflinePlaylistDetail &&
             sortMode == LocalSortMode.ADDED &&
             sortAscending
@@ -330,7 +446,17 @@ fun LocalMusicHub(
                 ),
             )
         } else {
-            sortLocalTracks(filtered, sortMode, sortAscending)
+            sortLocalTracks(filtered, sortMode, sortAscending, addedOrder)
+        }
+    }
+
+    // Restored playlists can contain the same MediaStore URI more than once.
+    val songKeys = remember(displayedSongs) {
+        val occurrences = mutableMapOf<String, Int>()
+        displayedSongs.map { song ->
+            val n = occurrences[song.url] ?: 0
+            occurrences[song.url] = n + 1
+            "${n}_${song.url}"
         }
     }
 
@@ -338,12 +464,9 @@ fun LocalMusicHub(
     // resorted all three on every keystroke, two of them never shown.
     fun shows(tab: LocalHubTab) = detailRoute == null && activeTab == tab
 
-    val filteredAlbums = remember(albumGroups, searchQuery, sortAscending, sortMode, shows(LocalHubTab.ALBUMS)) {
+    val filteredAlbums = remember(albumGroups, search, sortAscending, sortMode, shows(LocalHubTab.ALBUMS)) {
         if (!shows(LocalHubTab.ALBUMS)) return@remember emptyList<LocalAlbumGroup>()
-        val q = searchQuery.trim()
-        val matched = if (q.isEmpty()) albumGroups else albumGroups.filter {
-            it.title.contains(q, ignoreCase = true) || it.artist.contains(q, ignoreCase = true)
-        }
+        val matched = if (search.isEmpty) albumGroups else albumGroups.filter { search.matches(it.title, it.artist) }
         val sorted = when (sortMode) {
             LocalSortMode.ARTIST -> matched.sortedBy { it.artist.lowercase() }
             else -> matched.sortedBy { it.title.lowercase() }
@@ -351,52 +474,21 @@ fun LocalMusicHub(
         if (sortAscending) sorted else sorted.reversed()
     }
 
-    val filteredArtists = remember(artistGroups, searchQuery, sortAscending, shows(LocalHubTab.ARTISTS)) {
+    val filteredArtists = remember(artistGroups, search, sortAscending, shows(LocalHubTab.ARTISTS)) {
         if (!shows(LocalHubTab.ARTISTS)) return@remember emptyList<LocalArtistGroup>()
-        val q = searchQuery.trim()
-        val matched = if (q.isEmpty()) artistGroups else artistGroups.filter {
-            it.name.contains(q, ignoreCase = true)
-        }
+        val matched = if (search.isEmpty) artistGroups else artistGroups.filter { search.matches(it.name) }
         val sorted = matched.sortedBy { it.name.lowercase() }
         if (sortAscending) sorted else sorted.reversed()
     }
 
-    val filteredFolders = remember(folderGroups, searchQuery, shows(LocalHubTab.FOLDERS)) {
+    val filteredFolders = remember(folderGroups, search, shows(LocalHubTab.FOLDERS)) {
         if (!shows(LocalHubTab.FOLDERS)) return@remember emptyList<LocalFolderGroup>()
-        val q = searchQuery.trim()
-        if (q.isEmpty()) folderGroups else folderGroups.filter {
-            it.title.contains(q, ignoreCase = true) || it.subtitle.contains(q, ignoreCase = true)
-        }
+        if (search.isEmpty) folderGroups else folderGroups.filter { search.matches(it.title, it.subtitle) }
     }
 
-    val filteredOfflinePlaylists = remember(offlinePlaylists, searchQuery) {
-        val q = searchQuery.trim()
-        if (q.isEmpty()) offlinePlaylists else offlinePlaylists.filter {
-            it.name.contains(q, ignoreCase = true)
-        }
+    val filteredOfflinePlaylists = remember(offlinePlaylists, search) {
+        if (search.isEmpty) offlinePlaylists else offlinePlaylists.filter { search.matches(it.name) }
     }
-
-    val activeDetailOfflinePlaylist = remember(detailRoute, offlinePlaylists) {
-        val id = (detailRoute as? LocalDetailRoute.OfflinePlaylistDetail)?.playlistId ?: return@remember null
-        offlinePlaylists.firstOrNull { it.id == id }
-    }
-
-    LaunchedEffect(detailRoute, activeDetailOfflinePlaylist, offlinePlaylists) {
-        if (detailRoute is LocalDetailRoute.OfflinePlaylistDetail && activeDetailOfflinePlaylist == null) {
-            detailRoute = null
-        }
-    }
-
-    val detailTitle = when (val route = detailRoute) {
-        is LocalDetailRoute.Album -> route.title
-        is LocalDetailRoute.Artist -> route.name
-        is LocalDetailRoute.Folder -> route.title
-        LocalDetailRoute.OfflineLikes -> stringResource(R.string.local_offline_likes)
-        is LocalDetailRoute.OfflinePlaylistDetail -> activeDetailOfflinePlaylist?.name ?: stringResource(R.string.local_offline_playlists)
-        null -> playlist.title
-    }
-
-    val sourceLabel = if (detailRoute == null) playlist.title else detailTitle
 
     val showScrolledHeader by remember {
         derivedStateOf {
@@ -404,91 +496,90 @@ fun LocalMusicHub(
         }
     }
 
-    // The list is capped at 860dp, so on wide screens the scrollbar sits beside
-    // the list rather than out at the window edge.
-    val scrollBarGutter = with(LocalConfiguration.current) {
-        ((screenWidthDp - 860) / 2).coerceAtLeast(0).dp
-    }
-
-    val selectionActive = selectedUrls.isNotEmpty()
-    val runningImport = importState is LocalMusicLibrary.ImportState.Scanning ||
-        importState is LocalMusicLibrary.ImportState.Copying
-
-    BackHandler(enabled = selectionActive) {
-        selectedUrls = emptySet()
-    }
-
-    val selectedTracks = remember(selectedUrls, playlist.tracks) {
-        playlist.tracks.filter { it.url in selectedUrls }
-    }
-
-    fun toggleSelection(track: GeneratedTrack) {
-        haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-        selectedUrls = if (track.url in selectedUrls) {
-            selectedUrls - track.url
-        } else {
-            selectedUrls + track.url
-        }
-    }
-
-    fun requestAutoScanWithPermission() {
-        if (hasAudioPermission) {
-            viewModel.setAutoScanEnabled(true)
-            viewModel.rescan()
-        } else {
-            permissionLauncher.launch(requiredAudioPermission())
-        }
-    }
-
-    PredictiveBackScreen(
-        enabled = !selectionActive && detailRoute != null,
-        backgroundColor = MaterialTheme.colorScheme.surfaceContainerLowest,
-        resetKey = detailRoute,
-        // Overview and detail share a single list, so keep the parent from sliding off to a blank surface.
-        animateCommitExit = false,
-        onBack = {
-            detailRoute = null
-            searchQuery = ""
-            isSearchActive = false
-        },
-    ) {
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(MaterialTheme.colorScheme.background),
+            .background(MaterialTheme.colorScheme.background)
+            .then(if (searchVisible) Modifier.imePadding() else Modifier),
     ) {
-        // Subtle ambient top tint using Material primary glow
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(260.dp)
-                .background(
-                    Brush.verticalGradient(
-                        colors = listOf(
-                            MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.28f),
-                            MaterialTheme.colorScheme.background,
+        val cover = remember(playlist.tracks, playlist.customCoverUri) {
+            localHeroCover(playlist.customCoverUri, playlist.tracks)
+        }
+        val showCover = cover != null && detailRoute == null && search.isEmpty &&
+            com.lastwave.app.ui.skin.skinDetailLayout() == com.lastwave.app.data.skin.SkinDetailLayout.DEFAULT
+        if (showCover) {
+            PlaylistHeroBackdrop(listState, local = true) {
+                coil.compose.AsyncImage(
+                    model = cover,
+                    contentDescription = null,
+                    contentScale = androidx.compose.ui.layout.ContentScale.Crop,
+                    modifier = Modifier.fillMaxSize(),
+                )
+            }
+        } else {
+            // Subtle ambient top tint using Material primary glow
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(260.dp)
+                    .background(
+                        Brush.verticalGradient(
+                            colors = listOf(
+                                MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.28f),
+                                MaterialTheme.colorScheme.background,
+                            ),
                         ),
                     ),
-                ),
-        )
+            )
+        }
 
+        val bottomInset = if (searchAboveKeyboard) 0.dp else FloatingNavDefaults.contentBottomPadding()
+        val bottomClearance = bottomInset + when {
+            selectionActive || isSearchActive -> 84.dp
+            else -> 12.dp
+        }
+        // Sample a sibling only. The player backdrop captures this entire screen,
+        // including the actions, so sampling it here would create a RenderNode cycle.
+        val backdrop = if (isLiquidGlassBackdropSupported()) {
+            rememberBackdrop(MaterialTheme.colorScheme.background)
+        } else null
+        val indicator = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.42f)
         LazyColumn(
+            overscrollEffect = null,
             state = listState,
             contentPadding = PaddingValues(
                 start = 16.dp,
-                // Clear the fast-scroll touch target so row controls stay reachable.
-                end = 48.dp,
-                top = WindowInsets.statusBars.asPaddingValues().calculateTopPadding() + 64.dp,
-                bottom = FloatingNavDefaults.contentBottomPadding() + if (selectionActive) 84.dp else 12.dp,
+                end = 16.dp,
+                top = WindowInsets.statusBars.asPaddingValues().calculateTopPadding() +
+                    if (showCover) com.lastwave.app.ui.skin.skinDetailHeroGap() else 64.dp,
+                bottom = bottomClearance,
             ),
             verticalArrangement = Arrangement.spacedBy(GroupGap),
             modifier = Modifier
                 .adaptiveContentWidth(maxWidth = 860.dp)
                 .fillMaxSize()
-                .align(Alignment.TopCenter),
+                .align(Alignment.TopCenter)
+                .liquidGlassSource(backdrop).elasticEdges()
+                .drawWithContent {
+                    drawContent()
+                    val layout = listState.layoutInfo
+                    if (!listState.canScrollForward && !listState.canScrollBackward) return@drawWithContent
+                    val info = layout.visibleItemsInfo.firstOrNull() ?: return@drawWithContent
+                    val travel = size.height - layout.beforeContentPadding - layout.afterContentPadding
+                    if (travel <= 0f) return@drawWithContent
+                    val height = (travel * layout.visibleItemsInfo.size / layout.totalItemsCount.coerceAtLeast(1))
+                        .coerceIn(32.dp.toPx().coerceAtMost(travel), travel)
+                    val progress = if (!listState.canScrollForward) 1f else
+                        ((listState.firstVisibleItemIndex + listState.firstVisibleItemScrollOffset.toFloat() / info.size.coerceAtLeast(1)) /
+                            (layout.totalItemsCount - layout.visibleItemsInfo.size).coerceAtLeast(1)).coerceIn(0f, 1f)
+                    val width = 3.dp.toPx()
+                    drawRoundRect(indicator, androidx.compose.ui.geometry.Offset(size.width - 2 * width,
+                        layout.beforeContentPadding + progress * (travel - height)),
+                        androidx.compose.ui.geometry.Size(width, height), androidx.compose.ui.geometry.CornerRadius(width))
+                },
         ) {
-            // 1. Header Hero
-            item(key = "local_hero") {
+            // Leave room for results above the keyboard once the user types.
+            if (search.isEmpty) item(key = "local_hero") {
                 LocalHeroHeader(
                     detailRoute = detailRoute,
                     title = detailTitle,
@@ -532,44 +623,8 @@ fun LocalMusicHub(
                 }
             }
 
-            // 4. Expandable Search Bar
-            if (isSearchActive) {
-                item(key = "local_search_field") {
-                    OutlinedTextField(
-                        value = searchQuery,
-                        onValueChange = { searchQuery = it },
-                        placeholder = {
-                            Text(
-                                stringResource(R.string.local_search_hint),
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                            )
-                        },
-                        leadingIcon = { Icon(Icons.Rounded.Search, contentDescription = null) },
-                        trailingIcon = {
-                            if (searchQuery.isNotEmpty()) {
-                                IconButton(onClick = { searchQuery = "" }) {
-                                    Icon(Icons.Rounded.Close, contentDescription = null)
-                                }
-                            }
-                        },
-                        singleLine = true,
-                        shape = RoundedCornerShape(16.dp),
-                        colors = OutlinedTextFieldDefaults.colors(
-                            focusedContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-                            unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-                            focusedBorderColor = MaterialTheme.colorScheme.primary,
-                            unfocusedBorderColor = Color.Transparent,
-                        ),
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(vertical = 4.dp),
-                    )
-                }
-            }
-
             // 5. Artist Albums Strip inside Artist Detail
-            if (detailRoute is LocalDetailRoute.Artist) {
+            if (search.isEmpty && detailRoute is LocalDetailRoute.Artist) {
                 val artistAlbums = albumGroups.filter { album ->
                     album.tracks.any { t ->
                         artistKeyOf(t) == (detailRoute as LocalDetailRoute.Artist).key
@@ -599,7 +654,7 @@ fun LocalMusicHub(
                                         fallbackIcon = Icons.Rounded.Album,
                                         modifier = Modifier.width(136.dp),
                                         onClick = {
-                                            detailRoute = LocalDetailRoute.Album(album.key, album.title, album.artist)
+                                            openDetail(LocalDetailRoute.Album(album.key, album.title, album.artist))
                                         },
                                     )
                                 }
@@ -624,7 +679,10 @@ fun LocalMusicHub(
                         ),
                         onSelect = { tab ->
                             haptic.performHapticFeedback(HapticFeedbackType.ContextClick)
-                            activeTab = tab
+                            if (activeTab != tab) {
+                                activeTab = tab
+                                listState.requestScrollToItem(0)
+                            }
                         },
                     )
                 }
@@ -637,9 +695,24 @@ fun LocalMusicHub(
                         modifier = Modifier
                             .fillMaxWidth()
                             .padding(vertical = 2.dp),
-                        horizontalArrangement = Arrangement.SpaceBetween,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.End),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
+                        FilledTonalIconButton(
+                            onClick = {
+                                haptic.performHapticFeedback(HapticFeedbackType.ContextClick)
+                                isGridView = !isGridView
+                            },
+                            modifier = Modifier.size(48.dp),
+                        ) {
+                            Icon(
+                                imageVector = if (isGridView) Icons.Rounded.FormatListBulleted else Icons.Rounded.Apps,
+                                contentDescription = stringResource(
+                                    if (isGridView) R.string.local_view_list_cd else R.string.local_view_grid_cd,
+                                ),
+                                modifier = Modifier.size(18.dp),
+                            )
+                        }
                         Box {
                             Surface(
                                 onClick = {
@@ -672,7 +745,7 @@ fun LocalMusicHub(
                             DropdownMenu(
                                 expanded = showSortMenu,
                                 onDismissRequest = { showSortMenu = false },
-                                shape = RoundedCornerShape(20.dp),
+                                shape = SkinCornerShape(20.dp),
                                 containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
                             ) {
                                 val availableSorts = if (detailRoute == null && activeTab != LocalHubTab.SONGS) {
@@ -707,35 +780,6 @@ fun LocalMusicHub(
                             }
                         }
 
-                        Row(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
-                            if (detailRoute == null) {
-                                FilledTonalIconButton(
-                                    onClick = { showSourcesSheet = true },
-                                    modifier = Modifier.size(38.dp),
-                                ) {
-                                    Icon(
-                                        Icons.Rounded.Tune,
-                                        contentDescription = stringResource(R.string.local_manage_sources_cd),
-                                        modifier = Modifier.size(18.dp),
-                                    )
-                                }
-                            }
-                            FilledTonalIconButton(
-                                onClick = {
-                                    haptic.performHapticFeedback(HapticFeedbackType.ContextClick)
-                                    isGridView = !isGridView
-                                },
-                                modifier = Modifier.size(38.dp),
-                            ) {
-                                Icon(
-                                    imageVector = if (isGridView) Icons.Rounded.FormatListBulleted else Icons.Rounded.Apps,
-                                    contentDescription = stringResource(
-                                        if (isGridView) R.string.local_view_list_cd else R.string.local_view_grid_cd,
-                                    ),
-                                    modifier = Modifier.size(18.dp),
-                                )
-                            }
-                        }
                     }
                 }
             }
@@ -779,7 +823,7 @@ fun LocalMusicHub(
                     } else {
                         itemsIndexed(
                             items = displayedSongs,
-                            key = { index, t -> if (t.url.isNotBlank()) "detail_${t.url}" else "detail_${t.name}_${t.artist}_$index" },
+                            key = { index, _ -> "detail_${songKeys[index]}" },
                             contentType = { _, _ -> "local_track_row" },
                         ) { index, track ->
                             val trackPlaying = playbackState.isPlaying &&
@@ -840,7 +884,7 @@ fun LocalMusicHub(
                     } else {
                         itemsIndexed(
                             items = displayedSongs,
-                            key = { index, t -> if (t.url.isNotBlank()) "song_${t.url}" else "song_${t.name}_${t.artist}_$index" },
+                            key = { index, _ -> "song_${songKeys[index]}" },
                             contentType = { _, _ -> "local_track_row" },
                         ) { index, track ->
                             val trackPlaying = playbackState.isPlaying &&
@@ -893,7 +937,7 @@ fun LocalMusicHub(
                                         fallbackIcon = Icons.Rounded.Album,
                                         modifier = Modifier.weight(1f),
                                         onClick = {
-                                            detailRoute = LocalDetailRoute.Album(album.key, album.title, album.artist)
+                                            openDetail(LocalDetailRoute.Album(album.key, album.title, album.artist))
                                         },
                                     )
                                 }
@@ -912,7 +956,7 @@ fun LocalMusicHub(
                                 subtitle = textContext.getString(R.string.set_clarity_row, (album.artist).toString(), (pluralStringCountSongs(textContext, album.tracks.size)).toString()),
                                 position = groupPositionFor(index, filteredAlbums.size),
                                 onClick = {
-                                    detailRoute = LocalDetailRoute.Album(album.key, album.title, album.artist)
+                                    openDetail(LocalDetailRoute.Album(album.key, album.title, album.artist))
                                 },
                                 leading = {
                                     ArtworkImage(
@@ -920,7 +964,7 @@ fun LocalMusicHub(
                                         artist = album.artist,
                                         embeddedUrl = album.artworkUrl,
                                         fallbackIcon = Icons.Rounded.Album,
-                                        modifier = Modifier.size(52.dp).clip(RoundedCornerShape(12.dp)),
+                                        modifier = Modifier.size(68.dp).clip(SkinCornerShape(16.dp)),
                                     )
                                 },
                                 trailing = {
@@ -963,7 +1007,7 @@ fun LocalMusicHub(
                                         circularArtwork = true,
                                         modifier = Modifier.weight(1f),
                                         onClick = {
-                                            detailRoute = LocalDetailRoute.Artist(artist.key, artist.name)
+                                            openDetail(LocalDetailRoute.Artist(artist.key, artist.name))
                                         },
                                     )
                                 }
@@ -982,7 +1026,7 @@ fun LocalMusicHub(
                                 subtitle = textContext.getString(R.string.pl_artist_album_track_count, (artist.albumCount).toString(), (pluralStringCountSongs(textContext, artist.tracks.size)).toString()),
                                 position = groupPositionFor(index, filteredArtists.size),
                                 onClick = {
-                                    detailRoute = LocalDetailRoute.Artist(artist.key, artist.name)
+                                    openDetail(LocalDetailRoute.Artist(artist.key, artist.name))
                                 },
                                 leading = {
                                     ArtworkImage(
@@ -1044,9 +1088,9 @@ fun LocalMusicHub(
                     if (filteredFolders.isEmpty()) {
                         item(key = "folders_empty") {
                             LocalEmptyState(
-                                message = stringResource(R.string.local_no_folder),
-                                primaryActionLabel = stringResource(R.string.local_choose_folder),
-                                onPrimaryAction = { com.lastwave.app.ui.common.launchSafely(folderPicker, null, context) },
+                                message = stringResource(if (searchQuery.isBlank()) R.string.local_no_folder else R.string.local_empty_filtered),
+                                primaryActionLabel = if (searchQuery.isBlank()) stringResource(R.string.local_choose_folder) else null,
+                                onPrimaryAction = if (searchQuery.isBlank()) { { com.lastwave.app.ui.common.launchSafely(folderPicker, null, context) } } else null,
                             )
                         }
                     } else {
@@ -1059,7 +1103,7 @@ fun LocalMusicHub(
                                 subtitle = textContext.getString(R.string.set_clarity_row, (folder.subtitle).toString(), (pluralStringCountSongs(textContext, folder.tracks.size)).toString()),
                                 position = groupPositionFor(index, filteredFolders.size),
                                 onClick = {
-                                    detailRoute = LocalDetailRoute.Folder(folder.key, folder.title)
+                                    openDetail(LocalDetailRoute.Folder(folder.key, folder.title))
                                 },
                                 leading = {
                                     ArtworkImage(
@@ -1067,7 +1111,7 @@ fun LocalMusicHub(
                                         artist = folder.subtitle,
                                         embeddedUrl = folder.artworkUrl,
                                         fallbackIcon = Icons.Rounded.FolderOpen,
-                                        modifier = Modifier.size(48.dp).clip(RoundedCornerShape(12.dp)),
+                                        modifier = Modifier.size(68.dp).clip(SkinCornerShape(16.dp)),
                                     )
                                 },
                                 trailing = {
@@ -1100,8 +1144,8 @@ fun LocalMusicHub(
                 activeTab == LocalHubTab.PLAYLISTS -> {
                     item(key = "offline_likes_card") {
                         Surface(
-                            onClick = { detailRoute = LocalDetailRoute.OfflineLikes },
-                            shape = RoundedCornerShape(22.dp),
+                            onClick = { openDetail(LocalDetailRoute.OfflineLikes) },
+                            shape = SkinCornerShape(22.dp),
                             color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.72f),
                             modifier = Modifier.fillMaxWidth().padding(vertical = 2.dp),
                         ) {
@@ -1110,7 +1154,7 @@ fun LocalMusicHub(
                                 verticalAlignment = Alignment.CenterVertically,
                             ) {
                                 Surface(
-                                    shape = RoundedCornerShape(14.dp),
+                                    shape = SkinCornerShape(14.dp),
                                     color = MaterialTheme.colorScheme.primary,
                                     contentColor = MaterialTheme.colorScheme.onPrimary,
                                     modifier = Modifier.size(52.dp),
@@ -1197,7 +1241,7 @@ fun LocalMusicHub(
                                 subtitle = pluralStringCountSongs(textContext, offlinePl.trackUrls.size),
                                 position = groupPositionFor(index, filteredOfflinePlaylists.size),
                                 onClick = {
-                                    detailRoute = LocalDetailRoute.OfflinePlaylistDetail(offlinePl.id)
+                                    openDetail(LocalDetailRoute.OfflinePlaylistDetail(offlinePl.id))
                                 },
                                 leading = {
                                     ArtworkImage(
@@ -1205,7 +1249,7 @@ fun LocalMusicHub(
                                         artist = firstTrack?.artist ?: "",
                                         embeddedUrl = firstTrack?.artworkUrl,
                                         fallbackIcon = Icons.AutoMirrored.Rounded.QueueMusic,
-                                        modifier = Modifier.size(52.dp).clip(RoundedCornerShape(12.dp)),
+                                        modifier = Modifier.size(68.dp).clip(SkinCornerShape(16.dp)),
                                     )
                                 },
                                 trailing = {
@@ -1233,19 +1277,6 @@ fun LocalMusicHub(
             }
         }
 
-        FastScrollBar(
-            state = listState,
-            contentDescription = stringResource(R.string.local_fast_scroll_cd),
-            modifier = Modifier
-                .align(Alignment.CenterEnd)
-                .fillMaxHeight()
-                .padding(
-                    end = scrollBarGutter,
-                    top = WindowInsets.statusBars.asPaddingValues().calculateTopPadding() + 72.dp,
-                    bottom = FloatingNavDefaults.contentBottomPadding() + 8.dp,
-                ),
-        )
-
         // Fixed Top Bar
         AnimatedTopBarSurface(
             color = if (showScrolledHeader || detailRoute != null) {
@@ -1272,11 +1303,8 @@ fun LocalMusicHub(
                         haptic.performHapticFeedback(HapticFeedbackType.ContextClick)
                         when {
                             selectionActive -> selectedUrls = emptySet()
-                            detailRoute != null -> {
-                                detailRoute = null
-                                searchQuery = ""
-                                isSearchActive = false
-                            }
+                            isSearchActive -> closeSearch()
+                            detailRoute != null -> exitDetail()
                             else -> onBack()
                         }
                     },
@@ -1309,7 +1337,13 @@ fun LocalMusicHub(
                     Spacer(Modifier.weight(1f))
                 }
 
-                Row(verticalAlignment = Alignment.CenterVertically) {
+                val actions = when {
+                    selectionActive -> Modifier
+                    backdrop != null ->
+                        Modifier.headerLiquidGlass(backdrop, ExpressivePillShape)
+                    else -> Modifier.background(MaterialTheme.colorScheme.surfaceContainerHigh, ExpressivePillShape)
+                }
+                Row(modifier = actions, verticalAlignment = Alignment.CenterVertically) {
                     if (selectionActive) {
                         val visibleUrls = displayedSongs.map(GeneratedTrack::url).toSet()
                         TextButton(
@@ -1325,15 +1359,11 @@ fun LocalMusicHub(
                         }
                     } else {
                         IconButton(
-                            onClick = {
-                                haptic.performHapticFeedback(HapticFeedbackType.ContextClick)
-                                isSearchActive = !isSearchActive
-                                if (!isSearchActive) searchQuery = ""
-                            },
+                            onClick = { if (isSearchActive) closeSearch() else openSearch() },
                         ) {
                             Icon(
                                 Icons.Rounded.Search,
-                                contentDescription = stringResource(R.string.pd_search_cd),
+                                contentDescription = stringResource(if (isSearchActive) R.string.local_search_close_cd else R.string.pd_search_cd),
                                 tint = if (isSearchActive) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
                             )
                         }
@@ -1347,6 +1377,22 @@ fun LocalMusicHub(
             }
         }
 
+        AnimatedVisibility(
+            visible = searchVisible,
+            enter = fadeIn(), exit = fadeOut(),
+            modifier = Modifier.align(Alignment.BottomCenter).adaptiveContentWidth(maxWidth = 640.dp)
+                .padding(start = 16.dp, end = 16.dp, bottom = bottomInset + 8.dp),
+        ) {
+            LocalSearchBar(
+                query = searchQuery,
+                onQueryChange = {
+                    searchQuery = it
+                    if (it.isNotBlank()) listState.requestScrollToItem(0)
+                },
+                onClose = ::closeSearch,
+            )
+        }
+
         // Multi-Select Floating Action Bar
         AnimatedVisibility(
             visible = selectionActive,
@@ -1358,7 +1404,7 @@ fun LocalMusicHub(
                 .padding(bottom = FloatingNavDefaults.contentBottomPadding() + 8.dp),
         ) {
             Surface(
-                shape = RoundedCornerShape(24.dp),
+                shape = SkinCornerShape(24.dp),
                 color = MaterialTheme.colorScheme.surfaceContainerHighest,
                 tonalElevation = 6.dp,
                 shadowElevation = 10.dp,
@@ -1370,7 +1416,7 @@ fun LocalMusicHub(
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     LocalSelectionActionChip(
-                        icon = Icons.Rounded.PlayArrow,
+                        icon = Icons.Rounded.QueuePlayNext,
                         label = stringResource(R.string.local_play_next),
                         onClick = {
                             viewModel.playNext(selectedTracks)
@@ -1393,7 +1439,10 @@ fun LocalMusicHub(
                     )
                     LocalSelectionActionChip(
                         icon = Icons.Rounded.DeleteOutline,
-                        label = stringResource(R.string.local_remove_from_library),
+                        label = stringResource(
+                            if (detailRoute is LocalDetailRoute.OfflinePlaylistDetail || detailRoute == LocalDetailRoute.OfflineLikes)
+                                R.string.local_remove_from_library else R.string.common_delete
+                        ),
                         danger = true,
                         onClick = {
                             val activePlId = (detailRoute as? LocalDetailRoute.OfflinePlaylistDetail)?.playlistId
@@ -1404,7 +1453,8 @@ fun LocalMusicHub(
                             } else if (detailRoute == LocalDetailRoute.OfflineLikes) {
                                 viewModel.setAllOfflineLiked(selectedTracks, false)
                             } else {
-                                viewModel.removeTracksFromLibrary(selectedTracks)
+                                deleteUrl = selectedTracks.firstOrNull()?.url
+                                remainingDeletes = selectedTracks.drop(1).map { it.url }
                             }
                             selectedUrls = emptySet()
                         },
@@ -1413,6 +1463,71 @@ fun LocalMusicHub(
             }
         }
     }
+    }
+
+    PredictiveBackScreen(
+        enabled = !selectionActive && !isSearchActive && detailRoute != null,
+        backgroundColor = Color.Transparent,
+        cardBackgroundColor = MaterialTheme.colorScheme.background,
+        resetKey = detailRoute,
+        preview = { LibraryPage(null, rememberLazyListState()) },
+        onBack = ::exitDetail,
+    ) {
+        LibraryPage(detailRoute, listState)
+    }
+
+    var pendingWrite by rememberSaveable { mutableStateOf<String?>(null) }
+    val requestWrite = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        if (granted) pendingWrite?.let { viewModel.confirmedDelete(it) } else cancelDeletes()
+        pendingWrite = null
+    }
+    val requestDelete = rememberLauncherForActivityResult(ActivityResultContracts.StartIntentSenderForResult()) {
+        val approved = it.resultCode == android.app.Activity.RESULT_OK
+        if (!approved) cancelDeletes()
+        viewModel.consentResult(approved)
+    }
+    LaunchedEffect(viewModel) {
+        viewModel.deletes.collect { event ->
+            when (event) {
+                is DeleteResult.Request -> try {
+                    requestDelete.launch(androidx.activity.result.IntentSenderRequest.Builder(event.sender).build())
+                } catch (_: android.content.ActivityNotFoundException) {
+                    cancelDeletes()
+                    viewModel.consentResult(false)
+                    android.widget.Toast.makeText(context, R.string.local_delete_failed, android.widget.Toast.LENGTH_LONG).show()
+                }
+                is DeleteResult.Deleted -> {
+                    deleteUrl = remainingDeletes.firstOrNull()
+                    remainingDeletes = remainingDeletes.drop(1)
+                    if (deleteUrl == null) android.widget.Toast.makeText(context, R.string.local_deleted, android.widget.Toast.LENGTH_SHORT).show()
+                }
+                DeleteResult.Failed -> {
+                    cancelDeletes()
+                    android.widget.Toast.makeText(context, R.string.local_delete_failed, android.widget.Toast.LENGTH_LONG).show()
+                }
+            }
+        }
+    }
+    deleteUrl?.let { url ->
+        playlist.tracks.firstOrNull { it.url == url }?.let { song ->
+            AlertDialog(
+                onDismissRequest = ::cancelDeletes,
+                title = { Text(stringResource(R.string.common_delete)) },
+                text = { Text(stringResource(R.string.local_delete_confirm, song.name + " — " + song.artist + "\n" + url)) },
+                confirmButton = {
+                    TextButton(onClick = {
+                        deleteUrl = null
+                        if (android.os.Build.VERSION.SDK_INT <= 28) {
+                            pendingWrite = url
+                            requestWrite.launch(android.Manifest.permission.WRITE_EXTERNAL_STORAGE)
+                        } else viewModel.confirmedDelete(url)
+                    }) { Text(stringResource(R.string.common_delete), color = MaterialTheme.colorScheme.error) }
+                },
+                dismissButton = {
+                    TextButton(onClick = ::cancelDeletes) { Text(stringResource(android.R.string.cancel)) }
+                },
+            )
+        }
     }
 
     // Track Context Menu Sheet
@@ -1424,6 +1539,7 @@ fun LocalMusicHub(
             playableTrack = track.toPlayableTrack(),
             playbackSourceLabel = sourceLabel,
             onDismiss = { menuTrack = null },
+            deleteLocalFile = activePlId == null && detailRoute != LocalDetailRoute.OfflineLikes,
             onRemoveFromPlaylist = when {
                 activePlId != null -> {
                     { viewModel.removeTrackFromOfflinePlaylist(activePlId, track.url) }
@@ -1432,7 +1548,7 @@ fun LocalMusicHub(
                     { viewModel.setAllOfflineLiked(listOf(track), false) }
                 }
                 else -> {
-                    { viewModel.removeTracksFromLibrary(listOf(track)) }
+                    { deleteUrl = track.url }
                 }
             },
         )
@@ -1589,3 +1705,42 @@ fun LocalMusicHub(
         )
     }
 }
+
+@Composable
+private fun LocalSearchBar(query: String, onQueryChange: (String) -> Unit, onClose: () -> Unit) {
+    val focusRequester = remember { FocusRequester() }
+    val keyboard = LocalSoftwareKeyboardController.current
+    Surface(shape = SkinCornerShape(24.dp), color = MaterialTheme.colorScheme.surfaceContainerHigh, shadowElevation = 6.dp) {
+        Row(Modifier.fillMaxWidth().padding(4.dp), verticalAlignment = Alignment.CenterVertically) {
+            OutlinedTextField(
+                value = query,
+                onValueChange = onQueryChange,
+                placeholder = { Text(stringResource(R.string.local_search_hint), maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                leadingIcon = { Icon(Icons.Rounded.Search, contentDescription = null) },
+                trailingIcon = {
+                    if (query.isNotEmpty()) {
+                        IconButton(onClick = { onQueryChange("") }) {
+                            Icon(Icons.Rounded.Close, contentDescription = stringResource(R.string.pd_clear_search_cd))
+                        }
+                    }
+                },
+                singleLine = true,
+                shape = SkinCornerShape(20.dp),
+                modifier = Modifier.weight(1f).focusRequester(focusRequester),
+            )
+            IconButton(onClick = onClose) {
+                Icon(Icons.AutoMirrored.Rounded.ArrowBack, stringResource(R.string.local_search_close_cd))
+            }
+        }
+    }
+    LaunchedEffect(Unit) {
+        focusRequester.requestFocus()
+        keyboard?.show()
+    }
+}
+
+// Only already-indexed covers. Never ask an online artwork resolver about private filenames.
+internal fun localHeroCover(custom: String?, tracks: List<GeneratedTrack>): String? =
+    (sequenceOf(custom) + tracks.asSequence().map { it.artworkUrl }).filterNotNull().firstOrNull {
+        it.startsWith("content://") || it.startsWith("file://") || it.startsWith("/")
+    }

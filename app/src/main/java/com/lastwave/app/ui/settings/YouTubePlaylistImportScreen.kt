@@ -1,5 +1,8 @@
 package com.lastwave.app.ui.settings
 
+import com.lastwave.app.ui.common.roundedViewport
+import com.lastwave.app.ui.skin.SkinCard
+import com.lastwave.app.ui.skin.SkinCornerShape
 import android.content.Context
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -49,7 +52,7 @@ import androidx.compose.material.icons.rounded.MusicNote
 import androidx.compose.material.icons.rounded.QueueMusic
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.Visibility
-import androidx.compose.material3.Button
+import com.lastwave.app.ui.theme.ThemedButton as Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -57,13 +60,13 @@ import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CheckboxDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilledTonalButton
+import com.lastwave.app.ui.theme.ThemedFilledTonalButton as FilledTonalButton
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
+import com.lastwave.app.ui.theme.ThemedIcon as Icon
+import com.lastwave.app.ui.theme.ThemedIconButton as IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
+import com.lastwave.app.ui.skin.SkinModalBottomSheet as ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
@@ -73,7 +76,7 @@ import androidx.compose.material3.TabRow
 import androidx.compose.material3.TabRowDefaults
 import androidx.compose.material3.TabRowDefaults.tabIndicatorOffset
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
+import com.lastwave.app.ui.theme.ThemedTextButton as TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -186,7 +189,7 @@ fun YouTubePlaylistImportScreen(
 
             // Segmented Tab Selector with Vector Icons
             Surface(
-                shape = RoundedCornerShape(20.dp),
+                shape = SkinCornerShape(20.dp),
                 color = MaterialTheme.colorScheme.surfaceContainerHigh,
                 tonalElevation = 2.dp,
                 modifier = Modifier
@@ -217,7 +220,7 @@ fun YouTubePlaylistImportScreen(
                                 haptic.performHapticFeedback(HapticFeedbackType.ContextClick)
                                 viewModel.selectTab(tab)
                             },
-                            shape = RoundedCornerShape(16.dp),
+                            shape = SkinCornerShape(16.dp),
                             color = if (selected) MaterialTheme.colorScheme.primary else androidx.compose.ui.graphics.Color.Transparent,
                             contentColor = if (selected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant,
                             modifier = Modifier.weight(1f).height(44.dp),
@@ -270,8 +273,8 @@ fun YouTubePlaylistImportScreen(
                         }
 
                         state.libraryPlaylists.isEmpty() -> item {
-                            Card(
-                                shape = RoundedCornerShape(22.dp),
+                            SkinCard(
+                                shape = SkinCornerShape(22.dp),
                                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh),
                                 modifier = Modifier.fillMaxWidth(),
                             ) {
@@ -374,7 +377,7 @@ fun YouTubePlaylistImportScreen(
                                 keyboard?.hide()
                                 viewModel.search()
                             }),
-                            shape = RoundedCornerShape(20.dp),
+                            shape = SkinCornerShape(20.dp),
                             colors = OutlinedTextFieldDefaults.colors(
                                 focusedContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
                                 unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
@@ -459,8 +462,8 @@ fun YouTubePlaylistImportScreen(
                 // TAB 2: Direct Link Importer
                 if (state.selectedTab == ImportTab.LINK) {
                     item {
-                        Card(
-                            shape = RoundedCornerShape(22.dp),
+                        SkinCard(
+                            shape = SkinCornerShape(22.dp),
                             colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh),
                             modifier = Modifier.fillMaxWidth(),
                         ) {
@@ -504,7 +507,7 @@ fun YouTubePlaylistImportScreen(
                                         }
                                     },
                                     singleLine = true,
-                                    shape = RoundedCornerShape(16.dp),
+                                    shape = SkinCornerShape(16.dp),
                                     modifier = Modifier.fillMaxWidth(),
                                 )
 
@@ -536,8 +539,8 @@ fun YouTubePlaylistImportScreen(
                 // TAB 3: CSV File Importer
                 if (state.selectedTab == ImportTab.CSV) {
                     item {
-                        Card(
-                            shape = RoundedCornerShape(22.dp),
+                        SkinCard(
+                            shape = SkinCornerShape(22.dp),
                             colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh),
                             modifier = Modifier.fillMaxWidth(),
                         ) {
@@ -611,8 +614,8 @@ fun YouTubePlaylistImportScreen(
                 // Error Message Card
                 state.errorMessage?.let { error ->
                     item {
-                        Card(
-                            shape = RoundedCornerShape(16.dp),
+                        SkinCard(
+                            shape = SkinCornerShape(16.dp),
                             colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.6f)),
                             modifier = Modifier.fillMaxWidth(),
                         ) {
@@ -706,7 +709,7 @@ private fun YouTubePlaylistCard(
     onToggleSelect: () -> Unit,
     onPreview: () -> Unit,
 ) {
-    Card(
+    SkinCard(
         shape = groupShape(position),
         colors = CardDefaults.cardColors(
             containerColor = if (isSelected) MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.5f) else MaterialTheme.colorScheme.surfaceContainerHigh,
@@ -781,9 +784,10 @@ private fun PlaylistPreviewModal(
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
 
     ModalBottomSheet(
+        dismissOnBack = true,
         onDismissRequest = onDismiss,
         sheetState = sheetState,
-        shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
+        shape = SkinCornerShape(topStart = 28.dp, topEnd = 28.dp),
         containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
     ) {
         Column(
@@ -832,7 +836,7 @@ private fun PlaylistPreviewModal(
             LazyColumn(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .heightIn(max = 260.dp),
+                    .heightIn(max = 260.dp).roundedViewport(),
                 verticalArrangement = Arrangement.spacedBy(4.dp),
             ) {
                 items(preview.tracks) { track ->

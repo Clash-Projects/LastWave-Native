@@ -2,6 +2,7 @@
 
 package com.lastwave.app.ui.settings
 
+import com.lastwave.app.ui.skin.SkinCornerShape
 import com.lastwave.app.ui.common.PredictiveBackScreen
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
@@ -58,8 +59,8 @@ import androidx.compose.material.icons.rounded.PlaylistAdd
 import androidx.compose.material.icons.rounded.QueueMusic
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.Shuffle
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
+import com.lastwave.app.ui.skin.SkinAlertDialog as AlertDialog
+import com.lastwave.app.ui.theme.ThemedButton as Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.DropdownMenu
@@ -75,9 +76,9 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Switch
+import com.lastwave.app.ui.theme.ThemedSwitch as Switch
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
+import com.lastwave.app.ui.theme.ThemedTextButton as TextButton
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.Composable
@@ -216,7 +217,7 @@ internal fun DownloadFolderDialog(
                     label = { Text(stringResource(com.lastwave.app.R.string.dl_folder_name)) },
                     prefix = { Text("Music/") },
                     singleLine = true,
-                    shape = RoundedCornerShape(14.dp),
+                    shape = SkinCornerShape(14.dp),
                     modifier = Modifier.fillMaxWidth(),
                 )
                 if (isChanged) {
@@ -288,7 +289,7 @@ internal fun FolderOrganizationDialog(
                     subtitle = stringResource(com.lastwave.app.R.string.dl_use_album_artist_sub),
                     showSelectionIndicator = false,
                     trailingContent = {
-                        Switch(checked = useAlbumArtist, onCheckedChange = null)
+                        Switch(checked = useAlbumArtist, onCheckedChange = null, onDragCommit = onUseAlbumArtistChange)
                     },
                     onClick = { onUseAlbumArtistChange(!useAlbumArtist) },
                 )
@@ -299,7 +300,7 @@ internal fun FolderOrganizationDialog(
                     subtitle = stringResource(com.lastwave.app.R.string.dl_primary_only_sub),
                     showSelectionIndicator = false,
                     trailingContent = {
-                        Switch(checked = primaryOnly, onCheckedChange = null)
+                        Switch(checked = primaryOnly, onCheckedChange = null, onDragCommit = onPrimaryOnlyChange)
                     },
                     onClick = { onPrimaryOnlyChange(!primaryOnly) },
                 )

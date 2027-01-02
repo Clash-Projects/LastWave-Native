@@ -1,5 +1,9 @@
 package com.lastwave.app.ui.settings
 
+import com.lastwave.app.ui.theme.LiquidSlider
+import com.lastwave.app.ui.theme.LocalIosTheme
+import com.lastwave.app.ui.skin.SkinCard
+import com.lastwave.app.ui.skin.SkinCornerShape
 import androidx.compose.material3.HorizontalDivider
 
 import androidx.activity.compose.BackHandler
@@ -41,7 +45,7 @@ import androidx.compose.material.icons.rounded.SearchOff
 import androidx.compose.material.icons.rounded.FolderOpen
 import com.lastwave.app.ui.jam.LastWaveJamSheet
 import com.lastwave.app.ui.jam.LastWaveJamViewModel
-import androidx.compose.material3.IconButton
+import com.lastwave.app.ui.theme.ThemedIconButton as IconButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -156,7 +160,7 @@ import androidx.compose.material.icons.rounded.QueueMusic
 import androidx.compose.material.icons.rounded.FileDownload
 import androidx.compose.material.icons.rounded.FormatListBulleted
 import androidx.compose.material.icons.rounded.Extension
-import androidx.compose.material3.AlertDialog
+import com.lastwave.app.ui.skin.SkinAlertDialog as AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
@@ -177,17 +181,16 @@ import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.FilledTonalIconButton
-import androidx.compose.material3.Icon
+import com.lastwave.app.ui.theme.ThemedIcon as Icon
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.Slider
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Switch
+import com.lastwave.app.ui.theme.ThemedSwitch as Switch
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
+import com.lastwave.app.ui.theme.ThemedTextButton as TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -294,7 +297,7 @@ internal fun CrossfadeDurationRow(
         else -> "Extended cinematic crossfade"
     }
 
-    Card(
+    SkinCard(
         shape = shape,
         colors = CardDefaults.cardColors(
             containerColor = if (isHighlighted) MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.25f) else MaterialTheme.colorScheme.surfaceContainer
@@ -322,7 +325,7 @@ internal fun CrossfadeDurationRow(
                 }
                 DurationValueBadge("${sliderValue.roundToInt()}s")
             }
-            Slider(
+            LiquidSlider(
                 value = sliderValue,
                 onValueChange = { value ->
                     isDragging = true
@@ -355,7 +358,7 @@ internal fun CrossfadeDurationRow(
 @Composable
 private fun DurationValueBadge(value: String) {
     Surface(
-        shape = RoundedCornerShape(8.dp),
+        shape = SkinCornerShape(8.dp),
         color = MaterialTheme.colorScheme.primaryContainer,
     ) {
         Text(
@@ -417,7 +420,7 @@ internal fun AutoMixControlsCard(
         "${sliderValue.roundToInt()}s \u2022 Custom DJ blend"
     }
 
-    Card(
+    SkinCard(
         shape = shape,
         colors = CardDefaults.cardColors(
             containerColor = MaterialTheme.colorScheme.surfaceContainer
@@ -429,7 +432,7 @@ internal fun AutoMixControlsCard(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .clip(RoundedCornerShape(8.dp))
+                    .clip(SkinCornerShape(8.dp))
                     .clickable { isExpanded = !isExpanded }
                     .heightIn(min = 48.dp),
                 verticalAlignment = Alignment.CenterVertically,
@@ -453,7 +456,7 @@ internal fun AutoMixControlsCard(
                     )
                 }
                 Surface(
-                    shape = RoundedCornerShape(8.dp),
+                    shape = SkinCornerShape(8.dp),
                     color = MaterialTheme.colorScheme.primaryContainer,
                 ) {
                     Text(
@@ -480,7 +483,7 @@ internal fun AutoMixControlsCard(
 
             AnimatedVisibility(visible = isExpanded) {
                 Column(Modifier.fillMaxWidth().padding(top = 10.dp)) {
-                    Slider(
+                    LiquidSlider(
                         value = sliderValue,
                         onValueChange = { value ->
                             isDragging = true
@@ -551,7 +554,7 @@ internal fun MusicHapticsControlsCard(
 
     val shape = groupShape(position)
 
-    Card(
+    SkinCard(
         shape = shape,
         colors = CardDefaults.cardColors(
             containerColor = MaterialTheme.colorScheme.surfaceContainer
@@ -562,7 +565,7 @@ internal fun MusicHapticsControlsCard(
         Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 14.dp)) {
             if (isUsbExclusiveActive) {
                 Surface(
-                    shape = RoundedCornerShape(12.dp),
+                    shape = SkinCornerShape(12.dp),
                     color = MaterialTheme.colorScheme.tertiaryContainer.copy(alpha = 0.5f),
                     contentColor = MaterialTheme.colorScheme.onTertiaryContainer,
                     modifier = Modifier.fillMaxWidth().padding(bottom = 12.dp),
@@ -615,7 +618,7 @@ internal fun MusicHapticsControlsCard(
                 modifier = Modifier.padding(top = 6.dp, bottom = 12.dp),
             )
 
-            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f))
+            if (!LocalIosTheme.current) HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f))
             Spacer(Modifier.height(12.dp))
 
             // 2. Intensity Segmented Button Chips
@@ -656,7 +659,7 @@ internal fun MusicHapticsControlsCard(
                 modifier = Modifier.padding(top = 6.dp, bottom = 12.dp),
             )
 
-            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f))
+            if (!LocalIosTheme.current) HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f))
             Spacer(Modifier.height(12.dp))
 
             // 3. Engine Routing Selector
@@ -704,7 +707,7 @@ internal fun MusicHapticsControlsCard(
                 modifier = Modifier.padding(top = 6.dp, bottom = 12.dp),
             )
 
-            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f))
+            if (!LocalIosTheme.current) HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f))
             Spacer(Modifier.height(12.dp))
 
             // 4. Battery Saver Toggle
@@ -794,7 +797,7 @@ internal fun UsbBufferDurationDialog(bufferMs: Int, onSave: (Int) -> Unit, onDis
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
                     DurationValueBadge(stringResource(R.string.set_usb_buffer_ms, selectedMs))
                 }
-                Slider(
+                LiquidSlider(
                     value = selectedMs.toFloat(),
                     onValueChange = { value ->
                         val durationMs = UsbExclusivePrefs.normalizeBufferMs(value.roundToInt())
@@ -958,7 +961,7 @@ internal fun BitPerfectDriverDialog(
     val textContext = LocalContext.current
     val drivers = com.lastwave.app.playback.usb.UsbBitPerfectDriver.entries
     val supportsAndroidMixer = android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.UPSIDE_DOWN_CAKE
-    val supportsUsbDevfs = android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.Q
+    val supportsUsbDevfs = android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.N
 
     ExpressiveModalSheet(
         title = textContext.getString(R.string.set_usb_driver_title),

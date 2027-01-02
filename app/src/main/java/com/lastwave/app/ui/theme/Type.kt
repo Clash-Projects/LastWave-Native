@@ -405,7 +405,7 @@ private fun customFontFamily(font: AppFont, boost: Float): FontFamily {
 fun appFontPreviewFamily(font: AppFont): FontFamily = synchronized(previewFamilyCache) {
     previewFamilyCache.getOrPut(font) {
         when (font) {
-            AppFont.GOOGLE_SANS_FLEX -> gsFlex(weight = 500f, round = 55f, opticalSize = 16f)
+                AppFont.GOOGLE_SANS_FLEX -> gsFlex(weight = 500f, round = 55f, opticalSize = 16f)
             AppFont.SYSTEM -> FontFamily.Default
             AppFont.RALEWAY -> RalewayAppFamily
             AppFont.PLAYFAIR_DISPLAY -> PlayfairDisplayAppFamily

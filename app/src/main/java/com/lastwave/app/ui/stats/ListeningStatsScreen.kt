@@ -1,5 +1,9 @@
 package com.lastwave.app.ui.stats
 
+import com.lastwave.app.ui.common.elasticEdges
+import com.lastwave.app.ui.theme.LocalIosTheme
+import com.lastwave.app.ui.theme.IosSegmentedControl
+import com.lastwave.app.ui.skin.SkinCornerShape
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -26,18 +30,18 @@ import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.ExpandMore
 import androidx.compose.material.icons.rounded.MusicNote
 import androidx.compose.material.icons.rounded.Sync
-import androidx.compose.material3.Button
+import com.lastwave.app.ui.theme.ThemedButton as Button
 import androidx.compose.material3.ButtonGroupDefaults
-import androidx.compose.material3.DropdownMenu
+import com.lastwave.app.ui.skin.SkinDropdownMenu as DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalToggleButton
 import androidx.compose.material3.FilledTonalToggleButtonDefaults
-import androidx.compose.material3.Icon
+import com.lastwave.app.ui.theme.ThemedIcon as Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
+import com.lastwave.app.ui.theme.ThemedTextButton as TextButton
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.material3.pulltorefresh.PullToRefreshDefaults
 import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
@@ -108,7 +112,8 @@ fun ListeningStatsScreen(
                 modifier = Modifier.fillMaxSize(),
             ) {
                 LazyColumn(
-                    modifier = Modifier.fillMaxSize().safeHorizontalContentPadding(),
+                    overscrollEffect = null,
+                    modifier = Modifier.fillMaxSize().safeHorizontalContentPadding().elasticEdges(refresh = true),
                     contentPadding = PaddingValues(
                         start = 16.dp,
                         end = 16.dp,
@@ -254,6 +259,10 @@ private fun <T> Segmented(
     onSelect: (T) -> Unit,
     fill: Boolean = true,
 ) {
+    if (LocalIosTheme.current && fill) {
+        IosSegmentedControl(options, selected, label, onSelect)
+        return
+    }
     val colors = FilledTonalToggleButtonDefaults.filledTonalToggleButtonColors(
         containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
         contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -286,7 +295,7 @@ private fun <T> Segmented(
 @Composable
 private fun HeroCard(state: ListeningStatsUiState, onSelectSource: (HomeStatsSource) -> Unit) {
     val onColor = MaterialTheme.colorScheme.onPrimaryContainer
-    Surface(shape = RoundedCornerShape(32.dp), color = MaterialTheme.colorScheme.primaryContainer, contentColor = onColor) {
+    Surface(shape = SkinCornerShape(32.dp), color = MaterialTheme.colorScheme.primaryContainer, contentColor = onColor) {
         Column(Modifier.fillMaxWidth().padding(start = 24.dp, end = 16.dp, top = 18.dp, bottom = 24.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
@@ -349,7 +358,7 @@ private fun SourcePill(
 
 @Composable
 private fun CountTile(label: String, value: String, modifier: Modifier) {
-    Surface(modifier.fillMaxHeight(), shape = RoundedCornerShape(24.dp), color = MaterialTheme.colorScheme.surfaceContainerHigh) {
+    Surface(modifier.fillMaxHeight(), shape = SkinCornerShape(24.dp), color = MaterialTheme.colorScheme.surfaceContainerHigh) {
         Column(Modifier.padding(horizontal = 16.dp, vertical = 16.dp)) {
             Text(value, style = Xp.number(28.sp), maxLines = 1, softWrap = false)
             Spacer(Modifier.height(2.dp))
@@ -360,7 +369,7 @@ private fun CountTile(label: String, value: String, modifier: Modifier) {
 
 @Composable
 private fun Card(content: @Composable () -> Unit) {
-    Surface(shape = RoundedCornerShape(28.dp), color = MaterialTheme.colorScheme.surfaceContainer) {
+    Surface(shape = SkinCornerShape(28.dp), color = MaterialTheme.colorScheme.surfaceContainer) {
         Column(Modifier.fillMaxWidth().padding(20.dp)) { content() }
     }
 }
@@ -407,7 +416,7 @@ private fun RhythmCard(hours: List<HourlyRhythmBar>, weekly: WeeklyRhythmData?) 
 
 @Composable
 private fun MiniStat(label: String, value: String, modifier: Modifier) {
-    Surface(modifier.fillMaxHeight(), shape = RoundedCornerShape(18.dp), color = MaterialTheme.colorScheme.surfaceContainerHighest) {
+    Surface(modifier.fillMaxHeight(), shape = SkinCornerShape(18.dp), color = MaterialTheme.colorScheme.surfaceContainerHighest) {
         Column(Modifier.padding(horizontal = 14.dp, vertical = 12.dp)) {
             Text(value, style = Xp.number(20.sp))
             Text(label, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -451,7 +460,7 @@ private fun highlightsOf(state: ListeningStatsUiState): List<Highlight> = buildL
 private fun HighlightTile(h: Highlight, modifier: Modifier) {
     val container = if (h.accent) MaterialTheme.colorScheme.tertiaryContainer else MaterialTheme.colorScheme.surfaceContainerHigh
     val onColor = if (h.accent) MaterialTheme.colorScheme.onTertiaryContainer else MaterialTheme.colorScheme.onSurface
-    Surface(modifier, shape = RoundedCornerShape(24.dp), color = container, contentColor = onColor) {
+    Surface(modifier, shape = SkinCornerShape(24.dp), color = container, contentColor = onColor) {
         Column(Modifier.padding(16.dp)) {
             Text(h.label, style = Xp.label, color = onColor.copy(alpha = 0.72f))
             Spacer(Modifier.height(6.dp))
@@ -470,7 +479,7 @@ private fun TopRow(item: RankedCategoryItem, first: Boolean, last: Boolean) {
     val small = 6.dp
     val hero = item.rank == 1
     Surface(
-        shape = RoundedCornerShape(
+        shape = SkinCornerShape(
             topStart = if (first) big else small, topEnd = if (first) big else small,
             bottomStart = if (last) big else small, bottomEnd = if (last) big else small,
         ),
@@ -491,7 +500,7 @@ private fun TopRow(item: RankedCategoryItem, first: Boolean, last: Boolean) {
                 artist = item.artworkArtist,
                 embeddedUrl = item.artworkUrl?.takeIf { isMusicServiceCover(it) },
                 fallbackIcon = Icons.Rounded.MusicNote,
-                modifier = Modifier.size(52.dp).clip(RoundedCornerShape(14.dp))
+                modifier = Modifier.size(52.dp).clip(SkinCornerShape(14.dp))
                     .background(MaterialTheme.colorScheme.surfaceVariant),
             )
             Spacer(Modifier.width(14.dp))
@@ -511,7 +520,7 @@ private fun TopRow(item: RankedCategoryItem, first: Boolean, last: Boolean) {
 
 @Composable
 private fun ImportCard(state: ListeningStatsUiState, onSync: () -> Unit) {
-    Surface(shape = RoundedCornerShape(24.dp), color = MaterialTheme.colorScheme.surfaceContainer) {
+    Surface(shape = SkinCornerShape(24.dp), color = MaterialTheme.colorScheme.surfaceContainer) {
         Row(
             Modifier.fillMaxWidth().padding(start = 16.dp, end = 8.dp, top = 12.dp, bottom = 12.dp),
             verticalAlignment = Alignment.CenterVertically,
@@ -543,7 +552,7 @@ private fun ImportCard(state: ListeningStatsUiState, onSync: () -> Unit) {
 
 @Composable
 private fun EmptyCard(source: HomeStatsSource) {
-    Surface(shape = RoundedCornerShape(28.dp), color = MaterialTheme.colorScheme.surfaceContainer) {
+    Surface(shape = SkinCornerShape(28.dp), color = MaterialTheme.colorScheme.surfaceContainer) {
         Column(
             Modifier.fillMaxWidth().padding(28.dp),
             horizontalAlignment = Alignment.CenterHorizontally,

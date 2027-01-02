@@ -2,8 +2,6 @@
 <resources>
     <string name="widget_name">Програвач LastWave</string>
     <string name="widget_description">Деталі обкладинки, відстежування та керування відтворенням для кожної програми мультимедіа</string>
-    <string name="widget_obsidian_name">Плодове скло</string>
-    <string name="widget_obsidian_description">Гравець замороженого обсидіану склом з картонною глибиною і кришталевою дискою</string>
     <!-- Wave home-screen widgets -->
     <string name="wave_widget_strip_name">Останнім хвилевим ударним розривом · 3×1 - 4×1</string>
     <string name="wave_widget_strip_description">Повнокрилий гравець з подібним чином, відтворення, наступний і змішаний; зміна розміру між 3×1 і 4×1</string>
@@ -192,7 +190,7 @@
     <string name="settings_studio_clarity_on">Кристалічно чисті відкриті звуки • деталь авіакомпанії • глибока чиста сепарація</string>
     <string name="settings_studio_clarity_off">Початковий вихід для нерегулярної форми</string>
     <string name="settings_canvas_enabled">Анімоване полотно з альбому</string>
-    <string name="settings_canvas_enabled_sub">Потік файлу руху від Apple Music, Tidal і спільноти</string>
+    <string name="settings_canvas_enabled_sub">Потік файлу руху від Apple Music і спільноти</string>
     <string name="settings_canvas_full_bleed">Повноекранний живопис</string>
     <string name="settings_canvas_full_bleed_sub">Для статичних та анімованих композицій в повноекранному режимі редагування екрану</string>
     <string name="settings_canvas_gradient_blur">Розмиття градієнта на полотні</string>
@@ -684,7 +682,6 @@
     <string name="artist_sort_recent">Недавні</string>
     <string name="artist_sort_known">Пісні, які я знаю</string>
     <string name="pl_filter_all">Всі</string>
-    <string name="pl_filter_generated">Згенеровано</string>
     <string name="pl_filter_ytmusic">YT музика</string>
     <string name="pl_filter_spotify">Spotify</string>
     <string name="pl_filter_imported">Імпортовано</string>

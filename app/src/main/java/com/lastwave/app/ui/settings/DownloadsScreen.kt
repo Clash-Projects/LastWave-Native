@@ -2,6 +2,8 @@
 
 package com.lastwave.app.ui.settings
 
+import androidx.compose.foundation.layout.wrapContentWidth
+import com.lastwave.app.ui.skin.SkinCornerShape
 import com.lastwave.app.R
 import com.lastwave.app.ui.common.PredictiveBackScreen
 import androidx.compose.ui.graphics.Color
@@ -36,6 +38,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -60,26 +63,26 @@ import androidx.compose.material.icons.rounded.PlaylistAdd
 import androidx.compose.material.icons.rounded.QueueMusic
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.Shuffle
-import androidx.compose.material3.AlertDialog
+import com.lastwave.app.ui.skin.SkinAlertDialog as AlertDialog
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.DropdownMenu
+import com.lastwave.app.ui.skin.SkinDropdownMenu as DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilledTonalButton
+import com.lastwave.app.ui.theme.ThemedFilledTonalButton as FilledTonalButton
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
+import com.lastwave.app.ui.theme.ThemedIcon as Icon
+import com.lastwave.app.ui.theme.ThemedIconButton as IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Switch
+import com.lastwave.app.ui.theme.ThemedSwitch as Switch
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
+import com.lastwave.app.ui.theme.ThemedTextButton as TextButton
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.Composable
@@ -164,6 +167,7 @@ fun DownloadsScreen(
     val playbackState by musicPlayer.chromeState.collectAsStateWithLifecycle()
 
     var selectedTab by remember { mutableStateOf(DownloadTab.SONGS) }
+    val songsListState = rememberLazyListState()
     var subViewStack by remember { mutableStateOf(listOf<DownloadSubView>(DownloadSubView.Root)) }
     val currentSubView = subViewStack.last()
 
@@ -250,16 +254,12 @@ fun DownloadsScreen(
 
     val totalSizeText = formatBytes(totalBytes ?: 0L)
 
-    PredictiveBackScreen(
-        enabled = subViewStack.size > 1,
-        backgroundColor = if (subViewStack.size > 1) MaterialTheme.colorScheme.surfaceContainerLowest else Color.Transparent,
-        resetKey = subViewStack.size,
-        onBack = { popSubView() },
-    ) {
-        Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
+    @Composable
+    fun DownloadsPage(currentSubView: DownloadSubView, preview: Boolean) {
         Column(
             modifier = Modifier
                 .fillMaxSize()
+                .wrapContentWidth(Alignment.CenterHorizontally)
                 .adaptiveContentWidth(maxWidth = 860.dp)
                 .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal)),
         ) {
@@ -313,7 +313,7 @@ fun DownloadsScreen(
                                 containerColor = MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.85f),
                                 contentColor = MaterialTheme.colorScheme.onErrorContainer,
                             ),
-                            shape = RoundedCornerShape(20.dp),
+                            shape = SkinCornerShape(20.dp),
                             contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp),
                             modifier = Modifier.height(34.dp),
                         ) {
@@ -472,7 +472,7 @@ fun DownloadsScreen(
             // Offline Mode Banner
             if (!isOnline) {
                 Surface(
-                    shape = RoundedCornerShape(12.dp),
+                    shape = SkinCornerShape(12.dp),
                     color = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.65f),
                     modifier = Modifier
                         .fillMaxWidth()
@@ -508,7 +508,12 @@ fun DownloadsScreen(
                         // Segmented tabs: Songs | Artists | Albums
                         DownloadTabBar(
                             selectedTab = selectedTab,
-                            onTabSelected = { selectedTab = it },
+                            onTabSelected = { tab ->
+                                if (selectedTab != tab) {
+                                    selectedTab = tab
+                                    songsListState.requestScrollToItem(0)
+                                }
+                            },
                             songCount = tracks.size,
                             artistCount = artists.size,
                             albumCount = albums.size,
@@ -529,9 +534,15 @@ fun DownloadsScreen(
                             // Previously: onAlbumSortChange = { albumSort = it },
                             onAlbumSortChange = viewModel::setAlbumSort,
                             filterLossless = filterLosslessOnly,
-                            onToggleLossless = { filterLosslessOnly = !filterLosslessOnly },
+                            onToggleLossless = {
+                                filterLosslessOnly = !filterLosslessOnly
+                                songsListState.requestScrollToItem(0)
+                            },
                             filterLyrics = filterLyricsOnly,
-                            onToggleLyrics = { filterLyricsOnly = !filterLyricsOnly },
+                            onToggleLyrics = {
+                                filterLyricsOnly = !filterLyricsOnly
+                                songsListState.requestScrollToItem(0)
+                            },
                         )
 
                         when (selectedTab) {
@@ -575,6 +586,7 @@ fun DownloadsScreen(
                                     onCancelDownload = { viewModel.cancelDownload(it) },
                                     onOpenFileManager = { viewModel.openInFileManager() },
                                     onChangeFolder = { showFolderDialog = true },
+                                    listState = songsListState,
                                 )
                             }
                             DownloadTab.ARTISTS -> {
@@ -643,7 +655,7 @@ fun DownloadsScreen(
                         }
                     }
 
-                    if (artistTracks.isEmpty() && tracks.isNotEmpty()) {
+                    if (!preview && artistTracks.isEmpty() && tracks.isNotEmpty()) {
                         LaunchedEffect(Unit) {
                             popSubView()
                         }
@@ -674,7 +686,7 @@ fun DownloadsScreen(
                         }
                     }
 
-                    if (albumTracks.isEmpty() && tracks.isNotEmpty()) {
+                    if (!preview && albumTracks.isEmpty() && tracks.isNotEmpty()) {
                         LaunchedEffect(Unit) {
                             popSubView()
                         }
@@ -696,6 +708,18 @@ fun DownloadsScreen(
                 }
             }
         }
+    }
+
+    val parent = subViewStack.getOrNull(subViewStack.lastIndex - 1)
+    PredictiveBackScreen(
+        enabled = parent != null,
+        backgroundColor = Color.Transparent,
+        cardBackgroundColor = MaterialTheme.colorScheme.background,
+        resetKey = subViewStack.size,
+        preview = { if (parent != null) DownloadsPage(parent, preview = true) },
+        onBack = { popSubView() },
+    ) {
+        DownloadsPage(currentSubView, preview = false)
     }
 
     // Delete single track dialog
@@ -827,7 +851,6 @@ fun DownloadsScreen(
             onPrimaryOnlyChange = { viewModel.setPrimaryArtistOnly(it) },
         )
     }
-}
 }
 
 /** Lowercases each key once; in a sortedBy selector it ran on every comparison. Same order. */

@@ -2,8 +2,6 @@
 <resources>
     <string name="widget_name">LastWave Speler</string>
     <string name="widget_description">Artwork, track details en afspeel besturingselementen voor elke media app</string>
-    <string name="widget_obsidian_name">LastWave Obsidiaan Glas</string>
-    <string name="widget_obsidian_description">Bevroren obsidiaan glazen speler met doorschijnende diepte en kristallen rim</string>
     <!-- Wave home-screen widgets -->
     <string name="wave_widget_strip_name">LastWave Strip · 3×1–4×1</string>
     <string name="wave_widget_strip_description">Volgdekspeler met zoals vroeger, afspelen, volgende en shuffle; verklein grootte tussen 3x1 en 4×1</string>
@@ -192,7 +190,7 @@
     <string name="settings_studio_clarity_on">Kristal-duidelijk open geluid • lucht detail • diepe scheiding</string>
     <string name="settings_studio_clarity_off">Originele ongevormige uitvoer</string>
     <string name="settings_canvas_enabled">Geanimeerd Album Canvas</string>
-    <string name="settings_canvas_enabled_sub">Stream motion artwork lussen van Apple Music, Tidal en community</string>
+    <string name="settings_canvas_enabled_sub">Stream motion artwork lussen van Apple Music en community</string>
     <string name="settings_canvas_full_bleed">Volledig Scherm Artwork</string>
     <string name="settings_canvas_full_bleed_sub">Volledig scherm van rand-rand bestanden voor statische en geanimeerde tracks</string>
     <string name="settings_canvas_gradient_blur">Kleurovergang vervaging op canvas</string>
@@ -682,7 +680,6 @@
     <string name="artist_sort_recent">Recentelijk</string>
     <string name="artist_sort_known">Nummers die ik ken</string>
     <string name="pl_filter_all">Allemaal</string>
-    <string name="pl_filter_generated">Gegenereerd</string>
     <string name="pl_filter_ytmusic">YT muziek</string>
     <string name="pl_filter_spotify">Spotify</string>
     <string name="pl_filter_imported">Geïmporteerd</string>

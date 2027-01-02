@@ -1,5 +1,8 @@
 package com.lastwave.app.ui.player
 
+import com.lastwave.app.ui.theme.floatingBackdrop
+import com.lastwave.app.ui.theme.floatingGlass
+import com.lastwave.app.ui.skin.SkinCornerShape
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.ui.graphics.Color
@@ -19,13 +22,13 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
+import com.lastwave.app.ui.theme.ThemedButton as Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
+import com.lastwave.app.ui.theme.ThemedOutlinedButton as OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
+import com.lastwave.app.ui.theme.ThemedTextButton as TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberCoroutineScope
@@ -45,6 +48,9 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
+import androidx.compose.runtime.LaunchedEffect
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.lastwave.app.playback.MusicPlayer
 import com.lastwave.app.R
 import com.lastwave.app.playback.InternalDirectAvailability
 import com.lastwave.app.playback.InternalDirectStream
@@ -57,6 +63,40 @@ import com.lastwave.app.ui.theme.LocalLiquidGlass
 import com.lastwave.app.ui.theme.LocalLiquidGlassOverlayBackdrop
 import com.lastwave.app.ui.theme.liquidGlassChrome
 import java.util.Locale
+
+/** The signal path of what [player] plays now, live while it is open. */
+@Composable
+internal fun SignalPathHost(player: MusicPlayer, onDismiss: () -> Unit) {
+    val signalPath by player.signalPath.collectAsStateWithLifecycle()
+    val usbDac by player.usbDacState.collectAsStateWithLifecycle()
+    val dac = usbDac.dac
+    val internalAvailability by player.internalDirectAvailability.collectAsStateWithLifecycle()
+    LaunchedEffect(Unit) { player.refreshInternalDirectAvailability() }
+    val directUsbSelected = player.usesDirectUsbDriver
+    val platformUnsupportedReason = if (!directUsbSelected) {
+        player.platformBitPerfectUnsupportedReason()
+    } else {
+        null
+    }
+    val canSwitchToDirectUsb = platformUnsupportedReason != null && dac?.hasUsbPeripheral == true
+    // Offered whichever driver is selected: releasing the DAC deselects Direct USB, and this is the way back.
+    val canEngageUsb = !canSwitchToDirectUsb && dac != null && dac.hasUsbPeripheral && dac.usbPermissionGranted && !signalPath.usbExclusiveActive
+    SignalPathDialog(
+        report = signalPath,
+        needsUsbPermission = dac != null && dac.hasUsbPeripheral && !dac.usbPermissionGranted,
+        onRequestUsbAccess = player::requestUsbPermission,
+        onDismiss = onDismiss,
+        onDowngrade = player::downgradeCurrentToYoutube,
+        onReleaseUsbAccess = if (signalPath.usbExclusiveActive) player::releaseExclusiveUsb else null,
+        onEngageUsbAccess = if (canEngageUsb) player::engageExclusiveUsb else null,
+        platformBitPerfectUnsupportedReason = platformUnsupportedReason,
+        onSwitchToDirectUsb = if (canSwitchToDirectUsb) player::engageExclusiveUsb else null,
+        internalAvailability = internalAvailability,
+        internalEnabled = player.isInternalDirectPrefEnabled,
+        internalUnderruns = if (signalPath.internalDirectActive) player.internalDirectUnderruns() else null,
+        usbDiagnostic = if (dac != null) player::usbDiagnosticReport else null,
+    )
+}
 
 /**
  * Detailed signal-path popup opened from the quality badge (FLAC 24/96…).
@@ -80,23 +120,13 @@ fun SignalPathDialog(
     usbDiagnostic: (() -> String)? = null,
 ) {
     Dialog(onDismissRequest = onDismiss) {
-        val glass = LocalLiquidGlass.current
+        val source = floatingBackdrop()
         Surface(
-            shape = RoundedCornerShape(24.dp),
-            // Dense diagnostic text: keep this dialog opaque even when liquid
-            // glass is on. liquidGlassContainerColor goes fully transparent
-            // under glass (ModalSheet chrome is a no-op), which lets the
-            // player artwork/title bleed through the rows and makes them
-            // unreadable.
-            color = MaterialTheme.colorScheme.surfaceContainerHigh,
+            shape = SkinCornerShape(24.dp),
+            color = if (source == null) MaterialTheme.colorScheme.surfaceContainerHigh else Color.Transparent,
             contentColor = MaterialTheme.colorScheme.onSurface,
-            tonalElevation = if (glass) 0.dp else 6.dp,
-            modifier = Modifier.liquidGlassChrome(
-                RoundedCornerShape(24.dp),
-                glass,
-                LiquidGlassPreset.ModalSheet,
-                LocalLiquidGlassOverlayBackdrop.current,
-            ),
+            tonalElevation = if (source == null) 6.dp else 0.dp,
+            modifier = Modifier.floatingGlass(SkinCornerShape(24.dp), source),
         ) {
             Column(
                 modifier = Modifier
@@ -217,7 +247,7 @@ fun SignalPathDialog(
                         Text("ψ", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
                     },
                     title = stringResource(R.string.sig_node_output),
-                    badge = if (report.usbExclusiveActive) "EXCLUSIVE" else null,
+                    badge = if (report.usbExclusiveActive || report.platformBitPerfectActive) "EXCLUSIVE" else null,
                     isLast = false,
                 ) {
                     Text(
@@ -265,7 +295,7 @@ fun SignalPathDialog(
 
                 // Poweramp Fidelity & DSP Bottom Card
                 Surface(
-                    shape = RoundedCornerShape(20.dp),
+                    shape = SkinCornerShape(20.dp),
                     color = MaterialTheme.colorScheme.surfaceContainerHighest.copy(alpha = 0.7f),
                     modifier = Modifier
                         .fillMaxWidth()
@@ -371,7 +401,7 @@ fun SignalPathDialog(
                 // output "Shared AudioTrack" just because a metadata check failed.
                 val routeTrack = if (report.internalDirectActive) {
                     stringResource(R.string.signal_internal_track)
-                } else if (report.usbExclusiveActive || report.bitPerfect) {
+                } else if (report.usbExclusiveActive || report.platformBitPerfectActive || report.bitPerfect) {
                     stringResource(R.string.signal_direct_track)
                 } else {
                     stringResource(R.string.signal_shared_track)
@@ -582,10 +612,16 @@ private fun verdictText(report: SignalPathReport): String {
     if (report.bitPerfect) return stringResource(R.string.signal_verdict_ok)
     if (report.directToHal && report.parametricEqActive) return stringResource(R.string.signal_verdict_direct_eq)
     if (report.directToHal) return stringResource(R.string.signal_verdict_direct_hal)
-    val failing = report.checks.firstOrNull { !it.passed } ?: return ""
-    return stringResource(failing.labelRes) +
-        ": " +
-        stringResource(failing.detailRes, *failing.detailArgs.toTypedArray())
+    val failing = report.checks.firstOrNull { !it.passed }
+    if (failing != null) {
+        return stringResource(failing.labelRes) +
+            ": " +
+            stringResource(failing.detailRes, *failing.detailArgs.toTypedArray())
+    }
+    if (report.usbExclusiveActive || report.platformBitPerfectActive) {
+        return stringResource(R.string.signal_verdict_direct_lossy)
+    }
+    return ""
 }
 
 @Composable
@@ -605,7 +641,7 @@ private fun VerdictPill(report: SignalPathReport) {
     val text = stringResource(signalMode(report).labelRes)
     Box(
         modifier = Modifier
-            .clip(RoundedCornerShape(10.dp))
+            .clip(SkinCornerShape(10.dp))
             .background(bg)
             .padding(horizontal = 10.dp, vertical = 5.dp),
     ) {
@@ -728,7 +764,7 @@ private fun PipelineNode(
                     Spacer(Modifier.width(8.dp))
                     Box(
                         modifier = Modifier
-                            .clip(RoundedCornerShape(4.dp))
+                            .clip(SkinCornerShape(4.dp))
                             .background(MaterialTheme.colorScheme.primaryContainer)
                             .padding(horizontal = 6.dp, vertical = 2.dp),
                     ) {

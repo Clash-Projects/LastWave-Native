@@ -10,6 +10,7 @@ import com.lastwave.app.data.playlist.PlaylistRepository
 import com.lastwave.app.data.local.awaitLoadedSession
 import com.lastwave.app.data.music.InnerTubeMusicApi
 import com.lastwave.app.data.music.YouTubeMusicTrack
+import com.lastwave.app.data.music.searchTracks
 import com.lastwave.app.data.repository.RelatedGraphRepository
 import kotlinx.coroutines.CancellationException
 import kotlinx.serialization.json.Json
@@ -25,7 +26,9 @@ import java.net.URLEncoder
 import javax.inject.Inject
 import javax.inject.Singleton
 
-enum class SearchTab { TRACKS, LOCAL, PODCASTS, ARTISTS, ALBUMS, PLAYLISTS }
+enum class SearchTab { TRACKS, VIDEOS, LOCAL, PODCASTS, ARTISTS, ALBUMS, PLAYLISTS }
+
+internal data class SearchPage(val results: List<SearchResultItem>, val continuation: String? = null)
 
 @Immutable
 data class SearchResultItem(
@@ -40,10 +43,25 @@ data class SearchResultItem(
     val durationMs: Long? = null,
     val showId: String? = null,
     val trackNumber: Int? = null,
+    val isExplicit: Boolean = false,
+    val isVideo: Boolean = false,
+)
+
+internal fun YouTubeMusicTrack.toSearchResult(isVideo: Boolean = false) = SearchResultItem(
+    name = title,
+    artist = artist,
+    url = if (isVideo) "https://music.youtube.com/watch?v=$videoId" else "",
+    artworkUrl = artworkUrl,
+    subtitle = album,
+    videoId = videoId,
+    entityId = videoId,
+    durationMs = durationSeconds?.takeIf { it > 0 }?.times(1_000L),
+    isExplicit = isExplicit,
+    isVideo = isVideo,
 )
 
 /**
- * Account-free YouTube Music search for songs, artists, albums and playlists,
+ * Account-free YouTube Music search for songs, videos, artists, albums and playlists,
  * plus instant offline search across indexed device audio and offline playlists.
  */
 @Singleton
@@ -55,8 +73,8 @@ class SearchRepository @Inject constructor(
     private val localOfflineRepository: LocalOfflineRepository,
 ) {
     private val json = Json { ignoreUnknownKeys = true }
-    private val searchCache = object : LinkedHashMap<String, List<SearchResultItem>>(80, 0.75f, true) {
-        override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, List<SearchResultItem>>?): Boolean {
+    private val searchCache = object : LinkedHashMap<String, Pair<Long, List<SearchResultItem>>>(80, 0.75f, true) {
+        override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, Pair<Long, List<SearchResultItem>>>?): Boolean {
             return size > 80
         }
     }
@@ -86,26 +104,30 @@ class SearchRepository @Inject constructor(
         emptyList()
     }
 
-    suspend fun search(tab: SearchTab, query: String): List<SearchResultItem> {
+    suspend fun search(tab: SearchTab, query: String): List<SearchResultItem> = searchPage(tab, query).results
+
+    internal suspend fun searchPage(tab: SearchTab, query: String, continuation: String? = null): SearchPage {
         val trimmed = query.trim()
-        if (trimmed.isBlank()) return emptyList()
+        if (trimmed.isBlank()) return SearchPage(emptyList())
         val cacheKey = "${tab.name}:${trimmed.lowercase()}"
-        if (tab != SearchTab.LOCAL) {
+        if (tab != SearchTab.LOCAL && tab != SearchTab.VIDEOS) {
             synchronized(cacheLock) {
-                searchCache[cacheKey]?.let { return it }
+                searchCache[cacheKey]
+                    ?.takeIf { (savedAt, _) -> System.currentTimeMillis() - savedAt in 0..SEARCH_CACHE_TTL_MS }
+                    ?.let { (_, cached) -> return SearchPage(cached) }
             }
         }
 
         val results = when (tab) {
-            SearchTab.TRACKS -> innerTube.searchSongs(trimmed).map { track ->
-                SearchResultItem(
-                    name = track.title,
-                    artist = track.artist,
-                    artworkUrl = track.artworkUrl,
-                    subtitle = track.album,
-                    videoId = track.videoId,
-                    entityId = track.videoId,
-                    durationMs = track.durationSeconds?.takeIf { it > 0 }?.times(1_000L),
+            SearchTab.TRACKS -> innerTube.searchTracks(trimmed)
+                .filter { it.videoId.isNotBlank() }
+                .map { it.toSearchResult() }
+            SearchTab.VIDEOS -> {
+                // The list-only cache cannot restore a search continuation.
+                val (tracks, next) = innerTube.searchVideoPage(trimmed, continuation)
+                return SearchPage(
+                    tracks.filter { it.videoId.isNotBlank() }.map { it.toSearchResult(isVideo = true) },
+                    next,
                 )
             }
             SearchTab.LOCAL -> searchLocal(trimmed)
@@ -141,7 +163,9 @@ class SearchRepository @Inject constructor(
                     entityId = playlist.id,
                 )
             }
-            SearchTab.PODCASTS -> innerTube.searchPodcasts(trimmed).map { episode ->
+            SearchTab.PODCASTS -> innerTube.searchPodcasts(trimmed)
+                .filter { it.videoId.isNotBlank() }
+                .map { episode ->
                 SearchResultItem(
                     name = episode.title,
                     artist = episode.showTitle ?: "Podcast",
@@ -160,10 +184,10 @@ class SearchRepository @Inject constructor(
 
         if (tab != SearchTab.LOCAL && results.isNotEmpty()) {
             synchronized(cacheLock) {
-                searchCache[cacheKey] = results
+                searchCache[cacheKey] = System.currentTimeMillis() to results
             }
         }
-        return results
+        return SearchPage(results)
     }
 
     private suspend fun searchLocal(query: String): List<SearchResultItem> {
@@ -261,6 +285,7 @@ class SearchRepository @Inject constructor(
                     artworkUrl = track.artworkUrl,
                     album = track.album,
                     url = "https://music.youtube.com/watch?v=${track.videoId}",
+                    isExplicit = track.isExplicit,
                 )
             }
 
@@ -299,6 +324,9 @@ class SearchRepository @Inject constructor(
         .replace(NON_TITLE_CHARACTER, "")
 
     private companion object {
+        /** The process can live for days, and a song released meanwhile must still show up. */
+        const val SEARCH_CACHE_TTL_MS = 10 * 60_000L
+
         // Compiled on first use: eager ICU regex compiles ran inside Hilt injection of the
         // playback service on the main thread, stalling low-end phones.
         val TITLE_VARIANT by lazy(LazyThreadSafetyMode.PUBLICATION) {

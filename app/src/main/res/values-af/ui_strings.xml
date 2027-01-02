@@ -101,7 +101,7 @@
     <string name="player_android_native_haptics" formatted="false">"Android inheemse haptics"</string>
     <string name="profile_settings_sub" formatted="false">"Toepassingsvoorkeure en oudio-opsies"</string>
     <string name="set_scrobbler_browser_approval_sub" formatted="false">"Keur in jou blaaier goed. Jy kan enige tyd ontkoppel - Statistieke werk steeds plaaslik."</string>
-    <string name="set_prefer_canvas_sub" formatted="false">"Vra eers vir Spotify, voor Apple Music, Tidal en gemeenskapkunswerk"</string>
+    <string name="set_prefer_canvas_sub" formatted="false">"Vra eers vir Spotify, voor Apple Music en gemeenskapkunswerk"</string>
     <string name="player_audio_controls" formatted="false">"Oudiokontroles"</string>
     <string name="set_automix" formatted="false">"AutoMix"</string>
     <string name="set_autoplay_similar_songs" formatted="false">"Speel soortgelyke liedjies outomaties"</string>
@@ -267,7 +267,6 @@
     <string name="player_speed_and_pitch" formatted="false">"Spoed &amp; toonhoogte"</string>
     <string name="set_spotify_account" formatted="false">"Spotify rekening"</string>
     <string name="set_canvas" formatted="false">"Spotify Canvas (loop agtergrond video's)"</string>
-    <string name="set_standard_320_kbps_mp3" formatted="false">"Standaard (320 kbps MP3)"</string>
     <string name="player_standard_definition" formatted="false">"Standaard definisie"</string>
     <string name="set_standard_quality" formatted="false">"Standaard kwaliteit"</string>
     <string name="player_standby_deck_empty" formatted="false">"Standby-dek is leeg"</string>
@@ -325,7 +324,6 @@
     <string name="set_import" formatted="false">"Jou Spotify-snitlyste"</string>
     <string name="profile_top_artists_tracks_recaps" formatted="false">"Jou topkunstenaars, snitte &amp;-herhalings"</string>
     <string name="set_youtube_music_account" formatted="false">"YouTube Music rekening"</string>
-    <string name="set_download_quality_fallback_sub" formatted="false">"YouTube Music laai streng af soos dit is (nooit opgradeer nie). Dolby Atmos laai slegs af wanneer dit gekies is - anders laai dit nooit af nie. Atmos val terug na Hi-Res → CD → 320 kbps → YouTube. Hi-Res stap af na laer vlakke, dan YouTube laaste."</string>
     <string name="set_streaming_quality_fallback_sub" formatted="false">"YouTube Music speel streng soos dit is (nooit opgradeer nie). Dolby Atmos speel net wanneer dit gekies is - anders speel dit nooit. Atmos val terug na Hi-Res → CD → 320 kbps → YouTube. Hi-Res stap af na laer verlieslose vlakke, dan YouTube laaste."</string>
     <string name="player_youtube_video_link_or_id" formatted="false">"YouTube-videoskakel of ID"</string>
     <string name="pl_value_folders">"%1$s dopgehou"</string>

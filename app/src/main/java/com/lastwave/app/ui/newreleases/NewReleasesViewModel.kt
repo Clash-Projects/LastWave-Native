@@ -85,13 +85,8 @@ class NewReleasesViewModel @Inject constructor(
     }
 
     fun playTrack(index: Int) {
-        val tracks = _uiState.value.tracks
-        if (tracks.isEmpty() || index !in tracks.indices) return
-        musicPlayer.playQueue(
-            tracks = tracks.map { it.toPlayableTrack() },
-            startIndex = index,
-            sourceLabel = "New Releases",
-        )
+        val track = _uiState.value.tracks.getOrNull(index) ?: return
+        musicPlayer.play(track.toPlayableTrack(), sourceLabel = "New Releases")
     }
 
     fun playAll() {
@@ -121,5 +116,6 @@ class NewReleasesViewModel @Inject constructor(
         artworkUrl = artworkUrl,
         videoId = videoId.takeIf(String::isNotBlank),
         durationMs = durationSeconds?.takeIf { it > 0 }?.times(1_000L),
+        isExplicit = isExplicit,
     )
 }

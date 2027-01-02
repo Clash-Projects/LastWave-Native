@@ -1,0 +1,14 @@
+LastWave iOS theme
+Adapted from Rapleify by Duxtami and contributors, GPL-3.0-or-later.
+https://github.com/duxtami/Rapleify/commit/115cdd86a72996ebcd0b16eaa48411a1d5d65e79
+Includes the Cupertino drawables, theme roles, glass controls, segmented rows
+and tab motion, modified for LastWave's navigation, skins and preferences.
+See LICENSE in the LastWave source tree for the GPL terms.
+
+Additional monochrome vectors converted for Android from Ionicons by Ionic
+(also used in Rapleify's Wi-Fi calling icon), MIT. See Ionicons-MIT.txt.
+https://github.com/ionic-team/ionicons/tree/89cba595a74a36596b7e3a461474bb517a9685a1/src/svg
+
+Rounded type roles adapted from Rapleify Type.kt and LastWave-iOS WaveType.swift.
+Google Sans Flex (rounded subset) and Inter are distributed under the SIL Open
+Font License. See GoogleSansFlex-OFL.txt and Inter-OFL.txt.

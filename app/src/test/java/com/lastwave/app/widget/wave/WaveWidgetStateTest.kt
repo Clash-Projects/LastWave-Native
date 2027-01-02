@@ -132,6 +132,36 @@ class WaveWidgetStateTest {
     }
 
     @Test
+    fun progressAt_followsPlaybackSpeed() {
+        val fast = WaveWidgetState(
+            trackId = "1", title = "Song", isPlaying = true, positionMs = 10_000, durationMs = 60_000,
+            updatedAtEpochMs = 1_000, speed = 1.5f,
+        )
+
+        assertThat(fast.positionAt(11_000)).isEqualTo(25_000)
+    }
+
+    @Test
+    fun withPlaying_keepsTheReachedPositionWhenPausing() {
+        val playing = WaveWidgetState(
+            trackId = "1", title = "Song", isPlaying = true, positionMs = 10_000, durationMs = 60_000,
+            updatedAtEpochMs = 1_000,
+        )
+        val paused = playing.withPlaying(false, nowEpochMs = 6_000)
+
+        assertThat(paused.positionAt(50_000)).isEqualTo(15_000)
+        assertThat(playing.withPlaying(true, nowEpochMs = 6_000)).isEqualTo(playing)
+    }
+
+    @Test
+    fun withLike_neverTouchesTheSongThatStartedWhileTheLikeWasSaving() {
+        val next = WaveWidgetState(trackId = "2", title = "Next song")
+
+        assertThat(next.withLike("1", true)).isEqualTo(next)
+        assertThat(next.withLike("2", true).isLiked).isTrue()
+    }
+
+    @Test
     fun progressAt_extrapolatesOnlyWhilePlayingAndClamps() {
         val playing = WaveWidgetState(
             trackId = "track",

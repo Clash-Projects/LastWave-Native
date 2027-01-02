@@ -657,12 +657,13 @@ JNIEXPORT jlong JNICALL Java_com_lastwave_app_playback_QualcommDirectStream_nati
 JNIEXPORT jintArray JNICALL Java_com_lastwave_app_playback_QualcommDirectStream_nativeInfo(
     JNIEnv *env, jclass, jlong h) {
     auto *qd = reinterpret_cast<QualcommDirect *>(h);
+    jintArray out = env->NewIntArray(3);
+    if (!qd || !out) return out;
     const jint values[] = {
         static_cast<jint>(qd->halRate),
         static_cast<jint>(qd->halFormat),
         static_cast<jint>(qd->bufferFrames),
     };
-    jintArray out = env->NewIntArray(3);
     env->SetIntArrayRegion(out, 0, 3, values);
     return out;
 }
@@ -670,8 +671,16 @@ JNIEXPORT jintArray JNICALL Java_com_lastwave_app_playback_QualcommDirectStream_
 JNIEXPORT jint JNICALL Java_com_lastwave_app_playback_QualcommDirectStream_nativeWrite(
     JNIEnv *env, jclass, jlong h, jobject buffer, jint offset, jint size, jint srcEnc, jint srcChannels) {
     auto *qd = reinterpret_cast<QualcommDirect *>(h);
+    if (!qd || !qd->track || !buffer || offset < 0 || size < 0) return -22;
     const PrivateApi &api = getApi();
     if (srcChannels != qd->channels) return -22;
+    const auto *rawBase = static_cast<const uint8_t *>(env->GetDirectBufferAddress(buffer));
+    const jlong capacity = env->GetDirectBufferCapacity(buffer);
+    if (!rawBase || capacity < 0 ||
+        static_cast<jlong>(offset) > capacity ||
+        static_cast<jlong>(size) > capacity - static_cast<jlong>(offset)) {
+        return -22;
+    }
 
     if (qd->pendingOffset < qd->pending.size()) {
         const size_t rem = qd->pending.size() - qd->pendingOffset;
@@ -691,7 +700,7 @@ JNIEXPORT jint JNICALL Java_com_lastwave_app_playback_QualcommDirectStream_nativ
     const size_t frames = static_cast<size_t>(size) / inFrameBytes;
     if (frames == 0u) return 0;
 
-    const auto *in = static_cast<const uint8_t *>(env->GetDirectBufferAddress(buffer)) + offset;
+    const auto *in = rawBase + offset;
     const size_t outBytes = frames * qd->outFrameBytes;
     qd->scratch.resize(outBytes);
     if (!convertToPcm24(in, frames, qd->channels, srcEnc, qd->scratch.data())) return -22;
@@ -717,18 +726,21 @@ JNIEXPORT jint JNICALL Java_com_lastwave_app_playback_QualcommDirectStream_nativ
 
 JNIEXPORT void JNICALL Java_com_lastwave_app_playback_QualcommDirectStream_nativeStart(JNIEnv *, jclass, jlong h) {
     auto *qd = reinterpret_cast<QualcommDirect *>(h);
+    if (!qd || !qd->track) return;
     qd->playing = true;
     getApi().start(qd->track);
 }
 
 JNIEXPORT void JNICALL Java_com_lastwave_app_playback_QualcommDirectStream_nativePause(JNIEnv *, jclass, jlong h) {
     auto *qd = reinterpret_cast<QualcommDirect *>(h);
+    if (!qd || !qd->track) return;
     qd->playing = false;
     getApi().pause(qd->track);
 }
 
 JNIEXPORT void JNICALL Java_com_lastwave_app_playback_QualcommDirectStream_nativeFlush(JNIEnv *, jclass, jlong h) {
     auto *qd = reinterpret_cast<QualcommDirect *>(h);
+    if (!qd || !qd->track) return;
     const PrivateApi &api = getApi();
     const bool wasPlaying = qd->playing;
     api.pause(qd->track);
@@ -743,6 +755,7 @@ JNIEXPORT void JNICALL Java_com_lastwave_app_playback_QualcommDirectStream_nativ
 
 JNIEXPORT jlong JNICALL Java_com_lastwave_app_playback_QualcommDirectStream_nativePlayed(JNIEnv *, jclass, jlong h) {
     auto *qd = reinterpret_cast<QualcommDirect *>(h);
+    if (!qd || !qd->track) return 0;
     uint32_t pos32 = 0;
     if (getApi().getPosition(qd->track, &pos32) != 0) {
         return static_cast<jlong>(qd->posHigh + qd->lastPos32);
@@ -757,6 +770,7 @@ JNIEXPORT jlong JNICALL Java_com_lastwave_app_playback_QualcommDirectStream_nati
 JNIEXPORT jboolean JNICALL Java_com_lastwave_app_playback_QualcommDirectStream_nativeHasPending(
     JNIEnv *, jclass, jlong h) {
     auto *qd = reinterpret_cast<QualcommDirect *>(h);
+    if (!qd || !qd->track) return JNI_FALSE;
     if (qd->pendingOffset < qd->pending.size()) return JNI_TRUE;
     uint32_t pos32 = 0;
     if (getApi().getPosition(qd->track, &pos32) == 0) {
@@ -771,17 +785,21 @@ JNIEXPORT jboolean JNICALL Java_com_lastwave_app_playback_QualcommDirectStream_n
 
 JNIEXPORT jlong JNICALL Java_com_lastwave_app_playback_QualcommDirectStream_nativeUnderruns(
     JNIEnv *, jclass, jlong h) {
+    auto *qd = reinterpret_cast<QualcommDirect *>(h);
     const PrivateApi &api = getApi();
-    if (!api.getUnderrunCount) return 0;
-    return static_cast<jlong>(api.getUnderrunCount(reinterpret_cast<QualcommDirect *>(h)->track));
+    if (!qd || !qd->track || !api.getUnderrunCount) return 0;
+    return static_cast<jlong>(api.getUnderrunCount(qd->track));
 }
 
 JNIEXPORT void JNICALL Java_com_lastwave_app_playback_QualcommDirectStream_nativeRelease(JNIEnv *, jclass, jlong h) {
     auto *qd = reinterpret_cast<QualcommDirect *>(h);
+    if (!qd) return;
     const PrivateApi &api = getApi();
-    api.stop(qd->track);
-    api.flush(qd->track);
-    releaseNativeTrack(api, qd->track);
+    if (qd->track) {
+        api.stop(qd->track);
+        api.flush(qd->track);
+        releaseNativeTrack(api, qd->track);
+    }
     delete qd;
 }
 

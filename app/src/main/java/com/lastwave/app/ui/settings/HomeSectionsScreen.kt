@@ -1,5 +1,8 @@
 package com.lastwave.app.ui.settings
 
+import com.lastwave.app.ui.common.elasticEdges
+import com.lastwave.app.ui.skin.SkinCard
+import com.lastwave.app.ui.skin.SkinCornerShape
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.layout.Arrangement
@@ -34,6 +37,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Album
+import androidx.compose.material.icons.rounded.Apps
 import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.BarChart
 import androidx.compose.material.icons.rounded.Bolt
@@ -67,13 +71,13 @@ import androidx.compose.material.icons.rounded.TrendingUp
 import androidx.compose.material.icons.rounded.Whatshot
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
+import com.lastwave.app.ui.theme.ThemedIcon as Icon
+import com.lastwave.app.ui.theme.ThemedIconButton as IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Switch
+import com.lastwave.app.ui.theme.ThemedSwitch as Switch
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
+import com.lastwave.app.ui.theme.ThemedTextButton as TextButton
 import com.lastwave.app.ui.common.ExpressiveLoadingIndicator
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -99,6 +103,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
 import com.lastwave.app.R
+import com.lastwave.app.data.local.DEFAULT_HIDDEN_HOME_SECTIONS
 import com.lastwave.app.data.local.SettingsPreferences
 import com.lastwave.app.ui.common.ExpressiveHeader
 import com.lastwave.app.ui.common.GlassHeaderLayout
@@ -156,15 +161,23 @@ data class UniversalSectionItem(
     val icon: ImageVector,
 )
 
+/** The chip row in the Home header. It is not a feed section, so hiding or showing it never empties Home. */
+const val HOME_CHIPS_SECTION = "home_chips"
+const val HOME_OTHER_SHELVES_SECTION = "other_shelves"
+
 val ALL_DEFAULT_UNIVERSAL_SECTIONS: List<UniversalSectionItem> = listOf(
+    UniversalSectionItem(HOME_CHIPS_SECTION, titleRes = R.string.home_section_chips_title, subtitleRes = R.string.home_section_chips_sub, isYouTube = false, icon = Icons.Rounded.Category),
     UniversalSectionItem("quick_tiles", titleRes = R.string.home_section_quick_tiles_title, subtitleRes = R.string.home_section_quick_tiles_sub, isYouTube = false, icon = Icons.Rounded.Dashboard),
+    UniversalSectionItem("quick_dial", titleRes = R.string.feed_quick_dial, subtitleRes = R.string.home_section_quick_dial_sub, isYouTube = false, icon = Icons.Rounded.Apps),
+    UniversalSectionItem("infinite_radio", titleRes = R.string.home_section_infinite_radio_title, subtitleRes = R.string.home_section_infinite_radio_sub, isYouTube = false, icon = Icons.Rounded.Radio),
+    UniversalSectionItem(HOME_OTHER_SHELVES_SECTION, titleRes = R.string.home_section_other_shelves_title, subtitleRes = R.string.home_section_other_shelves_sub, isYouTube = false, icon = Icons.Rounded.Explore),
     UniversalSectionItem("taste_strip", titleRes = R.string.home_section_taste_strip_title, subtitleRes = R.string.home_section_taste_strip_sub, isYouTube = false, icon = Icons.Rounded.Sell),
     UniversalSectionItem("discover_new_music", titleRes = R.string.home_section_discover_title, subtitleRes = R.string.home_section_discover_sub, isYouTube = false, icon = Icons.Rounded.Explore),
-    UniversalSectionItem("preview_queues", titleRes = R.string.home_section_preview_queues_title, subtitleRes = R.string.home_section_preview_queues_sub, isYouTube = false, icon = Icons.Rounded.QueueMusic),
     UniversalSectionItem("quick_picks", titleRes = R.string.home_section_quick_picks_title, subtitleRes = R.string.home_section_quick_picks_sub, isYouTube = false, icon = Icons.Rounded.Bolt),
     UniversalSectionItem("because_you_listen_to", titleRes = R.string.home_section_because_title, subtitleRes = R.string.home_section_because_sub, isYouTube = false, icon = Icons.Rounded.History),
     UniversalSectionItem("fresh_finds", titleRes = R.string.home_section_fresh_title, subtitleRes = R.string.home_section_fresh_sub, isYouTube = false, icon = Icons.Rounded.Whatshot),
     UniversalSectionItem("yt:Fresh finds, old favorites", rawTitle = "Fresh finds, old & favorites", rawSubtitle = "YouTube Music Section", isYouTube = true, icon = Icons.Rounded.Whatshot),
+    UniversalSectionItem("preview_queues", titleRes = R.string.home_section_preview_queues_title, subtitleRes = R.string.home_section_preview_queues_sub, isYouTube = false, icon = Icons.Rounded.QueueMusic),
     UniversalSectionItem("yt:Listen again", rawTitle = "Listen again", rawSubtitle = "YouTube Music Section", isYouTube = true, icon = Icons.Rounded.Replay),
     UniversalSectionItem("jump_back_in", titleRes = R.string.home_section_jump_title, subtitleRes = R.string.home_section_jump_sub, isYouTube = false, icon = Icons.Rounded.Replay),
     UniversalSectionItem("yt:Forgotten favorites", rawTitle = "Forgotten favorites", rawSubtitle = "YouTube Music Section", isYouTube = true, icon = Icons.Rounded.Favorite),
@@ -189,7 +202,6 @@ val ALL_DEFAULT_UNIVERSAL_SECTIONS: List<UniversalSectionItem> = listOf(
     UniversalSectionItem("yt:Featured playlist for you", rawTitle = "Featured playlist for you", rawSubtitle = "YouTube Music Section", isYouTube = true, icon = Icons.Rounded.QueueMusic),
     UniversalSectionItem("yt:Live performances", rawTitle = "Live performances", rawSubtitle = "YouTube Music Section", isYouTube = true, icon = Icons.Rounded.Headphones),
     UniversalSectionItem("podcast_shelf", rawTitle = "Podcasts", rawSubtitle = "Popular podcast shows", isYouTube = false, icon = Icons.Rounded.Mic),
-    UniversalSectionItem("moods_and_genres", titleRes = R.string.moods_title, rawSubtitle = "Browse by mood and genre", isYouTube = false, icon = Icons.Rounded.Category),
     // Extra default YTM sections
     UniversalSectionItem("yt:Similar to", rawTitle = "Similar to", rawSubtitle = "YouTube Music Section", isYouTube = true, icon = Icons.Rounded.Subscriptions),
     UniversalSectionItem("yt:Music video for you", rawTitle = "Music video for you", rawSubtitle = "YouTube Music Section", isYouTube = true, icon = Icons.Rounded.SmartDisplay),
@@ -206,13 +218,30 @@ val ALL_DEFAULT_UNIVERSAL_SECTIONS: List<UniversalSectionItem> = listOf(
     UniversalSectionItem("yt:Sleep", rawTitle = "Sleep", rawSubtitle = "YouTube Music Section", isYouTube = true, icon = Icons.Rounded.Headphones),
 )
 
-/**
- * True when every toggleable Home section is hidden ("Hide all"). The greeting
- * and Infinite Radio rows are permanent, so Home shows them only while at
- * least one toggleable section is enabled.
- */
+/** True when every toggleable Home section is hidden. The greeting follows the empty state. */
 fun areAllHomeSectionsHidden(hiddenIds: Set<String>): Boolean =
-    ALL_DEFAULT_UNIVERSAL_SECTIONS.all { it.id in hiddenIds }
+    ALL_DEFAULT_UNIVERSAL_SECTIONS.all { it.id == HOME_CHIPS_SECTION || it.id in hiddenIds }
+
+internal fun isHomeShelfInLayout(
+    title: String,
+    hiddenIds: Set<String>,
+): Boolean {
+    fun normalized(value: String) = value.trim().lowercase().replace("playlists", "playlist")
+    val shelfTitle = normalized(title)
+    if (shelfTitle.isEmpty()) return false
+    fun matches(key: String): Boolean {
+        val configured = normalized(key.removePrefix("yt:"))
+        return configured.isNotEmpty() && (shelfTitle == configured || shelfTitle.startsWith("$configured "))
+    }
+    if (hiddenIds.any { it.startsWith("yt:") && matches(it) }) return false
+    // Live titles can be localized. Keep unlisted shelves until the user turns them off.
+    return HOME_OTHER_SHELVES_SECTION !in hiddenIds || ALL_DEFAULT_UNIVERSAL_SECTIONS
+        .any { it.id.startsWith("yt:") && matches(it.id) }
+}
+
+/** Counts only sections that still exist: hidden titles saved by older versions are not in the list. */
+fun visibleHomeSectionCount(hiddenIds: Set<String>): Int =
+    ALL_DEFAULT_UNIVERSAL_SECTIONS.count { it.id !in hiddenIds }
 
 /** Default-feed paging is skipped while every Home section is hidden; chip paging and music prefetch stay active. */
 fun shouldRequestNextHomePage(
@@ -228,7 +257,7 @@ class HomeSectionsViewModel @Inject constructor(
 ) : ViewModel() {
     data class UiState(
         val sections: List<UniversalSectionItem> = ALL_DEFAULT_UNIVERSAL_SECTIONS,
-        val hiddenSections: Set<String> = emptySet(),
+        val hiddenSections: Set<String> = DEFAULT_HIDDEN_HOME_SECTIONS,
         val pinnedSections: Set<String> = emptySet(),
         val isLoaded: Boolean = false,
     )
@@ -243,7 +272,7 @@ class HomeSectionsViewModel @Inject constructor(
             val ytHidden = settings.ytMusicHiddenSections
             val storedOrder = settings.homeSectionsOrder
             val pinned = settings.pinnedHomeSections
-            val allHidden = hiddenInApp + ytHidden.map { "yt:$it" }.toSet()
+            val allHidden = hiddenInApp + ytHidden.map { "yt:$it" }
 
             val defaultList = ALL_DEFAULT_UNIVERSAL_SECTIONS
             val orderedList = if (storedOrder.isEmpty()) {
@@ -251,9 +280,13 @@ class HomeSectionsViewModel @Inject constructor(
             } else {
                 val itemMap = defaultList.associateBy { it.id }
                 val list = storedOrder
-                    .filter { it != "hero_greeting" && it != "infinite_radio" }
+                    .filter { it != "hero_greeting" }
                     .mapNotNull { itemMap[it] }
                     .toMutableList()
+                // Older saved layouts have no position for Quick Dial.
+                if ("quick_dial" !in storedOrder && "quick_tiles" in storedOrder) {
+                    list.add(list.indexOfFirst { it.id == "quick_tiles" }, itemMap.getValue("quick_dial"))
+                }
                 for (defaultItem in defaultList) {
                     if (list.none { it.id == defaultItem.id }) {
                         list.add(defaultItem)
@@ -343,7 +376,7 @@ class HomeSectionsViewModel @Inject constructor(
         val defaultList = ALL_DEFAULT_UNIVERSAL_SECTIONS
         _uiState.value = UiState(
             sections = defaultList,
-            hiddenSections = emptySet(),
+            hiddenSections = DEFAULT_HIDDEN_HOME_SECTIONS,
             pinnedSections = emptySet(),
             isLoaded = true,
         )
@@ -439,6 +472,7 @@ fun HomeSectionsScreen(
             var dragOffsetY by remember { mutableFloatStateOf(0f) }
 
             LazyColumn(
+                overscrollEffect = null,
                 state = listState,
                 contentPadding = PaddingValues(
                     start = 16.dp,
@@ -447,15 +481,15 @@ fun HomeSectionsScreen(
                     bottom = 32.dp + LocalMiniPlayerScrollClearance.current + safeDrawingBottomPadding(),
                 ),
                 verticalArrangement = Arrangement.spacedBy(8.dp),
-                modifier = Modifier.fillMaxSize().safeHorizontalContentPadding(),
+                modifier = Modifier.fillMaxSize().safeHorizontalContentPadding().elasticEdges(),
             ) {
                 itemsIndexed(uiState.sections, key = { _, item -> item.id }) { index, item ->
                     val isVisible = item.id !in uiState.hiddenSections
                     val isItemPinned = item.id in uiState.pinnedSections
                     val isDragging = draggingIndex == index
 
-                    Card(
-                        shape = RoundedCornerShape(20.dp),
+                    SkinCard(
+                        shape = SkinCornerShape(20.dp),
                         colors = CardDefaults.cardColors(
                             containerColor = if (isItemPinned) {
                                 MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.55f)
@@ -487,7 +521,7 @@ fun HomeSectionsScreen(
                                 modifier = Modifier
                                     .padding(end = 8.dp)
                                     .size(36.dp)
-                                    .clip(RoundedCornerShape(12.dp))
+                                    .clip(SkinCornerShape(12.dp))
                                     .background(
                                         if (isDragging) MaterialTheme.colorScheme.primary.copy(alpha = 0.18f)
                                         else MaterialTheme.colorScheme.surfaceContainerHighest.copy(alpha = 0.7f),
@@ -576,7 +610,7 @@ fun HomeSectionsScreen(
                                     if (item.isYouTube) {
                                         Spacer(Modifier.width(6.dp))
                                         Surface(
-                                            shape = RoundedCornerShape(6.dp),
+                                            shape = SkinCornerShape(6.dp),
                                             color = MaterialTheme.colorScheme.tertiary.copy(alpha = 0.16f),
                                             modifier = Modifier.padding(vertical = 1.dp),
                                         ) {

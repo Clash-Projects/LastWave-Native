@@ -1,5 +1,13 @@
 package com.lastwave.app.ui.feed
 
+import com.lastwave.app.ui.theme.radioSection
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.ui.platform.LocalDensity
+import com.lastwave.app.ui.common.trackClicks
+import com.lastwave.app.ui.theme.LocalIosTheme
+import com.lastwave.app.ui.common.ExplicitTitle
+import com.lastwave.app.ui.skin.SkinCornerShape
 import androidx.activity.compose.BackHandler
 import com.lastwave.app.playback.toPlayableTrack
 import androidx.compose.material.icons.rounded.Download
@@ -67,11 +75,11 @@ import androidx.compose.material.icons.rounded.Public
 import androidx.compose.material.icons.rounded.TrendingUp
 import androidx.compose.material.icons.rounded.Whatshot
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
+import com.lastwave.app.ui.theme.ThemedButton as Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
+import com.lastwave.app.ui.theme.ThemedIcon as Icon
+import com.lastwave.app.ui.theme.ThemedIconButton as IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
@@ -210,15 +218,15 @@ internal fun ExpressiveGreetingHeader(
             style = MaterialTheme.typography.headlineLarge.copy(
                 fontSize = 32.sp,
                 lineHeight = 38.sp,
-                letterSpacing = (-0.5).sp,
+                letterSpacing = if (LocalIosTheme.current) 0.sp else (-0.5).sp,
             ),
             color = MaterialTheme.colorScheme.onSurface,
         )
 
         if (formattedDate.isNotBlank()) {
             Text(
-                text = formattedDate.uppercase(),
-                style = MaterialTheme.typography.labelSmall.copy(
+                text = if (LocalIosTheme.current) formattedDate else formattedDate.uppercase(),
+                style = if (LocalIosTheme.current) MaterialTheme.typography.bodyLarge else MaterialTheme.typography.labelSmall.copy(
                     letterSpacing = 1.3.sp,
                 ),
                 color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.85f),
@@ -230,7 +238,7 @@ internal fun ExpressiveGreetingHeader(
 @Composable
 internal fun InfiniteRadioLoadingSkeleton() {
     Surface(
-        shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
+        shape = SkinCornerShape(topStart = 28.dp, topEnd = 28.dp),
         color = MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.5f),
         modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp).padding(bottom = 3.dp),
     ) {
@@ -240,8 +248,8 @@ internal fun InfiniteRadioLoadingSkeleton() {
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
             Box(Modifier.size(96.dp, 24.dp).background(placeholderColor, CircleShape))
-            Box(Modifier.size(160.dp, 24.dp).background(placeholderColor, RoundedCornerShape(4.dp)))
-            Box(Modifier.size(224.dp, 14.dp).background(placeholderColor, RoundedCornerShape(4.dp)))
+            Box(Modifier.size(160.dp, 24.dp).background(placeholderColor, SkinCornerShape(4.dp)))
+            Box(Modifier.size(224.dp, 14.dp).background(placeholderColor, SkinCornerShape(4.dp)))
             Box(Modifier.size(96.dp, 48.dp).background(placeholderColor, CircleShape))
         }
     }
@@ -257,12 +265,12 @@ internal fun QuickTilesLoadingSkeleton() {
     ) {
         items(4) {
             Surface(
-                shape = RoundedCornerShape(18.dp),
+                shape = SkinCornerShape(18.dp),
                 color = MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.75f),
                 modifier = Modifier.width(136.dp),
             ) {
                 Column(Modifier.fillMaxWidth().padding(10.dp)) {
-                    Box(Modifier.fillMaxWidth().aspectRatio(1f).clip(RoundedCornerShape(14.dp)).background(placeholderColor))
+                    Box(Modifier.fillMaxWidth().aspectRatio(1f).clip(SkinCornerShape(14.dp)).background(placeholderColor))
                     Column(
                         Modifier.fillMaxWidth().padding(top = 8.dp, start = 2.dp, end = 2.dp),
                         verticalArrangement = Arrangement.spacedBy(2.dp),
@@ -283,7 +291,9 @@ internal fun InfiniteRadioHero(
 ) {
     val haptics = LocalHapticFeedback.current
     val heroArt = quickPicks.firstOrNull { !it.artworkUrl.isNullOrBlank() }?.artworkUrl
-    val heroShape = RoundedCornerShape(
+    val ios = LocalIosTheme.current
+    val palette = MaterialTheme.colorScheme
+    val heroShape = SkinCornerShape(
         topStart = 28.dp,
         topEnd = 28.dp,
         bottomStart = 0.dp,
@@ -298,8 +308,23 @@ internal fun InfiniteRadioHero(
             .padding(horizontal = 8.dp)
             .padding(bottom = 3.dp),
     ) {
-        Box(modifier = Modifier.fillMaxWidth()) {
-            if (!heroArt.isNullOrBlank()) {
+        BoxWithConstraints(
+            modifier = Modifier.fillMaxWidth().radioSection().heightIn(min = if (ios) 216.dp else if (heroArt.isNullOrBlank()) 0.dp else 212.dp),
+            contentAlignment = Alignment.CenterStart,
+        ) {
+            val withCover = ios && !heroArt.isNullOrBlank()
+            val stacked = withCover && maxWidth < 180.dp * LocalDensity.current.fontScale + 144.dp
+            val coverSize = (maxWidth * 0.32f).coerceIn(96.dp, 148.dp)
+            if (withCover) {
+                AsyncImage(
+                    model = heroArt,
+                    contentDescription = null,
+                    contentScale = ContentScale.Crop,
+                    modifier = Modifier.align(if (stacked) Alignment.TopCenter else Alignment.CenterEnd)
+                        .padding(top = if (stacked) 16.dp else 0.dp, end = if (stacked) 0.dp else 20.dp)
+                        .size(coverSize).clip(SkinCornerShape(20.dp)),
+                )
+            } else if (!heroArt.isNullOrBlank()) {
                 AsyncImage(
                     model = heroArt,
                     contentDescription = null,
@@ -307,29 +332,22 @@ internal fun InfiniteRadioHero(
                     // Paint alpha, not Modifier.alpha: a layer alpha re-rendered the
                     // full-width card offscreen on every frame Home was drawn.
                     alpha = 0.38f,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(212.dp),
+                    modifier = Modifier.matchParentSize(),
                 )
+                Box(Modifier.matchParentSize().background(Brush.verticalGradient(listOf(
+                    palette.primary.copy(alpha = 0.22f),
+                    palette.surfaceContainer.copy(alpha = 0.55f),
+                    palette.surfaceContainer,
+                ))))
             }
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(212.dp)
-                    .background(
-                        Brush.verticalGradient(
-                            colors = listOf(
-                                MaterialTheme.colorScheme.primary.copy(alpha = 0.22f),
-                                MaterialTheme.colorScheme.surfaceContainer.copy(alpha = 0.55f),
-                                MaterialTheme.colorScheme.surfaceContainer,
-                            ),
-                        ),
-                    ),
-            )
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 20.dp, vertical = 18.dp),
+                    .padding(
+                        top = if (stacked) coverSize + 12.dp else 0.dp,
+                        end = if (withCover && !stacked) coverSize + 12.dp else 0.dp,
+                    )
+                    .padding(horizontal = 20.dp, vertical = if (ios) 20.dp else 18.dp),
                 verticalArrangement = Arrangement.spacedBy(10.dp),
             ) {
                 Row(
@@ -339,7 +357,7 @@ internal fun InfiniteRadioHero(
                 ) {
                     Surface(
                         shape = CircleShape,
-                        color = MaterialTheme.colorScheme.primary.copy(alpha = 0.16f),
+                        color = if (ios) palette.onSurface.copy(alpha = 0.08f) else MaterialTheme.colorScheme.primary.copy(alpha = 0.16f),
                     ) {
                         Row(
                             modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
@@ -349,32 +367,32 @@ internal fun InfiniteRadioHero(
                             Icon(
                                 Icons.Rounded.AutoAwesome,
                                 contentDescription = null,
-                                tint = MaterialTheme.colorScheme.primary,
+                                tint = if (ios) palette.onSurface else MaterialTheme.colorScheme.primary,
                                 modifier = Modifier.size(12.dp),
                             )
                             Text(
-                                "MADE FOR YOU",
-                                style = MaterialTheme.typography.labelSmall.copy(letterSpacing = 1.1.sp),
+                                if (ios) "Made for You" else "MADE FOR YOU",
+                                style = if (ios) MaterialTheme.typography.labelMedium else MaterialTheme.typography.labelSmall.copy(letterSpacing = 1.1.sp),
                                 fontWeight = FontWeight.Bold,
-                                color = MaterialTheme.colorScheme.primary,
+                                color = if (ios) palette.onSurface else MaterialTheme.colorScheme.primary,
                             )
                         }
                     }
                 }
                 Text(
                     text = "Infinite Radio",
-                    style = MaterialTheme.typography.headlineSmall.copy(fontSize = 24.sp, letterSpacing = (-0.4).sp),
-                    fontWeight = FontWeight.ExtraBold,
+                    style = if (ios) MaterialTheme.typography.headlineMedium else MaterialTheme.typography.headlineSmall.copy(fontSize = 24.sp, letterSpacing = (-0.4).sp),
+                    fontWeight = if (ios) MaterialTheme.typography.headlineMedium.fontWeight else FontWeight.ExtraBold,
                     color = MaterialTheme.colorScheme.onSurface,
-                    maxLines = 1,
+                    maxLines = if (ios) Int.MAX_VALUE else 1,
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.semantics { heading() },
                 )
                 Text(
                     text = "An endless station shaped by your listening",
-                    style = MaterialTheme.typography.bodySmall,
+                    style = if (ios) MaterialTheme.typography.bodyLarge else MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 2,
+                    maxLines = if (ios) Int.MAX_VALUE else 2,
                     overflow = TextOverflow.Ellipsis,
                 )
                 Spacer(Modifier.height(2.dp))
@@ -390,11 +408,11 @@ internal fun InfiniteRadioHero(
                         enabled = quickPicks.isNotEmpty(),
                         shape = CircleShape,
                         colors = ButtonDefaults.buttonColors(
-                            containerColor = MaterialTheme.colorScheme.primary,
-                            contentColor = MaterialTheme.colorScheme.onPrimary,
+                            containerColor = if (ios) palette.onSurface else MaterialTheme.colorScheme.primary,
+                            contentColor = if (ios) palette.surface else MaterialTheme.colorScheme.onPrimary,
                         ),
                         contentPadding = PaddingValues(horizontal = 20.dp, vertical = 10.dp),
-                        modifier = Modifier.height(44.dp),
+                        modifier = if (ios) Modifier.heightIn(min = 48.dp) else Modifier.height(44.dp),
                     ) {
                         Icon(Icons.Rounded.PlayArrow, contentDescription = null, modifier = Modifier.size(18.dp))
                         Spacer(Modifier.width(6.dp))
@@ -477,7 +495,7 @@ internal fun PinnedChipsBar(
     val haptics = LocalHapticFeedback.current
 
     Surface(
-        shape = RoundedCornerShape(20.dp),
+        shape = SkinCornerShape(20.dp),
         color = MaterialTheme.colorScheme.surfaceContainerHigh,
         modifier = modifier
             .fillMaxWidth()
@@ -507,7 +525,7 @@ internal fun PinnedChipsBar(
                         haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                         onChipClick(null)
                     },
-                    shape = RoundedCornerShape(16.dp),
+                    shape = SkinCornerShape(16.dp),
                     color = bgColor,
                     modifier = Modifier.height(38.dp),
                 ) {
@@ -545,7 +563,7 @@ internal fun PinnedChipsBar(
                         haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                         onChipClick(chip)
                     },
-                    shape = RoundedCornerShape(16.dp),
+                    shape = SkinCornerShape(16.dp),
                     color = bgColor,
                     modifier = Modifier.height(38.dp),
                 ) {
@@ -577,15 +595,17 @@ internal fun QuickTilesGrid(
     androidx.compose.foundation.lazy.LazyRow(
         modifier = Modifier.fillMaxWidth(),
         contentPadding = PaddingValues(horizontal = 16.dp),
-        horizontalArrangement = Arrangement.spacedBy(10.dp),
+        horizontalArrangement = Arrangement.spacedBy(4.dp),
     ) {
-        items(
+        itemsIndexed(
             items = tiles,
-            key = { "tile_${it.title}_${it.collection}" },
-            contentType = { "quick_tile" },
-        ) { tile ->
+            key = { _, tile -> "tile_${tile.title}_${tile.collection}" },
+            contentType = { _, _ -> "quick_tile" },
+        ) { index, tile ->
             QuickTileCard(
                 tile = tile,
+                first = index == 0,
+                last = index == tiles.lastIndex,
                 onClick = { onTileClick(tile) },
             )
         }
@@ -595,13 +615,20 @@ internal fun QuickTilesGrid(
 @Composable
 internal fun QuickTileCard(
     tile: FeedQuickTile,
+    first: Boolean = true,
+    last: Boolean = true,
     modifier: Modifier = Modifier,
     onClick: () -> Unit,
 ) {
-    val tileShape = RoundedCornerShape(18.dp)
+    val ios = LocalIosTheme.current
+    val outer = if (ios) 26.dp else 20.dp
+    val start = if (first) outer else 8.dp
+    val end = if (last) outer else 8.dp
+    val tileShape = SkinCornerShape(topStart = start, bottomStart = start, topEnd = end, bottomEnd = end)
 
     // Per-type vibrant gradient pairs for the artwork/icon box matching modern expressive designs
     val isYtLikedTile = tile.collection == "yt_liked" || tile.playlistId == "yt_liked"
+    val isYtRecentTile = tile.collection == "yt_recent" || tile.playlistId == "yt_recent"
     val isLocalLikedTile = tile.isLiked && !isYtLikedTile
     val isLikedTile = isYtLikedTile || isLocalLikedTile
     val isMixTile = tile.collection == "discover_mix" || tile.title.contains("Discover Mix", ignoreCase = true)
@@ -609,11 +636,21 @@ internal fun QuickTileCard(
     val isDiscoverTile = tile.collection == "radio" || tile.title.equals("Discover", ignoreCase = true)
     val isNewReleasesTile = tile.collection == "new_releases"
 
+    val colors = MaterialTheme.colorScheme
     val iconGradient = when {
+        ios -> {
+            val tint = when {
+                isLikedTile -> colors.error
+                isYtRecentTile || isMixTile -> colors.secondary
+                isDiscoverTile || isNewReleasesTile -> colors.tertiary
+                else -> colors.primary
+            }
+            Brush.linearGradient(listOf(tint.copy(alpha = 0.15f), tint.copy(alpha = 0.34f)))
+        }
         isLikedTile -> Brush.linearGradient(
             colors = listOf(MaterialTheme.colorScheme.primaryContainer, MaterialTheme.colorScheme.primary),
         )
-        isMixTile -> Brush.linearGradient(
+        isYtRecentTile || isMixTile -> Brush.linearGradient(
             colors = listOf(MaterialTheme.colorScheme.secondaryContainer, MaterialTheme.colorScheme.secondary),
         )
         isMyMixTile -> Brush.linearGradient(
@@ -637,14 +674,15 @@ internal fun QuickTileCard(
         onClick = onClick,
         shape = tileShape,
         color = when {
+            ios -> colors.surfaceContainerLow
             isLikedTile -> MaterialTheme.colorScheme.primaryContainer
-            isMixTile -> MaterialTheme.colorScheme.secondaryContainer
+            isYtRecentTile || isMixTile -> MaterialTheme.colorScheme.secondaryContainer
             isMyMixTile -> MaterialTheme.colorScheme.surfaceVariant
             isDiscoverTile -> MaterialTheme.colorScheme.tertiaryContainer
             isNewReleasesTile -> MaterialTheme.colorScheme.errorContainer
             else -> MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.75f)
         },
-        border = androidx.compose.foundation.BorderStroke(
+        border = if (ios) null else androidx.compose.foundation.BorderStroke(
             1.dp,
             MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.10f),
         ),
@@ -653,15 +691,15 @@ internal fun QuickTileCard(
     ) {
         Column(
             modifier = Modifier
-                .fillMaxSize()
+                .fillMaxWidth()
                 .padding(10.dp),
             verticalArrangement = Arrangement.SpaceBetween,
         ) {
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .aspectRatio(1f)
-                    .clip(RoundedCornerShape(14.dp))
+                    .aspectRatio(if (ios) 1.45f else 1f)
+                    .clip(SkinCornerShape(if (ios) 20.dp else 14.dp))
                     .background(iconGradient),
                 contentAlignment = Alignment.Center,
             ) {
@@ -669,43 +707,50 @@ internal fun QuickTileCard(
                     Icon(
                         Icons.Rounded.ThumbUp,
                         contentDescription = null,
-                        tint = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.size(36.dp),
+                        tint = if (ios) colors.onSurface else MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.size(if (ios) 24.dp else 36.dp),
+                    )
+                } else if (isYtRecentTile) {
+                    Icon(
+                        Icons.Rounded.History,
+                        contentDescription = null,
+                        tint = if (ios) colors.onSurface else MaterialTheme.colorScheme.onSecondaryContainer,
+                        modifier = Modifier.size(if (ios) 24.dp else 36.dp),
                     )
                 } else if (isLocalLikedTile) {
                     Icon(
                         Icons.Rounded.Favorite,
                         contentDescription = null,
-                        tint = MaterialTheme.colorScheme.onPrimaryContainer,
-                        modifier = Modifier.size(36.dp),
+                        tint = if (ios) colors.onSurface else MaterialTheme.colorScheme.onPrimaryContainer,
+                        modifier = Modifier.size(if (ios) 24.dp else 36.dp),
                     )
                 } else if (isMixTile) {
                     Icon(
                         Icons.Rounded.AutoAwesome,
                         contentDescription = null,
-                        tint = MaterialTheme.colorScheme.onSecondaryContainer,
-                        modifier = Modifier.size(36.dp),
+                        tint = if (ios) colors.onSurface else MaterialTheme.colorScheme.onSecondaryContainer,
+                        modifier = Modifier.size(if (ios) 24.dp else 36.dp),
                     )
                 } else if (isMyMixTile) {
                     Icon(
                         Icons.Rounded.AllInclusive,
                         contentDescription = null,
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.size(36.dp),
+                        tint = if (ios) colors.onSurface else MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.size(if (ios) 24.dp else 36.dp),
                     )
                 } else if (isDiscoverTile) {
                     Icon(
                         Icons.Rounded.Explore,
                         contentDescription = null,
-                        tint = MaterialTheme.colorScheme.onTertiaryContainer,
-                        modifier = Modifier.size(36.dp),
+                        tint = if (ios) colors.onSurface else MaterialTheme.colorScheme.onTertiaryContainer,
+                        modifier = Modifier.size(if (ios) 24.dp else 36.dp),
                     )
                 } else if (isNewReleasesTile) {
                     Icon(
                         Icons.Rounded.NewReleases,
                         contentDescription = null,
-                        tint = MaterialTheme.colorScheme.onErrorContainer,
-                        modifier = Modifier.size(36.dp),
+                        tint = if (ios) colors.onSurface else MaterialTheme.colorScheme.onErrorContainer,
+                        modifier = Modifier.size(if (ios) 24.dp else 36.dp),
                     )
                 } else {
                     ArtworkImage(
@@ -726,7 +771,7 @@ internal fun QuickTileCard(
             ) {
                 Text(
                     text = tile.title,
-                    style = MaterialTheme.typography.bodyMedium.copy(
+                    style = if (ios) MaterialTheme.typography.titleSmall else MaterialTheme.typography.bodyMedium.copy(
                         fontSize = 13.sp,
                         lineHeight = 16.sp,
                         fontWeight = FontWeight.Bold,
@@ -739,7 +784,7 @@ internal fun QuickTileCard(
                 if (finalSubtitle.isNotEmpty()) {
                     Text(
                         text = finalSubtitle,
-                        style = MaterialTheme.typography.bodySmall.copy(
+                        style = if (ios) MaterialTheme.typography.bodySmall else MaterialTheme.typography.bodySmall.copy(
                             fontSize = 11.sp,
                             lineHeight = 14.sp,
                         ),
@@ -785,13 +830,14 @@ internal fun QuickPicksRows(
                     val overallIndex = columnIndex * 3 + rowIndex
                     val isCurrent = track.videoId.isNotBlank() && track.videoId == currentPlayingVideoId
                     Surface(
-                        shape = RoundedCornerShape(14.dp),
+                        shape = SkinCornerShape(14.dp),
                         color = if (isCurrent) MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.35f)
                         else Color.Transparent,
                         border = null,
                         modifier = Modifier
                             .fillMaxWidth()
-                            .combinedClickable(
+                            .trackClicks(
+                                track = { track.toPlayableTrack() },
                                 onClick = { onTrackClick(overallIndex) },
                                 onLongClick = {
                                     haptics.performHapticFeedback(HapticFeedbackType.LongPress)
@@ -812,7 +858,7 @@ internal fun QuickPicksRows(
                                     artist = ArtistHelper.primaryArtist(track.artist),
                                     embeddedUrl = track.artworkUrl,
                                     fallbackIcon = Icons.Rounded.MusicNote,
-                                    modifier = Modifier.fillMaxSize().clip(RoundedCornerShape(4.dp)),
+                                    modifier = Modifier.fillMaxSize().clip(SkinCornerShape(4.dp)),
                                 )
                                 if (isCurrent && isPlaying) {
                                     PlayingWaveBars(
@@ -824,17 +870,19 @@ internal fun QuickPicksRows(
                                 }
                             }
                             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                                Text(
-                                    track.title,
-                                    style = MaterialTheme.typography.bodyLarge.copy(fontSize = 16.sp),
-                                    fontWeight = FontWeight.SemiBold,
-                                    // One line keeps every row the same height; a long
-                                    // title wrapping to two made its row taller than the rest.
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis,
-                                    color = if (isCurrent) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
-                                    modifier = Modifier.padding(start = 2.dp),
-                                )
+                                ExplicitTitle(track.isExplicit) {
+                                    Text(
+                                        track.title,
+                                        style = MaterialTheme.typography.bodyLarge.copy(fontSize = 16.sp),
+                                        fontWeight = FontWeight.SemiBold,
+                                        // One line keeps every row the same height; a long
+                                        // title wrapping to two made its row taller than the rest.
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
+                                        color = if (isCurrent) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
+                                        modifier = Modifier.padding(start = 2.dp),
+                                    )
+                                }
                                 Text(
                                     ArtistHelper.primaryArtist(track.artist),
                                     style = MaterialTheme.typography.bodyMedium.copy(fontSize = 13.sp),

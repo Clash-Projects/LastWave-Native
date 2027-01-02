@@ -83,6 +83,24 @@ class NewReleasesConsistencyTest {
     }
 
     @Test
+    fun aRejectedAlbumsPageDoesNotHideWhatHomeAlreadyHas() = runTest {
+        val innerTube: InnerTubeMusicApi = mockk(relaxed = true)
+        val feedRepository: FeedRepository = mockk(relaxed = true)
+        every { innerTube.getEffectiveHlGl() } returns Pair("en", "US")
+        coEvery { innerTube.fetchNewReleasesAlbumsGrid() } throws java.io.IOException("InnerTube HTTP 404")
+        val home = YouTubePlaylistSummary(id = "MPREb_home", title = "Release", author = "Artist", artworkUrl = null)
+        every { feedRepository.getCachedFeed() } returns FeedData(newReleases = listOf(home))
+        coEvery { innerTube.fetchAlbumPage("MPREb_home", any(), any()) } returns AlbumPageData(
+            title = "Release",
+            artist = "Artist",
+            browseId = "MPREb_home",
+            tracks = listOf(PlayableTrack(title = "Single", artist = "Artist", videoId = "track_1")),
+        )
+
+        assertThat(NewReleasesRepository(innerTube, feedRepository).fetchInitialBatch().map { it.title }).contains("Single")
+    }
+
+    @Test
     fun fetchInitialBatch_fallsBackToRegionalInnerTubeWhenCacheEmpty() = runTest {
         val innerTube: InnerTubeMusicApi = mockk(relaxed = true)
         val feedRepository: FeedRepository = mockk(relaxed = true)

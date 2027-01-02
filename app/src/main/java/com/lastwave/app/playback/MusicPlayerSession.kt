@@ -191,6 +191,7 @@ internal fun MusicPlayer.applyRestoredSessionSnapshot(snapshot: RestoredSessionS
         queue = restoredQueue,
         currentIndex = restoredIndex,
         sourceLabel = session.sourceLabel,
+        previewSessionId = session.previewSessionId.ifBlank { java.util.UUID.randomUUID().toString() },
         isEndlessQueue = session.isEndlessQueue,
         positionMs = session.positionMs.coerceAtLeast(0),
         durationMs = restoredDuration,
@@ -300,12 +301,14 @@ internal fun PlayableTrack.persistable(): PlayableTrack {
 
 internal fun MusicPlayer.persistPlaybackSession() {
         val snapshot = _state.value
+        // The desktop saves its own queue; the phone's saved session waits for sync to end.
+        if (snapshot.isDesktopSync) return
         val sourceQueue = snapshot.queue.ifEmpty {
             snapshot.current?.let(::listOf).orEmpty()
         }
         if (sourceQueue.isEmpty()) return
         val sourceIndex = snapshot.currentIndex.coerceIn(sourceQueue.indices)
-        previewQueueRepository.get().recordQueue(sourceQueue, snapshot.sourceLabel, sourceIndex)
+        previewQueueRepository.get().recordQueue(sourceQueue, snapshot.sourceLabel, sourceIndex, snapshot.previewSessionId)
         // A queue that fits is saved whole. Trimming played songs off the
         // front shrank playlists after a restart, and under shuffle those
         // "earlier" list positions are usually songs that have not played yet.
@@ -329,6 +332,8 @@ internal fun MusicPlayer.persistPlaybackSession() {
             append(endIndex - startIndex).append('|')
             append(persistedIndex).append('|')
             append(sourceQueue[sourceIndex].persistable().queueKey()).append('|')
+            append(sourceQueue[sourceIndex].startInVideoMode).append('|')
+            append(snapshot.previewSessionId).append('|')
             append(snapshot.sourceLabel).append('|')
             append(snapshot.isEndlessQueue).append('|')
             append(explicitMixActive).append('|')
@@ -346,6 +351,7 @@ internal fun MusicPlayer.persistPlaybackSession() {
                 currentIndex = persistedIndex,
                 positionMs = positionMs,
                 sourceLabel = snapshot.sourceLabel,
+                previewSessionId = snapshot.previewSessionId,
                 isEndlessQueue = snapshot.isEndlessQueue,
                 isExplicitMix = explicitMixActive,
                 shuffleEnabled = snapshot.shuffleEnabled,

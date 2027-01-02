@@ -1,5 +1,16 @@
 package com.lastwave.app.ui.common
 
+import com.lastwave.app.ui.theme.LocalIosTheme
+import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.Indication
+import androidx.compose.foundation.LocalIndication
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.CustomAccessibilityAction
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.customActions
+import androidx.compose.ui.semantics.semantics
 import android.widget.Toast
 import androidx.compose.animation.core.animate
 import androidx.compose.foundation.gestures.awaitEachGesture
@@ -7,7 +18,7 @@ import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.awaitHorizontalTouchSlopOrCancellation
 import androidx.compose.foundation.gestures.horizontalDrag
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.QueueMusic
+import androidx.compose.material.icons.rounded.QueuePlayNext
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.derivedStateOf
@@ -42,7 +53,7 @@ private const val TriggerFraction = 0.22f
 private const val MaxFraction = 0.4f
 
 /**
- * Swipe a track row to the right to queue it after the current song; null turns the gesture off.
+ * Swipe a track row to the right to play it next, ahead of queued songs; null turns the gesture off.
  * Only rightward drags are claimed, so leftward ones still reach a surrounding pager.
  */
 @Composable
@@ -56,7 +67,11 @@ fun Modifier.swipeToQueue(track: (() -> PlayableTrack)?): Modifier {
     var offset by remember { mutableFloatStateOf(0f) }
     var settling by remember { mutableStateOf<Job?>(null) }
     val revealed by remember { derivedStateOf { offset > 0f } }
-    val icon = if (revealed) rememberVectorPainter(Icons.AutoMirrored.Rounded.QueueMusic) else null
+    val icon = when {
+        !revealed -> null
+        LocalIosTheme.current -> painterResource(R.drawable.ic_cupertino_queue_plus)
+        else -> rememberVectorPainter(Icons.Rounded.QueuePlayNext)
+    }
     val colors = MaterialTheme.colorScheme
 
     return this
@@ -79,8 +94,8 @@ fun Modifier.swipeToQueue(track: (() -> PlayableTrack)?): Modifier {
                     armed = nowArmed
                 }
                 if (released && armed) {
-                    player.queueAfterCurrent(latestTrack())
-                    Toast.makeText(context, context.getString(R.string.feed_added_to_queue_toast, 1), Toast.LENGTH_SHORT).show()
+                    player.playNext(latestTrack())
+                    Toast.makeText(context, context.getString(R.string.pl_value_queued_next, "1"), Toast.LENGTH_SHORT).show()
                 }
                 settling = scope.launch { animate(offset, 0f) { value, _ -> offset = value.coerceAtLeast(0f) } }
             }
@@ -110,4 +125,54 @@ fun Modifier.swipeToQueue(track: (() -> PlayableTrack)?): Modifier {
                 translate(left = x) { this@drawWithContent.drawContent() }
             }
         }
+}
+
+
+// One recognizer arbitrates taps, long presses and doubles. A null source keeps collection
+// and selection clicks immediate and omits the accessibility action entirely.
+@Composable
+internal fun Modifier.trackClicks(
+    track: (() -> PlayableTrack)?,
+    interactionSource: MutableInteractionSource? = null,
+    indication: Indication? = LocalIndication.current,
+    role: Role? = null,
+    onLongClick: (() -> Unit)? = null,
+    onClick: () -> Unit,
+): Modifier {
+    val playNext: (() -> Unit)? = if (track == null) null else {
+        val player = LocalMusicPlayer.current
+        val context = LocalContext.current
+        val current by rememberUpdatedState(track)
+        remember(player, context) {
+            {
+                player.playNext(current())
+                Toast.makeText(context, context.getString(R.string.pl_value_queued_next, "1"), Toast.LENGTH_SHORT).show()
+            }
+        }
+    }
+    val anchor = if (playNext != null) com.lastwave.app.ui.feed.LocalSongTipAnchor.current else null
+    return then(anchor?.invoke() ?: Modifier).trackGestures(playNext, interactionSource, indication, role, onLongClick, onClick)
+}
+
+@Composable
+internal fun Modifier.trackGestures(
+    playNext: (() -> Unit)?,
+    interactionSource: MutableInteractionSource? = null,
+    indication: Indication? = LocalIndication.current,
+    role: Role? = null,
+    onLongClick: (() -> Unit)? = null,
+    onClick: () -> Unit,
+): Modifier {
+    val action = if (playNext == null) Modifier else {
+        val label = stringResource(R.string.menu_quick_play_next)
+        Modifier.semantics { customActions = listOf(CustomAccessibilityAction(label) { playNext(); true }) }
+    }
+    return then(action).combinedClickable(
+        interactionSource = interactionSource,
+        indication = indication,
+        role = role,
+        onLongClick = onLongClick,
+        onDoubleClick = playNext,
+        onClick = onClick,
+    )
 }

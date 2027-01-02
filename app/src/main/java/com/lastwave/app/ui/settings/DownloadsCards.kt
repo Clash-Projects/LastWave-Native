@@ -2,6 +2,10 @@
 
 package com.lastwave.app.ui.settings
 
+import androidx.compose.material.icons.rounded.QueuePlayNext
+import com.lastwave.app.ui.common.trackClicks
+import com.lastwave.app.ui.skin.SkinCard
+import com.lastwave.app.ui.skin.SkinCornerShape
 import com.lastwave.app.ui.common.swipeToQueue
 import com.lastwave.app.ui.common.PredictiveBackScreen
 import androidx.compose.animation.AnimatedVisibility
@@ -62,14 +66,14 @@ import androidx.compose.material.icons.rounded.Shuffle
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.DropdownMenu
+import com.lastwave.app.ui.skin.SkinDropdownMenu as DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
+import com.lastwave.app.ui.theme.ThemedIcon as Icon
+import com.lastwave.app.ui.theme.ThemedIconButton as IconButton
 import androidx.compose.material3.LinearWavyProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
@@ -149,8 +153,8 @@ internal fun ActiveDownloadCard(
         label = "downloadProgress",
     )
 
-    Card(
-        shape = RoundedCornerShape(18.dp),
+    SkinCard(
+        shape = SkinCornerShape(18.dp),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.4f)),
         modifier = Modifier.fillMaxWidth(),
     ) {
@@ -162,7 +166,7 @@ internal fun ActiveDownloadCard(
                 Box(
                     modifier = Modifier
                         .size(42.dp)
-                        .clip(RoundedCornerShape(12.dp))
+                        .clip(SkinCornerShape(12.dp))
                         .background(MaterialTheme.colorScheme.primary),
                     contentAlignment = Alignment.Center,
                 ) {
@@ -220,7 +224,7 @@ internal fun DownloadedTrackCard(
 ) {
     var menuExpanded by remember { mutableStateOf(false) }
 
-    Card(
+    SkinCard(
         shape = groupShape(position),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh),
         elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
@@ -229,7 +233,7 @@ internal fun DownloadedTrackCard(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .combinedClickable(onClick = onPlay, onLongClick = { menuExpanded = true })
+                .trackClicks({ track.toPlayableTrack() }, onClick = onPlay, onLongClick = { menuExpanded = true })
                 .padding(horizontal = 12.dp, vertical = 10.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
@@ -276,7 +280,7 @@ internal fun DownloadedTrackCard(
                     )
                     Spacer(Modifier.width(6.dp))
                     Surface(
-                        shape = RoundedCornerShape(6.dp),
+                        shape = SkinCornerShape(6.dp),
                         color = if (track.isLossless) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.secondaryContainer,
                     ) {
                         Text(
@@ -290,7 +294,7 @@ internal fun DownloadedTrackCard(
                     if (track.hasLyrics) {
                         Spacer(Modifier.width(4.dp))
                         Surface(
-                            shape = RoundedCornerShape(6.dp),
+                            shape = SkinCornerShape(6.dp),
                             color = MaterialTheme.colorScheme.tertiaryContainer,
                         ) {
                             Text(
@@ -396,7 +400,7 @@ internal fun DownloadedTrackCard(
                     )
                     DropdownMenuItem(
                         text = { Text(stringResource(com.lastwave.app.R.string.dl_play_next)) },
-                        leadingIcon = { Icon(Icons.Rounded.PlaylistAdd, contentDescription = null) },
+                        leadingIcon = { Icon(Icons.Rounded.QueuePlayNext, contentDescription = null) },
                         onClick = {
                             menuExpanded = false
                             onPlayNext()

@@ -6,6 +6,8 @@ import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.contentOrNull
@@ -35,6 +37,36 @@ internal sealed interface WatchStreamResult {
     data class Failure(val reason: String, val isNetworkError: Boolean = false) : WatchStreamResult
 }
 
+private val SIDE_NOTE = Regex("""[(\[](feat|ft|with|official|remaster|\d{4} remaster)[^)\]]*[)\]]""", RegexOption.IGNORE_CASE)
+
+private fun String.plain(): String = replace(SIDE_NOTE, "").lowercase().filter(Char::isLetterOrDigit)
+
+/** The id of the first search result with exactly this title by this artist, so a cover or a live take is never played instead. */
+internal fun matchingSong(answer: JsonElement, title: String, artist: String): String? {
+    val wantedTitle = title.plain()
+    val wantedArtists = artist.split(",", "&", ";", " feat", " ft.", " x ").map { it.plain() }.filter { it.isNotEmpty() }
+    if (wantedTitle.isEmpty() || wantedArtists.isEmpty()) return null
+    val rows = ArrayDeque(listOf(answer))
+    while (rows.isNotEmpty()) {
+        when (val node = rows.removeFirst()) {
+            is JsonArray -> rows.addAll(0, node)
+            is JsonObject -> {
+                val row = node["musicResponsiveListItemRenderer"] as? JsonObject
+                if (row == null) { rows.addAll(0, node.values); continue }
+                val id = (row["playlistItemData"] as? JsonObject)?.get("videoId")?.jsonPrimitive?.contentOrNull ?: continue
+                val columns = (row["flexColumns"] as? JsonArray).orEmpty().map { column ->
+                    column.jsonObject["musicResponsiveListItemFlexColumnRenderer"]?.jsonObject?.get("text")?.jsonObject?.get("runs")
+                        ?.jsonArray.orEmpty().joinToString("") { it.jsonObject["text"]?.jsonPrimitive?.contentOrNull.orEmpty() }
+                }
+                val about = columns.drop(1).joinToString(" ").plain()
+                if (columns.firstOrNull()?.plain() == wantedTitle && wantedArtists.any { it in about }) return id
+            }
+            else -> Unit
+        }
+    }
+    return null
+}
+
 internal class WatchStreamResolver(client: OkHttpClient) {
     private val json = Json { ignoreUnknownKeys = true }
     private val http = client.newBuilder()
@@ -45,21 +77,24 @@ internal class WatchStreamResolver(client: OkHttpClient) {
     private val streams = ConcurrentHashMap<String, ResolvedWatchStream>()
     @Volatile private var cachedVisitorData: String? = null
 
-    fun invalidate(videoId: String) {
-        streams.remove(videoId)
+    /** The YouTube ids found for songs that came without one, such as the phone's downloads. */
+    private val matches = ConcurrentHashMap<String, String>()
+
+    fun invalidate(trackId: String) {
+        streams.remove(matches[trackId] ?: trackId)
     }
 
-    suspend fun resolve(videoId: String): ResolvedWatchStream? =
-        (resolveResult(videoId) as? WatchStreamResult.Success)?.stream
-
-    suspend fun resolveResult(videoId: String): WatchStreamResult = withContext(Dispatchers.IO) {
-        if (!VIDEO_ID.matches(videoId)) {
-            val reason = if (videoId.startsWith("local:")) {
-                "Local phone tracks aren't available offline on watch"
-            } else {
-                "This track isn't supported for standalone watch playback"
-            }
-            return@withContext WatchStreamResult.Failure(reason)
+    suspend fun resolveResult(trackId: String, title: String = "", artist: String = ""): WatchStreamResult = withContext(Dispatchers.IO) {
+        val videoId = try {
+            trackId.takeIf(VIDEO_ID::matches) ?: matches[trackId] ?: findSong(title, artist)?.also { matches[trackId] = it }
+        } catch (error: IOException) {
+            Log.w(TAG, "Could not search for $trackId", error)
+            return@withContext WatchStreamResult.Failure(OFFLINE, isNetworkError = true)
+        }
+        if (videoId == null) {
+            return@withContext WatchStreamResult.Failure(
+                if (trackId.startsWith("local:")) "Local phone tracks can't play on the watch" else "This song can't play on the watch",
+            )
         }
         val now = System.currentTimeMillis()
         streams[videoId]?.takeIf { it.expiresAtEpochMs - now > URL_EXPIRY_MARGIN_MS }?.let {
@@ -94,11 +129,41 @@ internal class WatchStreamResolver(client: OkHttpClient) {
         }
 
         val message = when {
-            sawNetworkError && lastReason == null -> "Watch is offline or can't reach YouTube Music"
+            sawNetworkError && lastReason == null -> OFFLINE
             lastReason != null -> lastReason
             else -> "Track unavailable for standalone watch playback"
         }
         WatchStreamResult.Failure(message, isNetworkError = sawNetworkError && lastReason == null)
+    }
+
+    /** Looks for the same song on YouTube Music. Null when nothing there is certainly that song. */
+    private fun findSong(title: String, artist: String): String? {
+        if (title.isBlank() || artist.isBlank()) return null
+        val body = buildJsonObject {
+            put("context", buildJsonObject {
+                put("client", buildJsonObject {
+                    put("clientName", "WEB_REMIX")
+                    put("clientVersion", WEB_VERSION)
+                    put("hl", "en")
+                    put("gl", "US")
+                })
+            })
+            put("query", "$title $artist")
+            put("params", SONGS_ONLY)
+        }.toString().toRequestBody(JSON_MEDIA_TYPE)
+        val request = Request.Builder()
+            .url("$MUSIC_ORIGIN/youtubei/v1/search?prettyPrint=false")
+            .post(body)
+            .header("User-Agent", WEB_USER_AGENT)
+            .header("Origin", MUSIC_ORIGIN)
+            .header("Referer", "$MUSIC_ORIGIN/")
+            .header("Cookie", CONSENT_COOKIE)
+            .build()
+        val answer = http.newCall(request).execute().use { response ->
+            if (!response.isSuccessful) throw IOException("Search HTTP ${response.code}")
+            response.body?.string().orEmpty()
+        }
+        return runCatching { matchingSong(json.parseToJsonElement(answer), title, artist) }.getOrNull()
     }
 
     private fun fetchVisitorData(): String? {
@@ -106,7 +171,7 @@ internal class WatchStreamResolver(client: OkHttpClient) {
             put("context", buildJsonObject {
                 put("client", buildJsonObject {
                     put("clientName", "WEB_REMIX")
-                    put("clientVersion", "1.20260304.01.00")
+                    put("clientVersion", WEB_VERSION)
                     put("hl", "en")
                     put("gl", "US")
                 })
@@ -257,6 +322,9 @@ internal class WatchStreamResolver(client: OkHttpClient) {
     companion object {
         private const val TAG = "WatchStreamResolver"
         private const val MUSIC_ORIGIN = "https://music.youtube.com"
+        private const val OFFLINE = "Watch is offline or can't reach YouTube Music"
+        private const val WEB_VERSION = "1.20260304.01.00"
+        private const val SONGS_ONLY = "EgWKAQIIAWoKEAkQBRAKEAMQBA=="
         private const val URL_EXPIRY_MARGIN_MS = 120_000L
         private const val WEB_USER_AGENT =
             "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"

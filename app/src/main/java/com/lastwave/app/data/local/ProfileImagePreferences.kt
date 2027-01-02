@@ -17,15 +17,28 @@ class ProfileImagePreferences @Inject constructor(
     externalScope: CoroutineScope,
 ) {
     private val imageKey = stringPreferencesKey("quick_actions_profile_image")
+    private val displayNameKey = stringPreferencesKey("quick_actions_display_name")
 
     val image = dataStore.data.recoverPreferences("ProfileImagePreferences")
         .map { it.readSafely(imageKey)?.takeIf(String::isNotBlank) }
+        .stateIn(externalScope, SharingStarted.Eagerly, null)
+
+    val displayName = dataStore.data.recoverPreferences("ProfileImagePreferences")
+        .map { it.readSafely(displayNameKey)?.trim()?.takeIf(String::isNotBlank) }
         .stateIn(externalScope, SharingStarted.Eagerly, null)
 
     suspend fun setImage(uri: String?) {
         dataStore.edit { preferences ->
             if (uri.isNullOrBlank()) preferences.remove(imageKey)
             else preferences[imageKey] = uri
+        }
+    }
+
+    suspend fun setDisplayName(name: String?) {
+        val cleaned = name?.trim()?.takeIf(String::isNotBlank)
+        dataStore.edit { preferences ->
+            if (cleaned == null) preferences.remove(displayNameKey)
+            else preferences[displayNameKey] = cleaned
         }
     }
 }

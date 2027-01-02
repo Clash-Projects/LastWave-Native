@@ -16,6 +16,8 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 
 /**
  * Coordinates local heart state and optional YouTube Music account likes:
@@ -34,6 +36,9 @@ class TrackLikeController @Inject constructor(
     private val downloadedTrackDao: DownloadedTrackDao,
     applicationScope: CoroutineScope,
 ) {
+    /** One change at a time: a quick second tap must see what the first one saved, not half of it. */
+    private val changes = Mutex()
+
     val youTubeConnection = ytAuth.connection
 
     val likedTrackKeys: StateFlow<Set<String>> = combine(
@@ -60,29 +65,32 @@ class TrackLikeController @Inject constructor(
         }
 
     /** Flips the local heart. Returns the new state; throws when storage could not be updated. */
-    suspend fun toggle(track: PlayableTrack): Boolean {
+    suspend fun toggle(track: PlayableTrack): Boolean = changes.withLock {
         val localUrl = deviceLocalUrl(track)
         if (localUrl != null) {
             // A downloaded copy stays tied to its Liked Songs entry in both directions.
-            if (isInLikedSongs(track) || isDownloadedCopy(track)) return setLiked(track, !isLiked(track))
-            return localOfflineRepository.toggleLike(localUrl)
+            if (isInLikedSongs(track) || isDownloadedCopy(track)) return@withLock applyLiked(track, !isLiked(track, likedSongsManager.likedTrackKeys.value))
+            return@withLock localOfflineRepository.toggleLike(localUrl)
         }
-        return likedSongsManager.toggle(track.onlineSong())
+        likedSongsManager.toggle(track.onlineSong())
     }
 
     /** Idempotent local like for artwork double-tap: it never unlikes. */
-    suspend fun like(track: PlayableTrack): Boolean {
+    suspend fun like(track: PlayableTrack): Boolean = changes.withLock {
         val localUrl = deviceLocalUrl(track)
         if (localUrl != null) {
             localOfflineRepository.setLiked(localUrl, true)
             if (isDownloadedCopy(track)) likedSongsManager.like(track.onlineSong())
-            return true
+            return@withLock true
         }
-        return likedSongsManager.like(track.onlineSong())
+        likedSongsManager.like(track.onlineSong())
     }
 
     /** Idempotent media rating / explicit like command. */
-    suspend fun setLiked(track: PlayableTrack, liked: Boolean): Boolean {
+    suspend fun setLiked(track: PlayableTrack, liked: Boolean): Boolean =
+        changes.withLock { applyLiked(track, liked) }
+
+    private suspend fun applyLiked(track: PlayableTrack, liked: Boolean): Boolean {
         val localUrl = deviceLocalUrl(track)
         if (localUrl != null) {
             localOfflineRepository.setLiked(localUrl, liked)

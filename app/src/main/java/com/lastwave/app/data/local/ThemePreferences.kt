@@ -55,10 +55,15 @@ data class ThemePrefs(
     val hideNavTabs: Boolean = false,
     /** Haptic feedback on taps, buttons, toggles and gestures across the app. */
     val uiHaptics: Boolean = true,
+    /** Interactive predictive back swipe previews vs classic slide transitions. */
+    val predictiveBackGestures: Boolean = true,
+    val predictiveBackBlur: Boolean = false,
     /** Dedicated LastWave Signature Theme inspired by the app logo icon (#C9FB00 & #012226). */
     val lastWaveTheme: Boolean = false,
     val useLegacyColors: Boolean = true,
     val appIcon: AppIcon = AppIcon.DEFAULT,
+    val iosTheme: Boolean = false,
+    val performanceMode: Boolean = false,
     val savedAccentPresets: List<SavedAccentPreset> = emptyList(),
 )
 
@@ -72,11 +77,15 @@ class ThemePreferences @Inject constructor(
         val ACCENT_LIGHT = stringPreferencesKey("lw_accentLight")
         val ACCENT_MODE = stringPreferencesKey("lw_accentMode")
         val AMOLED = booleanPreferencesKey("lw_amoled")
+        val PERFORMANCE_MODE = booleanPreferencesKey("lw_performance_mode")
+        val IOS_THEME = booleanPreferencesKey("lw_ios_theme")
         val LIQUID_GLASS = booleanPreferencesKey("lw_liquidGlass")
         val MD3_NAV_BAR = booleanPreferencesKey("lw_md3NavBar")
         val LIQUID_TABS_NAV_BAR = booleanPreferencesKey("lw_liquidTabsNavBar")
         val HIDE_NAV_TABS = booleanPreferencesKey("lw_hideNavTabs")
         val UI_HAPTICS = booleanPreferencesKey("lw_ui_haptics")
+        val PREDICTIVE_BACK_GESTURES = booleanPreferencesKey("lw_predictiveBackGestures")
+        val PREDICTIVE_BACK_BLUR = booleanPreferencesKey("lw_predictiveBackBlur")
         val LASTWAVE_THEME = booleanPreferencesKey("lw_lastwave_theme")
         val USE_LEGACY_COLORS = booleanPreferencesKey("lw_useLegacyColors")
         val APP_ICON = stringPreferencesKey("lw_app_icon")
@@ -92,11 +101,15 @@ class ThemePreferences @Inject constructor(
                 accentLight = p.readSafely(Keys.ACCENT_LIGHT) ?: "#5ADBBC",
                 accentMode = AccentMode.fromStorage(p.readSafely(Keys.ACCENT_MODE)),
                 amoled = p.readSafely(Keys.AMOLED) ?: false,
+                performanceMode = p.readSafely(Keys.PERFORMANCE_MODE) ?: false,
+                iosTheme = p.readSafely(Keys.IOS_THEME) ?: false,
                 liquidGlass = p.readSafely(Keys.LIQUID_GLASS) ?: false,
                 md3NavBar = p.readSafely(Keys.MD3_NAV_BAR) ?: false,
                 liquidTabsNavBar = p.readSafely(Keys.LIQUID_TABS_NAV_BAR) ?: false,
                 hideNavTabs = p.readSafely(Keys.HIDE_NAV_TABS) ?: false,
                 uiHaptics = p.readSafely(Keys.UI_HAPTICS) ?: true,
+                predictiveBackGestures = p.readSafely(Keys.PREDICTIVE_BACK_GESTURES) ?: true,
+                predictiveBackBlur = p.readSafely(Keys.PREDICTIVE_BACK_BLUR) ?: false,
                 lastWaveTheme = p.readSafely(Keys.LASTWAVE_THEME) ?: false,
                 useLegacyColors = true,
                 appIcon = AppIcon.fromId(p.readSafely(Keys.APP_ICON)),
@@ -160,6 +173,14 @@ class ThemePreferences @Inject constructor(
         dataStore.edit { it[Keys.AMOLED] = enabled }
     }
 
+    suspend fun setPerformanceMode(enabled: Boolean) {
+        dataStore.edit { it[Keys.PERFORMANCE_MODE] = enabled }
+    }
+
+    suspend fun setIosTheme(enabled: Boolean) {
+        dataStore.edit { it[Keys.IOS_THEME] = enabled }
+    }
+
     suspend fun setLiquidGlass(enabled: Boolean) {
         dataStore.edit { it[Keys.LIQUID_GLASS] = enabled }
     }
@@ -178,6 +199,13 @@ class ThemePreferences @Inject constructor(
 
     suspend fun setUiHaptics(enabled: Boolean) {
         dataStore.edit { it[Keys.UI_HAPTICS] = enabled }
+    }
+
+    suspend fun setPredictiveBackGestures(enabled: Boolean) {
+        dataStore.edit { it[Keys.PREDICTIVE_BACK_GESTURES] = enabled }
+    }
+    suspend fun setPredictiveBackBlur(enabled: Boolean) {
+        dataStore.edit { it[Keys.PREDICTIVE_BACK_BLUR] = enabled }
     }
 
     suspend fun setLegacyColors(enabled: Boolean) {

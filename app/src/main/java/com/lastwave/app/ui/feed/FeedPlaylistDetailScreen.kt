@@ -1,5 +1,6 @@
 package com.lastwave.app.ui.feed
 
+import com.lastwave.app.ui.skin.SkinCornerShape
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -25,12 +26,12 @@ import androidx.compose.material.icons.rounded.MoreVert
 import androidx.compose.material.icons.rounded.MusicNote
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.Shuffle
-import androidx.compose.material3.Button
-import androidx.compose.material3.DropdownMenu
+import com.lastwave.app.ui.theme.ThemedButton as Button
+import com.lastwave.app.ui.skin.SkinDropdownMenu as DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.FilledTonalButton
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
+import com.lastwave.app.ui.theme.ThemedFilledTonalButton as FilledTonalButton
+import com.lastwave.app.ui.theme.ThemedIcon as Icon
+import com.lastwave.app.ui.theme.ThemedIconButton as IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -76,6 +77,7 @@ import com.lastwave.app.ui.player.LocalMiniPlayerScrollClearance
 fun FeedPlaylistDetailScreen(
     playlistId: String,
     onBack: () -> Unit,
+    onOpenYouTubeLogin: () -> Unit = {},
     viewModel: FeedPlaylistDetailViewModel = hiltViewModel(),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
@@ -91,6 +93,15 @@ fun FeedPlaylistDetailScreen(
         contentAlignment = Alignment.TopCenter,
     ) {
         val playlist = (state as? FeedPlaylistDetailUiState.Success)?.playlist
+        val headerTitle = when (val current = state) {
+            is FeedPlaylistDetailUiState.Success -> current.playlist.title.takeIf(String::isNotBlank) ?: "Playlist"
+            is FeedPlaylistDetailUiState.Empty -> current.title
+            else -> when (playlistId) {
+                "yt_liked" -> "Liked on YouTube"
+                "yt_recent" -> "YouTube Music History"
+                else -> "Playlist"
+            }
+        }
         GlassHeaderLayout(
             modifier = Modifier
                 .fillMaxSize()
@@ -99,7 +110,7 @@ fun FeedPlaylistDetailScreen(
         ExpressiveHeader(
             modifier = headerModifier,
             backdrop = headerBackdrop,
-            title = playlist?.title?.takeIf(String::isNotBlank) ?: "Playlist",
+            title = headerTitle,
             subtitle = playlist?.author ?: "YouTube Music",
             onBack = onBack,
         )
@@ -110,6 +121,41 @@ fun FeedPlaylistDetailScreen(
             FeedPlaylistDetailUiState.Loading -> {
                 Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                     ExpressiveLoadingIndicator(message = stringResource(R.string.fpd_opening))
+                }
+            }
+
+            is FeedPlaylistDetailUiState.Empty -> {
+                Column(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(32.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.Center,
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.MusicNote,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.size(44.dp),
+                    )
+                    Spacer(Modifier.height(16.dp))
+                    Text(
+                        text = current.message,
+                        style = MaterialTheme.typography.bodyLarge,
+                        textAlign = TextAlign.Center,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    Spacer(Modifier.height(18.dp))
+                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        if (current.isAuthExpired) {
+                            Button(onClick = onOpenYouTubeLogin) {
+                                Text("Sign in")
+                            }
+                        }
+                        FilledTonalButton(onClick = { viewModel.load(playlistId, force = true) }) {
+                            Text(stringResource(R.string.fpd_retry))
+                        }
+                    }
                 }
             }
 
@@ -135,8 +181,15 @@ fun FeedPlaylistDetailScreen(
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                     Spacer(Modifier.height(18.dp))
-                    FilledTonalButton(onClick = { viewModel.load(playlistId) }) {
-                        Text(stringResource(R.string.fpd_retry))
+                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        if (current.isAuthExpired) {
+                            Button(onClick = onOpenYouTubeLogin) {
+                                Text("Sign in")
+                            }
+                        }
+                        FilledTonalButton(onClick = { viewModel.load(playlistId, force = true) }) {
+                            Text(stringResource(R.string.fpd_retry))
+                        }
                     }
                 }
             }
@@ -148,8 +201,22 @@ fun FeedPlaylistDetailScreen(
                     Text(stringResource(R.string.fpd_loading_more), modifier = Modifier.padding(horizontal = 16.dp))
                 }
                 if (current.loadError != null) {
-                    FilledTonalButton(onClick = { viewModel.load(playlistId, force = true) }) {
-                        Text(stringResource(if (current.playlist.isComplete) R.string.fpd_retry else R.string.fpd_incomplete))
+                    Row(
+                        modifier = Modifier.padding(horizontal = 16.dp),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        if (current.isAuthExpired) {
+                            Button(onClick = onOpenYouTubeLogin) {
+                                Text("Sign in")
+                            }
+                        }
+                        FilledTonalButton(onClick = { viewModel.load(playlistId, force = true) }) {
+                            Text(
+                                if (current.playlist.isComplete) stringResource(R.string.fpd_retry)
+                                else stringResource(R.string.fpd_incomplete),
+                            )
+                        }
                     }
                 }
                 PlaylistContent(
@@ -264,7 +331,7 @@ private fun PlaylistContent(
                     fallbackIcon = if (playlist.id == "yt_liked") Icons.Rounded.Favorite else Icons.Rounded.MusicNote,
                     modifier = Modifier
                         .size(196.dp)
-                        .clip(RoundedCornerShape(26.dp)),
+                        .clip(SkinCornerShape(26.dp)),
                 )
                 Spacer(Modifier.height(18.dp))
                 Text(
@@ -336,7 +403,7 @@ private fun PlaylistContent(
                     Box {
                         Surface(
                             onClick = { showSortMenu = true },
-                            shape = RoundedCornerShape(10.dp),
+                            shape = SkinCornerShape(10.dp),
                             color = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.72f),
                             contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
                         ) {
@@ -403,6 +470,7 @@ private fun PlaylistContent(
         ) { index, track ->
             ExpressiveGroupTrackRow(
                 title = track.title,
+                isExplicit = track.isExplicit,
                 subtitle = track.artistAndAlbum(),
                 position = groupPositionFor(index, displayedTracks.size),
                 onClick = { onPlay(displayedTracks, index) },
@@ -417,7 +485,7 @@ private fun PlaylistContent(
                         fallbackIcon = Icons.Rounded.MusicNote,
                         modifier = Modifier
                             .size(52.dp)
-                            .clip(RoundedCornerShape(12.dp)),
+                            .clip(SkinCornerShape(12.dp)),
                     )
                 },
                 trailing = {
@@ -459,6 +527,7 @@ private fun PlaylistContent(
                 album = track.album,
                 artworkUrl = track.artworkUrl,
                 videoId = track.videoId.takeIf(String::isNotBlank),
+                isExplicit = track.isExplicit,
             ),
             playbackSourceLabel = playlist.title.ifBlank { "Mix" },
             onDismiss = { menuTrack = null },
@@ -474,6 +543,7 @@ private fun PlaylistContent(
                     album = track.album,
                     artworkUrl = track.artworkUrl,
                     videoId = track.videoId.takeIf(String::isNotBlank),
+                    isExplicit = track.isExplicit,
                     sourceLabel = playlist.title.ifBlank { "Mix" },
                     onPlay = { onPlay(displayedTracks, trayIndex) },
                 ),

@@ -8,7 +8,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberOverscrollEffect
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.MusicNote
 import androidx.compose.material.icons.rounded.PlayArrow
@@ -129,16 +128,16 @@ fun PlaylistDetailScreen(
                                     AsyncImage(
                                         model = ImageRequest.Builder(context).data(track.artworkUrl).size(72).build(),
                                         contentDescription = null,
-                                        contentScale = ContentScale.Crop,
+                                        contentScale = ContentScale.FillBounds,
                                         modifier = Modifier
                                             .size(ButtonDefaults.IconSize)
-                                            .clip(CircleShape),
+                                            .clip(CoverShape),
                                     )
                                 } else {
                                     Box(
                                         modifier = Modifier
                                             .size(ButtonDefaults.IconSize)
-                                            .clip(CircleShape)
+                                            .clip(CoverShape)
                                             .background(MaterialTheme.colorScheme.surfaceContainerHigh),
                                         contentAlignment = Alignment.Center,
                                     ) {

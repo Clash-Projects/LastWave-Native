@@ -121,6 +121,7 @@ class SettingsViewModel @Inject constructor(
     private val extraScrobblerPreferences: ExtraScrobblerPreferences,
     private val listenBrainzHistoryImport: com.lastwave.app.data.scrobbler.ListenBrainzHistoryImport,
     private val lastFmTransfer: com.lastwave.app.data.scrobbler.LastFmTransfer,
+    private val takeoutHistoryImport: com.lastwave.app.data.history.TakeoutHistoryImport,
     private val tasteProfileProvider: com.lastwave.app.data.generate.TasteProfileProvider,
     private val listenBrainzClient: ListenBrainzClient,
     private val libreFmClient: LibreFmClient,
@@ -140,6 +141,8 @@ class SettingsViewModel @Inject constructor(
     private val phoneWearableBridge: dagger.Lazy<com.lastwave.app.sync.PhoneWearableBridge>,
     private val spotifyPreferences: com.lastwave.app.data.spotify.SpotifyPreferences,
     private val autoMixPreferences: com.lastwave.app.playback.automix.api.AutoMixPreferences,
+    private val feedRepository: com.lastwave.app.data.feed.FeedRepository,
+    private val applicationScope: kotlinx.coroutines.CoroutineScope,
     @dagger.hilt.android.qualifiers.ApplicationContext private val context: android.content.Context,
 ) : ViewModel() {
 
@@ -688,11 +691,26 @@ class SettingsViewModel @Inject constructor(
     fun setAppIcon(icon: AppIcon) = launchSettingsAction("update app icon") { themeRepository.setAppIcon(icon) }
     fun setAmoled(enabled: Boolean) = launchSettingsAction("update AMOLED mode") { themeRepository.setAmoled(enabled) }
     fun setLegacyColors(enabled: Boolean) = launchSettingsAction("update legacy colors") { themeRepository.setLegacyColors(enabled) }
+    fun setPerformanceMode(enabled: Boolean) = launchSettingsAction("update performance mode") { themeRepository.setPerformanceMode(enabled) }
+    fun setIosTheme(enabled: Boolean) = launchSettingsAction("update iOS theme") { themeRepository.setIosTheme(enabled) }
+    internal suspend fun finishSetup(setup: com.lastwave.app.data.local.FirstRun): Boolean {
+        if (!ytAuthManager.awaitLoadedConnection().isConnected) {
+            if (!setup.guest) return false
+            sessionPreferences.enterGuestMode()
+            sessionPreferences.guestMode.first { it }
+        }
+        settingsPreferences.setSuppressYouTubeLoginPrompt(true)
+        setup.complete()
+        return true
+    }
+
     fun setLiquidGlass(enabled: Boolean) = launchSettingsAction("update Liquid Glass") { themeRepository.setLiquidGlass(enabled) }
     fun setMd3NavBar(enabled: Boolean) = launchSettingsAction("update MD3 Navigation Bar") { themeRepository.setMd3NavBar(enabled) }
     fun setLiquidTabsNavBar(enabled: Boolean) = launchSettingsAction("update Liquid Tabs Navigation Bar") { themeRepository.setLiquidTabsNavBar(enabled) }
     fun setHideNavTabs(enabled: Boolean) = launchSettingsAction("update Hide Navigation Tabs") { themeRepository.setHideNavTabs(enabled) }
     fun setUiHaptics(enabled: Boolean) = launchSettingsAction("update Haptic Feedback") { themeRepository.setUiHaptics(enabled) }
+    fun setPredictiveBackGestures(enabled: Boolean) = launchSettingsAction("update Predictive Back Gestures") { themeRepository.setPredictiveBackGestures(enabled) }
+    fun setPredictiveBackBlur(enabled: Boolean) = launchSettingsAction("update Predictive Back Blur") { themeRepository.setPredictiveBackBlur(enabled) }
     fun setAccentMode(mode: AccentMode) = launchSettingsAction("update accent mode") { themeRepository.setMode(mode) }
     fun setManualAccent(color: Color) = launchSettingsAction("update accent color") { themeRepository.setManualAccent(color) }
     fun saveAccentPreset(name: String, hex: String) = launchSettingsAction("save accent preset") {
@@ -746,6 +764,10 @@ class SettingsViewModel @Inject constructor(
      *  flattens in-app DSP on mixer routes and publishes the audio session
      *  for external equalizer / OEM Dolby processing. Bypass routes suspend
      *  it automatically in the player; no native call needed here. */
+    fun setSpatialisation(enabled: Boolean) = launchSettingsAction("update spatialisation") {
+        settingsPreferences.setSpatialisation(enabled)
+    }
+
     fun setSystemEffectsMode(enabled: Boolean) = launchSettingsAction("update system effects mode") {
         settingsPreferences.setSystemEffectsMode(enabled)
     }
@@ -757,6 +779,10 @@ class SettingsViewModel @Inject constructor(
 
     fun setShowAutoEqInVolumePanel(enabled: Boolean) = launchSettingsAction("update show autoeq in volume panel") {
         settingsPreferences.setShowAutoEqInVolumePanel(enabled)
+    }
+
+    fun setShowSongVideoSwitch(enabled: Boolean) = launchSettingsAction("update song/video switch visibility") {
+        settingsPreferences.setShowSongVideoSwitch(enabled)
     }
 
     fun setMusicVideoFullBleed(enabled: Boolean) = launchSettingsAction("update music video layout") {
@@ -839,7 +865,7 @@ class SettingsViewModel @Inject constructor(
 
     fun setBitPerfectDriver(driver: UsbBitPerfectDriver) = launchSettingsAction("update Bit-Perfect USB driver") {
         if (driver == UsbBitPerfectDriver.USB_DEVFS &&
-            android.os.Build.VERSION.SDK_INT < android.os.Build.VERSION_CODES.Q
+            android.os.Build.VERSION.SDK_INT < android.os.Build.VERSION_CODES.N
         ) {
             _uiState.update { it.copy(toastMessage = appContext.getString(com.lastwave.app.R.string.toast_usb_old)) }
             return@launchSettingsAction
@@ -859,7 +885,7 @@ class SettingsViewModel @Inject constructor(
                 android.os.Build.VERSION.SDK_INT < android.os.Build.VERSION_CODES.UPSIDE_DOWN_CAKE ->
                 UsbBitPerfectDriver.USB_DEVFS
             driver == UsbBitPerfectDriver.USB_DEVFS &&
-                android.os.Build.VERSION.SDK_INT < android.os.Build.VERSION_CODES.Q ->
+                android.os.Build.VERSION.SDK_INT < android.os.Build.VERSION_CODES.N ->
                 UsbBitPerfectDriver.ANDROID_MIXER
             else -> driver
         }
@@ -871,7 +897,7 @@ class SettingsViewModel @Inject constructor(
     }
 
     fun setUsbExclusiveEnabled(enabled: Boolean) = launchSettingsAction("update USB exclusive output") {
-        if (enabled && android.os.Build.VERSION.SDK_INT < android.os.Build.VERSION_CODES.Q) {
+        if (enabled && android.os.Build.VERSION.SDK_INT < android.os.Build.VERSION_CODES.N) {
             _uiState.update { it.copy(toastMessage = appContext.getString(com.lastwave.app.R.string.toast_usb_old)) }
             return@launchSettingsAction
         }
@@ -994,6 +1020,7 @@ class SettingsViewModel @Inject constructor(
         }
 
     fun setWordByWordLyrics(enabled: Boolean) = launchSettingsAction("update word-by-word lyrics") { settingsPreferences.setWordByWordLyrics(enabled) }
+    fun setEstimatedWordByWordLyrics(enabled: Boolean) = launchSettingsAction("update estimated word-by-word lyrics") { settingsPreferences.setEstimatedWordByWordLyrics(enabled) }
     fun setContributeLyrics(enabled: Boolean) = launchSettingsAction("update contribute lyrics") { settingsPreferences.setContributeLyrics(enabled) }
     fun setLyricsProvider(provider: com.lastwave.app.data.local.LyricsProvider) = launchSettingsAction("update lyrics provider") { settingsPreferences.setLyricsProvider(provider) }
     fun setLyricsOffsetMs(offsetMs: Long) = launchSettingsAction("update lyrics sync offset") {
@@ -1090,6 +1117,9 @@ class SettingsViewModel @Inject constructor(
     }
     fun setTranslationLanguage(language: String) = launchSettingsAction("update translation language") {
         settingsPreferences.setTranslationLanguage(language)
+    }
+    fun setAlwaysRomanizeLyrics(enabled: Boolean) = launchSettingsAction("update always romanize lyrics") {
+        settingsPreferences.setAlwaysRomanizeLyrics(enabled)
     }
     fun setCanvasEnabled(enabled: Boolean) = launchSettingsAction("update canvas enabled setting") {
         settingsPreferences.setCanvasEnabled(enabled)
@@ -1188,23 +1218,24 @@ class SettingsViewModel @Inject constructor(
             withContext(Dispatchers.Main.immediate) {
                 musicPlayer.stopAndClear(clearSession = true)
             }
-            downloadManager.clearAllDownloads()
-            discoverRepository.clearRecommendationExclusions()
-            podcastProgressStore.clear()
-            playlistRepository.clearAll()
-            runCatching { ytAuthManager.signOut() }
-            // Screen-exit authentication can still be saving; reset must win that race.
-            scrobblerActionJobs.values.toList().forEach { it.join() }
-            lastFmTransfer.cancelAndJoin()
-            listenBrainzHistoryImport.clear()
-            // After the history wipe, so a profile built from the old history is never cached again.
-            tasteProfileProvider.invalidate()
-            ExtraService.entries.forEach { extraScrobblerPreferences.clear(it) }
-            // Session last: clearing it navigates to login and can cancel this
-            // scope, which used to interrupt the reset halfway through.
-            sessionPreferences.clearAll()
-            _uiState.update { it.copy(showClearAllConfirm = false) }
-            onComplete()
+            takeoutHistoryImport.withImportPaused {
+                downloadManager.clearAllDownloads()
+                discoverRepository.clearRecommendationExclusions()
+                podcastProgressStore.clear()
+                playlistRepository.clearAll()
+                runCatching { ytAuthManager.signOut() }
+                // Screen-exit authentication can still be saving; reset must win that race.
+                scrobblerActionJobs.values.toList().forEach { it.join() }
+                lastFmTransfer.cancelAndJoin()
+                listenBrainzHistoryImport.clear()
+                // After the history wipe, so a profile built from the old history is never cached again.
+                tasteProfileProvider.invalidate()
+                ExtraService.entries.forEach { extraScrobblerPreferences.clear(it) }
+                // Session last: clearing it navigates to login.
+                sessionPreferences.clearAll()
+                _uiState.update { it.copy(showClearAllConfirm = false) }
+                onComplete()
+            }
         }
     }
 
@@ -1554,35 +1585,33 @@ class SettingsViewModel @Inject constructor(
 
     fun connectWithCookies(rawText: String, onComplete: ((Boolean, String?) -> Unit)? = null) {
         viewModelScope.launch {
-            val normalized = try {
-                com.lastwave.app.data.ytmusic.CookieNormalizer.normalize(rawText)
-            } catch (e: Exception) {
-                onComplete?.invoke(false, e.message ?: "Invalid cookies. Make sure SAPISID is present.")
-                return@launch
-            }
             try {
-                ytAuthManager.connect(normalized, "", null, null)
-                kotlinx.coroutines.withTimeoutOrNull(4_000L) { ytAuthManager.awaitLoadedConnection() }
-                runCatching { sessionPreferences.exitGuestMode() }
-                var info: com.lastwave.app.data.music.YtAccountInfo? = null
-                for ((attempt, waitMs) in longArrayOf(0L, 1_200L, 2_500L, 4_000L).withIndex()) {
-                    if (waitMs > 0L) kotlinx.coroutines.delay(waitMs)
-                    info = runCatching { innerTube.fetchAccountInfo() }.getOrNull()
-                    if (info != null) break
+                when (
+                    val outcome = com.lastwave.app.data.ytmusic.verifyAndConnectYouTubeAccount(
+                        rawCookieHeader = rawText,
+                        ytAuthManager = ytAuthManager,
+                        innerTube = innerTube,
+                        sessionPreferences = sessionPreferences,
+                        libraryManager = ytMusicLibraryManager,
+                        syncManager = ytMusicSyncManager,
+                        tasteProfileProvider = tasteProfileProvider,
+                        feedRepository = feedRepository,
+                        applicationScope = applicationScope,
+                        readFreshCookies = null,
+                    )
+                ) {
+                    is com.lastwave.app.data.ytmusic.YtConnectOutcome.Connected -> {
+                        _uiState.update { it.copy(toastMessage = "Connected as ${outcome.info.accountName}") }
+                        onComplete?.invoke(true, null)
+                    }
+                    is com.lastwave.app.data.ytmusic.YtConnectOutcome.Failed -> {
+                        onComplete?.invoke(false, outcome.failure.message)
+                    }
                 }
-                val displayName = info?.accountName?.takeIf { it.isNotBlank() } ?: "Google account"
-                if (info != null) {
-                    ytAuthManager.updateAccountIdentity(info.accountName, info.channelHandle, info.photoUrl)
-                }
-                viewModelScope.launch {
-                    runCatching { ytMusicSyncManager.syncNow("connected") }
-                }
-                _uiState.update { it.copy(toastMessage = "Connected as $displayName") }
-                onComplete?.invoke(true, null)
             } catch (cancellation: CancellationException) {
                 throw cancellation
-            } catch (e: Exception) {
-                onComplete?.invoke(false, e.localizedMessage ?: e.message ?: "Connection failed")
+            } catch (_: Exception) {
+                onComplete?.invoke(false, "Couldn't verify your YouTube Music session. Please try again.")
             }
         }
     }
@@ -1591,6 +1620,8 @@ class SettingsViewModel @Inject constructor(
         launchSettingsAction("disconnect YouTube Music") {
             ytMusicPreferences.setSyncEnabled(false)
             _ytChannels.value = emptyList()
+            feedRepository.clearAccountCache()
+            tasteProfileProvider.invalidate()
             ytAuthManager.signOut()
             _uiState.update { it.copy(toastMessage = appContext.getString(com.lastwave.app.R.string.toast_yt_off)) }
         }
@@ -1667,18 +1698,22 @@ class SettingsViewModel @Inject constructor(
      */
     fun selectYtChannel(channel: com.lastwave.app.data.music.YtChannelOption) {
         launchSettingsAction("switch YouTube channel") {
-            ytMusicPreferences.saveChannelSelection(
-                channel.channelId,
-                channel.authUserIndex,
-                channel.accountName,
-                channel.channelHandle,
-                channel.photoUrl,
-                channel.pageId,
+            feedRepository.clearAccountCache()
+            tasteProfileProvider.invalidate()
+            ytAuthManager.selectChannel(
+                onBehalfOfUser = channel.channelId,
+                authUserIndex = channel.authUserIndex,
+                accountName = channel.accountName,
+                channelHandle = channel.channelHandle,
+                photoUrl = channel.photoUrl,
+                pageId = channel.pageId,
             )
             _uiState.update { it.copy(toastMessage = appContext.getString(com.lastwave.app.R.string.toast_yt_switched, channel.accountName)) }
-            runCatching { ytMusicLibraryManager.refresh() }
-            if (ytSyncEnabled.value) {
-                runCatching { ytMusicSyncManager.syncNow("channel_switch") }
+            applicationScope.launch {
+                runCatching { ytMusicLibraryManager.refresh() }
+                if (ytSyncEnabled.value) {
+                    runCatching { ytMusicSyncManager.syncNow("channel_switch") }
+                }
             }
         }
     }

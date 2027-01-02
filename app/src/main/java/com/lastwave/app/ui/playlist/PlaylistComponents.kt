@@ -1,5 +1,6 @@
 package com.lastwave.app.ui.playlist
 
+import com.lastwave.app.ui.skin.SkinCornerShape
 import android.content.Intent
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -73,7 +74,7 @@ import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.Icon
+import com.lastwave.app.ui.theme.ThemedIcon as Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
@@ -129,7 +130,7 @@ import java.util.Locale
 @Composable
 internal fun CountPill(text: String) {
     Surface(
-        shape = RoundedCornerShape(50),
+        shape = SkinCornerShape(50),
         color = MaterialTheme.colorScheme.surfaceContainerHigh,
         modifier = Modifier.heightIn(min = 34.dp),
     ) {
@@ -153,7 +154,7 @@ internal fun LoadingState() {
 }
 
 @Composable
-internal fun EmptyState() {
+internal fun EmptyState(message: String = stringResource(R.string.pl_empty)) {
     Box(Modifier.fillMaxSize().padding(32.dp), contentAlignment = Alignment.Center) {
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
             Surface(shape = ExpressivePillShape, color = MaterialTheme.colorScheme.primaryContainer, modifier = Modifier.size(96.dp)) {
@@ -162,7 +163,7 @@ internal fun EmptyState() {
                 }
             }
             Spacer(Modifier.height(20.dp))
-            Text(stringResource(R.string.pl_empty), style = MaterialTheme.typography.headlineSmall, color = MaterialTheme.colorScheme.onSurface)
+            Text(message, style = MaterialTheme.typography.headlineSmall, color = MaterialTheme.colorScheme.onSurface)
         }
     }
 }

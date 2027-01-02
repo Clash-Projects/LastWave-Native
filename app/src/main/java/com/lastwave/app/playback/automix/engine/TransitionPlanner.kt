@@ -119,6 +119,7 @@ object TransitionPlanner {
         outEnd: Long,
         inStart: Long,
     ): MixPlan? {
+        if (!input.settings.beatMatchEnabled) return null
         // Tempo matching changes the speed; never fight a user-chosen speed or pitch.
         if (input.userSpeed != 1f || input.userPitch != 1f || outro == null || intro == null) return null
         val outGrid = outro.grid?.takeIf { it.confidence >= MIN_BEAT_CONFIDENCE } ?: return null

@@ -1,24 +1,29 @@
 package com.lastwave.app.ui.player
 
+import com.lastwave.app.ui.skin.SkinCornerShape
 import android.os.SystemClock
-import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.size
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.GraphicEq
+import androidx.compose.material.icons.rounded.Videocam
+import com.lastwave.app.ui.theme.ThemedIcon as Icon
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import com.lastwave.app.ui.common.ExpressiveMotion
 import android.view.TextureView
-import androidx.compose.material.icons.rounded.MusicNote
-import androidx.compose.material.icons.rounded.SmartDisplay
 import androidx.annotation.OptIn
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -31,8 +36,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.PointerEventPass
-import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.media3.common.VideoSize
 import androidx.media3.common.util.UnstableApi
@@ -178,77 +181,38 @@ internal fun adaptiveVideoPlayerBuilder(
     )
 
 @Composable
-fun SongVideoPillSwitcher(
+internal fun SongVideoPillSwitcher(
     isVideoActive: Boolean,
     onModeChange: (Boolean) -> Unit,
+    containerColor: Color,
+    contentColor: Color,
     modifier: Modifier = Modifier,
 ) {
-    val textContext = LocalContext.current
-
-    Surface(
-        shape = RoundedCornerShape(50),
-        color = Color.White.copy(alpha = 0.10f),
-        border = BorderStroke(0.8.dp, Color.White.copy(alpha = 0.18f)),
-        modifier = modifier.height(34.dp),
-    ) {
-        Row(
-            modifier = Modifier.padding(3.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            // "Song" Pill Option
-            Surface(
-                onClick = { onModeChange(false) },
-                shape = RoundedCornerShape(50),
-                color = if (!isVideoActive) Color.White.copy(alpha = 0.28f) else Color.Transparent,
-                border = if (!isVideoActive) BorderStroke(0.6.dp, Color.White.copy(alpha = 0.35f)) else null,
-                modifier = Modifier.height(28.dp),
-            ) {
-                Row(
-                    modifier = Modifier.padding(horizontal = 14.dp),
-                    verticalAlignment = Alignment.CenterVertically,
+    val shape = SkinCornerShape(50)
+    val thumbOffset by animateDpAsState(
+        targetValue = if (isVideoActive) 52.dp else 4.dp,
+        animationSpec = ExpressiveMotion.spatialSpring(),
+        label = "videoModeThumb",
+    )
+    Box(modifier.size(width = 96.dp, height = 48.dp), contentAlignment = Alignment.CenterStart) {
+        Box(Modifier.fillMaxWidth().height(40.dp).background(containerColor, shape))
+        Box(Modifier.offset(x = thumbOffset).size(width = 40.dp, height = 32.dp).background(MaterialTheme.colorScheme.primary, shape))
+        Row(Modifier.selectableGroup()) {
+            repeat(2) { index ->
+                val video = index == 1
+                val selected = isVideoActive == video
+                Box(
+                    modifier = Modifier.size(48.dp).clip(shape)
+                        .selectable(selected, role = Role.RadioButton) {
+                            if (!selected) onModeChange(video)
+                        },
+                    contentAlignment = Alignment.Center,
                 ) {
                     Icon(
-                        Icons.Rounded.MusicNote,
-                        contentDescription = null,
-                        tint = if (!isVideoActive) Color.White else Color.White.copy(alpha = 0.65f),
-                        modifier = Modifier.size(14.dp),
-                    )
-                    Spacer(Modifier.width(4.dp))
-                    Text(
-                        text = textContext.getString(R.string.lyshare_mode_song),
-                        style = MaterialTheme.typography.labelMedium,
-                        fontWeight = if (!isVideoActive) FontWeight.Bold else FontWeight.Medium,
-                        color = if (!isVideoActive) Color.White else Color.White.copy(alpha = 0.65f),
-                    )
-                }
-            }
-
-            Spacer(Modifier.width(2.dp))
-
-            // "Video" Pill Option
-            Surface(
-                onClick = { onModeChange(true) },
-                shape = RoundedCornerShape(50),
-                color = if (isVideoActive) Color.White.copy(alpha = 0.28f) else Color.Transparent,
-                border = if (isVideoActive) BorderStroke(0.6.dp, Color.White.copy(alpha = 0.35f)) else null,
-                modifier = Modifier.height(28.dp),
-            ) {
-                Row(
-                    modifier = Modifier.padding(horizontal = 14.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Icon(
-                        Icons.Rounded.SmartDisplay,
-                        contentDescription = null,
-                        tint = if (isVideoActive) Color.White else Color.White.copy(alpha = 0.65f),
-                        modifier = Modifier.size(14.dp),
-                    )
-                    Spacer(Modifier.width(4.dp))
-                    Text(
-                        text = textContext.getString(R.string.player_video),
-                        style = MaterialTheme.typography.labelMedium,
-                        fontWeight = if (isVideoActive) FontWeight.Bold else FontWeight.Medium,
-                        color = if (isVideoActive) Color.White else Color.White.copy(alpha = 0.65f),
+                        imageVector = if (video) Icons.Rounded.Videocam else Icons.Rounded.GraphicEq,
+                        contentDescription = stringResource(if (video) R.string.player_video else R.string.player_song),
+                        tint = if (selected) MaterialTheme.colorScheme.onPrimary else contentColor.copy(alpha = 0.75f),
+                        modifier = Modifier.size(20.dp),
                     )
                 }
             }

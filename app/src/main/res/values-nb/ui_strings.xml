@@ -101,7 +101,7 @@
     <string name="player_android_native_haptics" formatted="false">"Android naturlig haptikk"</string>
     <string name="profile_settings_sub" formatted="false">"App-innstillinger og lydalternativer"</string>
     <string name="set_scrobbler_browser_approval_sub" formatted="false">"Godkjenn i nettleseren. Du kan koble fra når som helst - Statistikk holder fungere lokalt."</string>
-    <string name="set_prefer_canvas_sub" formatted="false">"Spør Spotify først, før Apple Music, Tidal og samfunnskart"</string>
+    <string name="set_prefer_canvas_sub" formatted="false">"Spør Spotify først, før Apple Music og samfunnskart"</string>
     <string name="player_audio_controls" formatted="false">"Audiokontroller"</string>
     <string name="set_automix" formatted="false">"AutoMix"</string>
     <string name="set_autoplay_similar_songs" formatted="false">"Autokjør lignende sanger"</string>
@@ -267,7 +267,6 @@
     <string name="player_speed_and_pitch" formatted="false">"Speed &amp; Pitch"</string>
     <string name="set_spotify_account" formatted="false">"Spotify konto"</string>
     <string name="set_canvas" formatted="false">"Spotify Canvas (Løkke opp bakgrunnsvideoer)"</string>
-    <string name="set_standard_320_kbps_mp3" formatted="false">"Standard (320 kbps MP3)"</string>
     <string name="player_standard_definition" formatted="false">"Standard Oppløsning"</string>
     <string name="set_standard_quality" formatted="false">"Standard kvalitet"</string>
     <string name="player_standby_deck_empty" formatted="false">"Betongstokk Tomme"</string>
@@ -325,7 +324,6 @@
     <string name="set_import" formatted="false">"Dine Spotify Spillelister"</string>
     <string name="profile_top_artists_tracks_recaps" formatted="false">"Dine toppartister, spor &amp; korrigerer"</string>
     <string name="set_youtube_music_account" formatted="false">"YouTube musikkkonto"</string>
-    <string name="set_download_quality_fallback_sub" formatted="false">"YouTube musikk lastes ned strengt som-is (aldri oppgraderinger). Dolby Atmos laster bare ned når du er valgt — ellers vil den aldri laste ned. Oppmerksomheter faller tilbake til Hi-Res → CD → 320 kbps → YouTube. Hi-Res steg ned til lavere titre, og YouTube sist."</string>
     <string name="set_streaming_quality_fallback_sub" formatted="false">"YouTube Musikk spilles strengt som-is (aldri oppgraderinger). Dolby Atmos spiller bare når valgt - ellers spilles den aldri. Oppmerksomheter faller tilbake til Hi-Res → CD → 320 kbps → YouTube. Hi-Res steg ned for å senke tapsbåndene, og YouTube sist."</string>
     <string name="player_youtube_video_link_or_id" formatted="false">"YouTube video link eller ID"</string>
     <string name="pl_value_folders">"%1$s mapper"</string>

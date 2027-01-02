@@ -15,6 +15,7 @@ import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -220,8 +221,11 @@ class JamRepository @Inject constructor(
     /** Main host only: publish the upcoming queue so listeners can see it. */
     fun publishQueue(queue: List<TrackInfoPayload>) {
         if (_sessionState.value !is JamSessionState.Active) return
-        val payload = json.encodeToJsonElement(QueueUpdateRequest(queue = queue.take(5)))
+        val shared = queue.take(5)
+        val payload = json.encodeToJsonElement(QueueUpdateRequest(queue = shared))
         sendEnvelope(JamEnvelope(type = JamProtocolConstants.MSG_QUEUE_UPDATE, payload = payload))
+        // The server tells everyone but the sender, so the host's own list stayed empty.
+        _sessionState.update { if (it is JamSessionState.Active) it.copy(queue = shared) else it }
     }
 
     /** Station admin only: hand the live station to [userId]. */

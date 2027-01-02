@@ -1,5 +1,8 @@
 package com.lastwave.app.ui.common
 
+import com.lastwave.app.ui.skin.SkinCornerShape
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.layout.Box
@@ -14,6 +17,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
@@ -37,6 +41,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.setProgress
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.delay
 import kotlin.math.max
 import kotlin.math.roundToInt
 
@@ -93,13 +98,32 @@ fun FastScrollBar(
     val density = LocalDensity.current
     val minThumbPx = with(density) { MinThumbHeight.toPx() }
     val bubbleGapPx = with(density) { 14.dp.toPx() }
-    val trackColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.10f)
     val thumbColor = MaterialTheme.colorScheme.onSurfaceVariant
 
     var trackHeight by remember { mutableIntStateOf(0) }
     var dragging by remember { mutableStateOf(false) }
+    var indicatorVisible by remember { mutableStateOf(false) }
     var thumbTop by remember { mutableFloatStateOf(0f) }
     var positionLabel by remember { mutableStateOf<String?>(null) }
+
+    // Float in on scroll or drag and fade away when idle, without reserving a track gutter.
+    LaunchedEffect(state.isScrollInProgress, dragging) {
+        if (state.isScrollInProgress || dragging) {
+            indicatorVisible = true
+        } else {
+            delay(1200)
+            indicatorVisible = false
+        }
+    }
+    val thumbAlpha by animateFloatAsState(
+        targetValue = when {
+            dragging -> 0.9f
+            indicatorVisible -> 0.5f
+            else -> 0f
+        },
+        animationSpec = tween(durationMillis = if (indicatorVisible || dragging) 120 else 300),
+        label = "fastScrollThumbAlpha",
+    )
 
     val scrollProgress by remember {
         derivedStateOf {
@@ -190,17 +214,12 @@ fun FastScrollBar(
                 } else {
                     scrollProgress * travel
                 }
-                val centerX = size.width / 2f
-                drawRoundRect(
-                    color = trackColor,
-                    topLeft = Offset(centerX - 1.dp.toPx(), 0f),
-                    size = Size(2.dp.toPx(), size.height),
-                    cornerRadius = CornerRadius(1.dp.toPx()),
-                )
+                val alpha = thumbAlpha
+                if (alpha <= 0.01f) return@Canvas
                 val thumbWidth = (if (dragging) DraggingThumbWidth else ThumbWidth).toPx()
                 drawRoundRect(
-                    color = thumbColor.copy(alpha = if (dragging) 0.9f else 0.45f),
-                    topLeft = Offset(centerX - thumbWidth / 2f, top),
+                    color = thumbColor.copy(alpha = alpha),
+                    topLeft = Offset(size.width - thumbWidth - 4.dp.toPx(), top),
                     size = Size(thumbWidth, height),
                     cornerRadius = CornerRadius(thumbWidth / 2f),
                 )
@@ -209,12 +228,12 @@ fun FastScrollBar(
 
         positionLabel?.let { label ->
             Surface(
-                shape = RoundedCornerShape(10.dp),
+                shape = SkinCornerShape(10.dp),
                 color = MaterialTheme.colorScheme.surfaceContainerHighest,
                 shadowElevation = 3.dp,
                 modifier = Modifier
                     .align(Alignment.TopEnd)
-                    .padding(end = TouchTargetWidth / 2 + 8.dp)
+                    .padding(end = DraggingThumbWidth + 14.dp)
                     .offset {
                         IntOffset(
                             x = 0,

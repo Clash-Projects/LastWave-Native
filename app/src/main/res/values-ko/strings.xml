@@ -2,8 +2,6 @@
 <resources>
     <string name="widget_name">LastWave 플레이어</string>
     <string name="widget_description">모든 미디어 앱의 앨범아트, 곡 정보 및 재생 컨트롤</string>
-    <string name="widget_obsidian_name">LastWave 흑요석 유리</string>
-    <string name="widget_obsidian_description">반투명한 깊이와 크리스탈 테두리를 갖춘 반투명 흑요석 유리 플레이어</string>
     <!-- Wave home-screen widgets -->
     <string name="wave_widget_strip_name">LastWave 스트립 · 3×1–4×1</string>
     <string name="wave_widget_strip_description">좋아요, 이전, 재생, 다음, 셔플 버튼이 있는 전체 커버 플레이어 (3×1~4×1 크기 조절 가능)</string>
@@ -192,7 +190,7 @@
     <string name="settings_studio_clarity_on">크리스털처럼 맑고 개방적인 사운드 • 풍부한 디테일 • 깊고 깨끗한 분리</string>
     <string name="settings_studio_clarity_off">원본 무처리 출력</string>
     <string name="settings_canvas_enabled">애니메이션 앨범 캔버스</string>
-    <string name="settings_canvas_enabled_sub">Apple Music, Tidal 및 커뮤니티에서 모션 아트워크 루프 스트리밍</string>
+    <string name="settings_canvas_enabled_sub">Apple Music 및 커뮤니티에서 모션 아트워크 루프 스트리밍</string>
     <string name="settings_canvas_full_bleed">전체 화면 아트워크</string>
     <string name="settings_canvas_full_bleed_sub">정적 및 애니메이션 트랙을 위한 전체 화면 전체 화면 아트웍</string>
     <string name="settings_canvas_gradient_blur">캔버스 그라데이션 블러</string>
@@ -681,7 +679,6 @@
     <string name="artist_sort_recent">최근</string>
     <string name="artist_sort_known">내가 아는 곡</string>
     <string name="pl_filter_all">전체</string>
-    <string name="pl_filter_generated">생성됨</string>
     <string name="pl_filter_ytmusic">YT Music</string>
     <string name="pl_filter_spotify">Spotify</string>
     <string name="pl_filter_imported">가져옴</string>

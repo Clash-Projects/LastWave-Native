@@ -1,5 +1,8 @@
 package com.lastwave.app.ui.player
 
+import com.lastwave.app.ui.theme.LocalIosTheme
+import com.lastwave.app.ui.theme.LiquidSlider
+import com.lastwave.app.ui.skin.SkinCornerShape
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -18,9 +21,8 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.VolumeDown
 import androidx.compose.material.icons.rounded.VolumeMute
 import androidx.compose.material.icons.rounded.VolumeUp
-import androidx.compose.material3.Icon
+import com.lastwave.app.ui.theme.ThemedIcon as Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -101,7 +103,7 @@ fun VolumeSlider(
     val interactionSource = remember { MutableInteractionSource() }
 
     CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
-        val containerShape = RoundedCornerShape(100)
+        val containerShape = SkinCornerShape(100)
         Row(
             modifier = modifier
                 .fillMaxWidth()
@@ -165,7 +167,8 @@ fun VolumeSlider(
                     .height(44.dp),
                 contentAlignment = Alignment.Center,
             ) {
-                Canvas(modifier = Modifier.fillMaxWidth().height(44.dp)) {
+                val customTrack = !LocalIosTheme.current || com.lastwave.app.ui.skin.LocalSkin.current != null
+                if (customTrack) Canvas(modifier = Modifier.fillMaxWidth().height(44.dp)) {
                     val width = size.width
                     val height = size.height
                     val centerY = height / 2f
@@ -224,7 +227,7 @@ fun VolumeSlider(
                     )
                 }
 
-                Slider(
+                LiquidSlider(
                     value = displayFraction,
                     onValueChange = { fraction ->
                         val clamped = fraction.coerceIn(0f, 1f)
@@ -237,17 +240,10 @@ fun VolumeSlider(
                     valueRange = 0f..1f,
                     interactionSource = interactionSource,
                     modifier = Modifier.fillMaxSize(),
+                    externalTrack = customTrack,
                     colors = SliderDefaults.colors(
-                        thumbColor = Color.Transparent,
-                        activeTrackColor = Color.Transparent,
-                        inactiveTrackColor = Color.Transparent,
-                        activeTickColor = Color.Transparent,
-                        inactiveTickColor = Color.Transparent,
-                        disabledThumbColor = Color.Transparent,
-                        disabledActiveTrackColor = Color.Transparent,
-                        disabledInactiveTrackColor = Color.Transparent,
-                        disabledActiveTickColor = Color.Transparent,
-                        disabledInactiveTickColor = Color.Transparent,
+                        activeTrackColor = activeTrackColor,
+                        inactiveTrackColor = inactiveTrackColor,
                     ),
                 )
             }

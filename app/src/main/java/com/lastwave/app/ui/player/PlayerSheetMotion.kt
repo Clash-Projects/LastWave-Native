@@ -19,7 +19,7 @@ internal val PlayerSheetOpenSpec = spring<Float>(
 
 internal val PlayerSheetCloseSpec = spring<Float>(
     dampingRatio = 0.94f,
-    stiffness = 460f,
+    stiffness = 340f,
     visibilityThreshold = 0.002f,
 )
 

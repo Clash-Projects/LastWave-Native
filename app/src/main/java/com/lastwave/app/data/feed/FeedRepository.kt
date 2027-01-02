@@ -9,6 +9,7 @@ import com.lastwave.app.util.ArtistHelper
 import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withPermit
 import com.lastwave.app.data.generate.GeneratedTrack
+import com.lastwave.app.data.generate.isLocalAudioPath
 import com.lastwave.app.data.generate.youtubeVideoIdOrNull
 import com.lastwave.app.data.model.ArtistRef
 import com.lastwave.app.data.model.ImageDto
@@ -25,9 +26,13 @@ import com.lastwave.app.data.podcast.PodcastRepository
 import com.lastwave.app.data.podcast.PodcastShelf
 import com.lastwave.app.data.podcast.PodcastShow
 import com.lastwave.app.data.local.SettingsPreferences
+import com.lastwave.app.data.local.db.SongPlayStatsDao
+import com.lastwave.app.data.local.db.listeningTrackKey
+import com.lastwave.app.data.localmusic.LocalOfflineRepository
 import com.lastwave.app.data.playlist.PlaylistRepository
 import com.lastwave.app.data.recommend.RecommendationRepository
 import com.lastwave.app.data.repository.HomeRepository
+import com.lastwave.app.playback.PureRadioQueue.normalizedSongKey
 import com.lastwave.app.data.ytmusic.YtConnection
 import com.lastwave.app.data.ytmusic.YtMusicAuthManager
 import java.util.concurrent.ConcurrentHashMap
@@ -35,8 +40,13 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.onSubscription
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 import javax.inject.Inject
@@ -101,6 +111,10 @@ data class FeedSpotlight(
 data class FeedData(
     val isYtConnected: Boolean = false,
     val ytAccountName: String? = null,
+    val ytAccountScopeKey: String? = null,
+    val ytHistoryError: String? = null,
+    val ytLikedError: String? = null,
+    val ytAuthExpired: Boolean = false,
     val userName: String? = null,
     val hasYtRecommendations: Boolean = false,
     val hasYtMixes: Boolean = false,
@@ -148,30 +162,89 @@ class FeedRepository @Inject constructor(
     private val podcastRepository: PodcastRepository,
     private val settingsPreferences: SettingsPreferences,
     @ApplicationContext context: Context,
+    private val offlineLibrary: LocalOfflineRepository,
+    private val songPlayStatsDao: SongPlayStatsDao,
 ) {
+    internal fun quickDialLibrary(): Flow<QuickDialLibrary> = combine(
+        playlistRepository.changes.onSubscription { emit(Unit) }.map {
+            try {
+                playlistRepository.getLikedSongs()?.tracks.orEmpty().take(QUICK_DIAL_LIMIT * 2) to
+                    playlistRepository.getLocalSongs()?.tracks.orEmpty()
+            } catch (e: Exception) {
+                currentCoroutineContext().ensureActive()
+                emptyList<GeneratedTrack>() to emptyList<GeneratedTrack>()
+            }
+        },
+        offlineLibrary.likedUrls,
+    ) { (likes, local), likedUrls ->
+        QuickDialLibrary(
+            likes = likes,
+            localByKey = local.associateBy { it.key },
+            offlineLikes = local.asSequence()
+                .filter { LocalOfflineRepository.normalizeUrl(it.url) in likedUrls }
+                .take(QUICK_DIAL_LIMIT * 2)
+                .toList(),
+        )
+    }
+
     @Volatile private var cached: Pair<String, FeedData>? = null
     private val artistEntityCache = ConcurrentHashMap<String, FeedArtist>()
     private val diskFile = File(context.filesDir, "home_feed.json")
 
     @kotlinx.serialization.Serializable
-    private class DiskFeed(val account: String, val feed: FeedData)
+    private class DiskFeed(val account: String, val feed: FeedData, val cacheKey: String = "")
 
     // The disk key leaves out cookies: they must not be written to a file, and they rotate.
     private fun diskAccount(username: String?, connection: YtConnection) =
-        "${username.orEmpty()}|${connection.accountName}|${connection.channelHandle.orEmpty()}"
+        "${username.orEmpty()}|${connection.accountScopeKey()}"
 
-    fun getCachedFeed(): FeedData? = cached?.second
+    fun getCachedFeed(): FeedData? =
+        cached?.takeIf { it.second.ytAccountScopeKey == ytAuth.connection.value.accountScopeKey() }?.second
+
+    fun cachedFeedTimestamp(): Long = diskFile.lastModified()
+
+    fun clearAccountCache() {
+        cached = null
+        runCatching { diskFile.delete() }
+    }
+
+    /** Returns cached feed data matching the connected YouTube account/channel regardless of Last.fm username. */
+    suspend fun getCachedFeedForYtAccount(connection: YtConnection): FeedData? {
+        if (!connection.isConnected) return null
+        val scopeKey = connection.accountScopeKey()
+        cached?.takeIf { it.second.ytAccountScopeKey == scopeKey }?.second?.let { return it }
+        return withContext(Dispatchers.IO) {
+            runCatching { diskJson.decodeFromString(DiskFeed.serializer(), diskFile.readText()) }.getOrNull()
+                ?.takeIf { it.feed.ytAccountScopeKey == scopeKey && it.account.endsWith("|$scopeKey") }?.feed
+        }
+    }
+
+    /** Shelves from the pages loaded while scrolling Home, by the playlist they open; [cached] has only the first page. */
+    private val pagedShelves = ConcurrentHashMap<String, HomeShelf>()
+
+    fun rememberPagedShelves(shelves: List<HomeShelf>) {
+        shelves.forEach { shelf -> shelf.moreBrowseId?.let { pagedShelves[it.removePrefix("VL")] = shelf } }
+    }
+
+    /** The Home shelf whose "more" button opens [playlistId]. */
+    fun shelfFor(playlistId: String): HomeShelf? =
+        cached?.second?.nativeShelves?.firstOrNull { it.moreBrowseId?.removePrefix("VL") == playlistId }
+            ?: pagedShelves[playlistId]
 
     /**
      * The in-memory feed, else the last one saved to disk. Without the disk copy every cold
      * start showed skeletons until the whole Home load finished (20-35 s on a weak connection).
      */
-    suspend fun getCachedFeed(username: String?, connection: YtConnection): FeedData? =
-        cached?.takeIf { it.first.startsWith("${username.orEmpty()}|$connection|") }?.second
-            ?: withContext(Dispatchers.IO) {
-                runCatching { diskJson.decodeFromString(DiskFeed.serializer(), diskFile.readText()) }.getOrNull()
-                    ?.takeIf { it.account == diskAccount(username, connection) }?.feed
-            }
+    suspend fun getCachedFeed(username: String?, connection: YtConnection): FeedData? {
+        val settings = settingsPreferences.settings.first()
+        val key = "${username.orEmpty()}|${connection.accountScopeKey()}|podcasts=${settings.podcastsEnabled}|rec=${settings.recommendationSource.id}"
+        cached?.takeIf { it.first == key }?.second?.let { return it }
+        return withContext(Dispatchers.IO) {
+            runCatching { diskJson.decodeFromString(DiskFeed.serializer(), diskFile.readText()) }.getOrNull()
+                ?.takeIf { it.account == diskAccount(username, connection) && it.cacheKey == key }
+                ?.feed?.also { cached = key to it }
+        }
+    }
 
     suspend fun loadFeed(
         username: String?,
@@ -180,7 +253,8 @@ class FeedRepository @Inject constructor(
         val connectionPre = ytAuth.awaitLoadedConnection()
         val settingsSnapshot = settingsPreferences.settings.first()
         val podcastsEnabled = settingsSnapshot.podcastsEnabled
-        val cacheKey = "${username.orEmpty()}|$connectionPre|podcasts=$podcastsEnabled|rec=${settingsSnapshot.recommendationSource.id}"
+        val accountScopeKey = connectionPre.accountScopeKey()
+        val cacheKey = "${username.orEmpty()}|$accountScopeKey|podcasts=$podcastsEnabled|rec=${settingsSnapshot.recommendationSource.id}"
         val previous = cached?.takeIf { it.first == cacheKey }?.second
         val random = kotlin.random.Random(System.nanoTime())
         val connection = connectionPre
@@ -228,6 +302,24 @@ class FeedRepository @Inject constructor(
             }.getOrNull()
         }
 
+        // Home comes in short pages, and YTM's own picks are usually on the second one: the first
+        // is "Listen again" and other songs heard before. Pages already in survive a slow one.
+        val morePages = java.util.concurrent.CopyOnWriteArrayList<HomePage>()
+        val morePagesDef = async(Dispatchers.IO) {
+            var token = homePageDef.await().continuationToken
+            repeat(EXTRA_HOME_PAGES) {
+                val page = try {
+                    innerTube.fetchHomeContinuation(token ?: return@async)
+                } catch (_: Exception) {
+                    ensureActive()
+                    return@async
+                }
+                if (page.shelves.isEmpty()) return@async
+                morePages += page
+                token = page.continuationToken
+            }
+        }
+
         val ytTasteDef = async(Dispatchers.IO) {
             if (isYtConnected) {
                 runCatching { innerTube.fetchTasteSignals(recentLimit = 40, likedLimit = 40, feedLimit = 60) }.getOrNull()
@@ -246,6 +338,12 @@ class FeedRepository @Inject constructor(
         }
         val likedSongsIdDef = async(Dispatchers.IO) {
             runCatching { playlistRepository.ensureLikedSongs().id }.getOrNull()
+        }
+        val playStatsDef = async(Dispatchers.IO) {
+            runCatching { songPlayStatsDao.getSummaries() }.getOrElse {
+                currentCoroutineContext().ensureActive()
+                emptyList()
+            }
         }
         // Local-first fallback for guest/disconnected: liked songs + saved
         // playlist tracks from Room (on-device history proxy). Never throws.
@@ -276,19 +374,19 @@ class FeedRepository @Inject constructor(
             it.id.startsWith("PL") || it.id.startsWith("RD") || it.id.startsWith("OLAK") || it.id == "LM"
         }
         val homeSongs = homeSongsDef.await()
-        val nativeShelves = homePage.shelves.ifEmpty {
+        val firstShelves = homePage.shelves.ifEmpty {
             runCatching { innerTube.fetchHomeShelves() }.getOrDefault(emptyList())
         }
         val homeChips = homePage.chips
-        val homeContinuationToken = homePage.continuationToken
         val recentTracks = recentTracksDef.await()
         val tasteProfile = tasteProfileDef.await()
         val ytTaste = ytTasteDef.await()
         val likedSongsId = likedSongsIdDef.await()
+        val playStats = playStatsDef.await()
 
         val localLibrary = localLibraryDef.await()
         val localQuickPicks = localLibrary.map {
-            YouTubeMusicTrack(it.youtubeVideoIdOrNull().orEmpty(), it.name, it.artist, it.album, it.artworkUrl)
+            YouTubeMusicTrack(it.youtubeVideoIdOrNull().orEmpty(), it.name, it.artist, it.album, it.artworkUrl, isExplicit = it.isExplicit)
         }
 
         // Connected: personal mixes + taste signals + related artists lead.
@@ -299,24 +397,7 @@ class FeedRepository @Inject constructor(
             .takeIf { isYtConnected } .orEmpty()
         val ytRecentSongs = ytTaste?.recentTracks.orEmpty()
             .takeIf { isYtConnected } .orEmpty()
-        val ytQuickPicks = if (isYtConnected) {
-            ytTaste?.feedTracks.orEmpty().ifEmpty { homeSongs }
-        } else {
-            // Guest: local liked + public trending, never account-only.
-            localQuickPicks + homeSongs
-        }
-
         val affinity = tasteProfile?.artistAffinity.orEmpty()
-        val previousPickIds = previous?.quickPicks.orEmpty().mapTo(mutableSetOf()) { it.videoId }
-        fun trackScore(t: YouTubeMusicTrack, index: Int, sourceBoost: Double): Double {
-            val keys = ArtistHelper.splitArtists(t.artist).map { it.trim().lowercase() }.ifEmpty { listOf(t.artist.trim().lowercase()) }
-            val aff = keys.maxOfOrNull { affinity[it] ?: 0.0 } ?: 0.0
-            val hasVideo = t.videoId.isNotBlank()
-            val hasArt = ArtworkNormalizer.isRealImage(t.artworkUrl)
-            val positionDecay = 1.0 / (1.0 + index / 9.0)
-            return aff * 60.0 + sourceBoost * 14.0 * positionDecay +
-                (if (hasVideo) 10.0 else -6.0) + (if (hasArt) 4.0 else 0.0) - (if (t.videoId in previousPickIds) 30.0 else 0.0)
-        }
         fun <T> diversify(
             items: List<T>,
             artistOf: (T) -> String,
@@ -352,11 +433,20 @@ class FeedRepository @Inject constructor(
             }
         }
 
-        val regularPicks = tasteProfile?.topTracksRaw.orEmpty().map {
-            YouTubeMusicTrack(it.youtubeVideoIdOrNull().orEmpty(), it.name, it.artist, it.album, it.artworkUrl)
+        // A song played once says little: counting it as a favourite kept it on Home for days.
+        val regularTracks = tasteProfile?.topTracksRaw.orEmpty().filter { it.playcount != 1L }
+        val regularPicks = regularTracks.map {
+            YouTubeMusicTrack(it.youtubeVideoIdOrNull().orEmpty(), it.name, it.artist, it.album, it.artworkUrl, isExplicit = it.isExplicit)
         }
 
-        val discoverySeeds = (ytLikedSongs + ytRecentSongs + regularPicks + localQuickPicks)
+        val historyArtists = (ytLikedSongs + ytRecentSongs)
+            .groupingBy { ArtistHelper.primaryArtist(it.artist).lowercase() }.eachCount()
+        val returningSongs = ytRecentSongs.filter {
+            historyArtists.getValue(ArtistHelper.primaryArtist(it.artist).lowercase()) > 1
+        }
+        // YTM's own likes and history lead; the device's plays stand in without an account.
+        val discoverySeeds = (ytLikedSongs + returningSongs)
+            .ifEmpty { ytRecentSongs }.ifEmpty { regularPicks + localQuickPicks }
             .filter { it.videoId.isNotBlank() }
             .shuffled(random)
             .distinctBy { ArtistHelper.primaryArtist(it.artist).lowercase() }
@@ -383,20 +473,11 @@ class FeedRepository @Inject constructor(
             }.awaitAll()
         }
 
-        val familiarCandidates = buildList {
-            ytQuickPicks.forEachIndexed { i, t -> add(t to trackScore(t, i, 2.8)) }
-            homeSongs.forEachIndexed { i, t -> add(t to trackScore(t, i, 2.2)) }
-            charts.forEachIndexed { i, t -> add(t to trackScore(t, i, 2.0)) }
-            ytLikedSongs.forEachIndexed { i, t -> add(t to trackScore(t, i, 1.8)) }
-            regularPicks.forEachIndexed { i, t -> add(t to trackScore(t, i, 1.6)) }
-            localQuickPicks.forEachIndexed { i, t -> add(t to trackScore(t, i, 1.5)) }
-            ytRecentSongs.forEachIndexed { i, t -> add(t to trackScore(t, i, 1.2)) }
-        }
-            .distinctBy { (t, _) -> t.artist.trim().lowercase() to t.title.trim().lowercase() }
-            .sortedByDescending { it.second }
-            .map { it.first }
-
-        fun shelf(quickPicks: List<YouTubeMusicTrack>): FeedData = (previous ?: FeedData()).copy(
+        fun shelf(
+            nativeShelves: List<HomeShelf>,
+            continuation: String?,
+            quickPicks: List<YouTubeMusicTrack>,
+        ): FeedData = (previous ?: FeedData()).copy(
             isYtConnected = isYtConnected,
             ytAccountName = connection.accountName.takeIf { isYtConnected },
             userName = username,
@@ -404,28 +485,18 @@ class FeedRepository @Inject constructor(
             hasPersonalContent = tasteProfile?.hasPersonalSignals == true || ytLikedSongs.isNotEmpty() || ytRecentSongs.isNotEmpty(),
             nativeShelves = nativeShelves.ifEmpty { previous?.nativeShelves.orEmpty() },
             homeChips = homeChips.ifEmpty { previous?.homeChips.orEmpty() },
-            homeContinuationToken = homeContinuationToken ?: previous?.homeContinuationToken,
+            homeContinuationToken = continuation,
             quickPicks = quickPicks,
             ytLikedSongs = ytLikedSongs,
             ytRecentSongs = ytRecentSongs,
         )
 
-        // First paint: familiar-only picks. These need no network beyond the
-        // parallel batch above, so a cold feed shows shelves immediately.
-        // Blending discovery into Quick Picks must never gate this
-        // emission — the related-songs round-trips (3 x up to 30 tracks) are
-        // the slowest calls in the load, and waiting on them left the whole
-        // feed blank for seconds on a cold start.
-        val familiarQuickPicks = diversify(familiarCandidates, YouTubeMusicTrack::artist, maxPerArtist = 2)
-            .take(18)
-            .ifEmpty { charts }
-            .distinctBy { it.artist.trim().lowercase() to it.title.trim().lowercase() }
-            .take(15)
-        onUpdate(shelf(familiarQuickPicks))
+        // First paint needs no network beyond the batch above. The related-songs round-trips and
+        // the later Home pages are the slowest calls, and waiting on them left the feed blank.
+        onUpdate(shelf(firstShelves, homePage.continuationToken, ytmQuickPicksShelf(firstShelves)?.tracks()
+            ?: previous?.quickPicks.orEmpty()))
 
-        // Discovery: blends fresh picks over the familiar ones once the
-        // round-trips land, and feeds Fresh Finds / Mixes below. It overlaps
-        // with the artist fetches that follow instead of blocking paint.
+        // Discovery feeds Fresh Finds / Mixes below.
         val discoveryBatches = withTimeoutOrNull(3000L) { discoveryDef.await() } ?: run {
             discoveryDef.cancel()
             emptyList()
@@ -435,45 +506,31 @@ class FeedRepository @Inject constructor(
         )
         val discoveryTracks = discoveryBatches.flatten().distinctBy { it.videoId }
 
-        val familiarVideoIds = (ytLikedSongs + ytRecentSongs + regularPicks + localQuickPicks + homeSongs).mapTo(mutableSetOf()) { it.videoId }
-        val familiarKeys = (ytLikedSongs + ytRecentSongs + regularPicks + localQuickPicks + homeSongs).mapTo(mutableSetOf()) {
-            it.artist.trim().lowercase() to it.title.trim().lowercase()
-        }
+        withTimeoutOrNull(HOME_PAGES_WAIT_MS) { morePagesDef.await() } ?: morePagesDef.cancel()
+        val laterPages = morePages.toList()
+        val nativeShelves = (firstShelves + laterPages.flatMap { it.shelves })
+            .distinctBy { it.title.trim().lowercase() to it.items.firstOrNull() }
+        val homeContinuationToken = (laterPages.lastOrNull() ?: homePage).continuationToken
 
-        val newDiscoveryCandidates = discoveryTracks.filter { track ->
-            track.videoId.isNotBlank() &&
-                track.videoId !in familiarVideoIds &&
-                (track.artist.trim().lowercase() to track.title.trim().lowercase()) !in familiarKeys
-        }
-
-        val newCandidates = newDiscoveryCandidates
-            .mapIndexed { i, t -> t to trackScore(t, i, 2.8) }
-            .distinctBy { (t, _) -> t.artist.trim().lowercase() to t.title.trim().lowercase() }
-            .sortedByDescending { it.second }
-            .map { it.first }
-
-        val freshOrChart = (newCandidates + charts.filter { it.videoId !in familiarVideoIds })
-            .distinctBy { it.videoId }
-        val quickCandidates = blend(
-            first = diversify(familiarCandidates, YouTubeMusicTrack::artist, maxPerArtist = 1),
-            second = diversify(freshOrChart, YouTubeMusicTrack::artist, maxPerArtist = 1),
-        )
-
-        val quickPicks = diversify(quickCandidates, YouTubeMusicTrack::artist, maxPerArtist = 2)
-            .take(18)
+        // Quick Picks are YTM's, in YTM's order. Scoring them against play history put the
+        // same known songs on top at every load.
+        val familiarIds = (ytLikedSongs + ytRecentSongs + regularPicks).mapTo(mutableSetOf()) { it.videoId }
+        val quickPicks = ytmQuickPicksShelf(nativeShelves)?.tracks().orEmpty()
+            .ifEmpty { homeSongs.filter { it.videoId !in familiarIds } }
             .ifEmpty { charts }
-            .distinctBy { it.artist.trim().lowercase() to it.title.trim().lowercase() }
-            .take(15)
+            .ifEmpty { localQuickPicks }
+            .distinctBy { normalizedSongKey(it.title, it.artist) }
+            .take(QUICK_PICKS)
 
-        onUpdate(shelf(quickPicks))
+        onUpdate(shelf(nativeShelves, homeContinuationToken, quickPicks))
 
         val knownArtists = buildSet {
             addAll(affinity.keys)
             addAll((ytLikedSongs + ytRecentSongs).flatMap { ArtistHelper.splitArtists(it.artist) }.map { it.trim().lowercase() })
         }
 
-        val artistSignalTracks = ytRecentSongs + ytLikedSongs + ytQuickPicks + homeSongs + charts
-        val ytArtistNames = (ytRecentSongs + ytLikedSongs + if (isYtConnected) ytQuickPicks else emptyList())
+        val artistSignalTracks = ytRecentSongs + ytLikedSongs + homeSongs + charts
+        val ytArtistNames = (ytRecentSongs + ytLikedSongs + if (isYtConnected) homeSongs else emptyList())
             .flatMap { ArtistHelper.splitArtists(it.artist) }
             .filter { it.isNotBlank() && !it.equals("Unknown artist", ignoreCase = true) }
             .groupBy { it.trim().lowercase() }
@@ -532,9 +589,13 @@ class FeedRepository @Inject constructor(
         val newReleases = (matchedReleases.ifEmpty { releaseCandidates })
             .distinctBy { it.id }.take(15)
 
-        val familiarIds = (ytLikedSongs + ytRecentSongs + regularPicks).mapTo(mutableSetOf()) { it.videoId }
-        val freshPool = (discoveryTracks + charts + homeSongs + ytQuickPicks)
+        // LastWave's own rows leave out what YTM's rows, or a row above, already show.
+        val shownKeys = (nativeShelves.flatMap { it.tracks() } + quickPicks)
+            .mapTo(HashSet()) { normalizedSongKey(it.title, it.artist) }
+        // homeSongs is mostly "Listen again", so it only fills in when nothing newer arrived.
+        val freshPool = (discoveryTracks + charts).ifEmpty { homeSongs }
             .filter { it.videoId.isNotBlank() && it.videoId !in familiarIds }
+            .withoutShown(shownKeys) { normalizedSongKey(it.title, it.artist) }
             .distinctBy { it.videoId }.shuffled(random)
         val previousFreshIds = previous?.freshFinds.orEmpty().mapTo(mutableSetOf()) { it.videoId }
         val freshFinds = diversify(
@@ -543,6 +604,7 @@ class FeedRepository @Inject constructor(
             YouTubeMusicTrack::artist,
             maxPerArtist = 1,
         ).take(12)
+        freshFinds.mapTo(shownKeys) { normalizedSongKey(it.title, it.artist) }
         val previousMixIds = previous?.mixes.orEmpty().mapTo(mutableSetOf()) { it.seed.videoId }
         val mixes = (quickPicks + ytLikedSongs + discoveryTracks)
             .filter { it.videoId.isNotBlank() }.distinctBy { it.videoId }.shuffled(random)
@@ -556,21 +618,21 @@ class FeedRepository @Inject constructor(
         // Taste-weighted rotation: affinity dominates (40/35-point arms), but a
         // ±20 jitter reorders within taste bands and last load's picks sink 20,
         // so Heavy Rotation feels fresh every load without going generic.
-        // Mirrors quickPicks' trackScore jitter/previous-penalty pattern.
         val previousHeavyKeys = previous?.heavyRotation.orEmpty().mapTo(mutableSetOf()) { it.key }
         fun rotationJitter(t: GeneratedTrack): Double =
             random.nextDouble() * 20.0 - (if (t.key in previousHeavyKeys) 20.0 else 0.0)
         val heavyCandidates = buildList {
-            tasteProfile?.topTracksRaw?.forEachIndexed { i, t ->
+            regularTracks.forEachIndexed { i, t ->
                 val aff = ArtistHelper.splitArtists(t.artist).maxOfOrNull { affinity[it.trim().lowercase()] ?: 0.0 } ?: 0.0
                 add(t to (aff * 40 + 20.0 / (1 + i / 6.0) + rotationJitter(t)))
             }
-            blend(ytRecentSongs, ytLikedSongs)
+            // Not the YTM history: one listen there is no rotation.
+            ytLikedSongs
                 .distinctBy { it.artist.trim().lowercase() to it.title.trim().lowercase() }
                 .forEachIndexed { i, it ->
                     val generated = GeneratedTrack(
                         it.title, it.artist, it.artworkUrl,
-                        url = "https://www.youtube.com/watch?v=${it.videoId}", album = it.album,
+                        url = "https://www.youtube.com/watch?v=${it.videoId}", album = it.album, isExplicit = it.isExplicit,
                     )
                     add(
                         generated to (12.0 / (1 + i / 6.0) + (affinity[ArtistHelper.primaryArtist(it.artist).trim().lowercase()] ?: 0.0) * 30 + rotationJitter(generated)),
@@ -584,8 +646,64 @@ class FeedRepository @Inject constructor(
         }.distinctBy { (t, _) -> t.key }
             .sortedByDescending { it.second }
             .map { it.first }
-        val heavyRotation = heavyCandidates.distinctBy(GeneratedTrack::key).take(15)
-            .ifEmpty { localLibrary.take(15) }
+        // Backfill known YouTube videoIds from local stats, library, taste profile, and YTM
+        // so history/Last.fm rows keep their exact videoId instead of re-searching by title.
+        val knownVideoIds = HashMap<String, String>()
+        val knownArtworks = HashMap<String, String>()
+        fun rememberKnown(title: String, artist: String, videoId: String?, artworkUrl: String?) {
+            val cleanVid = videoId?.takeIf(String::isNotBlank)
+            val cleanArt = artworkUrl?.takeIf(String::isNotBlank)
+            if (cleanVid == null && cleanArt == null) return
+            val keys = listOf(normalizedSongKey(title, artist), listeningTrackKey(title, artist))
+            for (k in keys) {
+                if (cleanVid != null) knownVideoIds[k] = cleanVid
+                if (cleanArt != null && k !in knownArtworks) knownArtworks[k] = cleanArt
+            }
+        }
+        playStats.forEach { rememberKnown(it.title, it.artist, it.videoId, it.artworkUrl) }
+        localLibrary.forEach { rememberKnown(it.name, it.artist, it.youtubeVideoIdOrNull(), it.artworkUrl) }
+        tasteProfile?.let { profile ->
+            (profile.topTracksRaw + profile.recentTracksRaw + profile.ytMusicFeedRaw + profile.ytMusicLikedRaw + profile.ytMusicRecentRaw)
+                .forEach { rememberKnown(it.name, it.artist, it.youtubeVideoIdOrNull(), it.artworkUrl) }
+        }
+        homeSongs.forEach { rememberKnown(it.title, it.artist, it.videoId, it.artworkUrl) }
+        ytLikedSongs.forEach { rememberKnown(it.title, it.artist, it.videoId, it.artworkUrl) }
+        ytRecentSongs.forEach { rememberKnown(it.title, it.artist, it.videoId, it.artworkUrl) }
+
+        fun lookupKnownVideoId(title: String, artist: String): String? =
+            knownVideoIds[normalizedSongKey(title, artist)]
+                ?: knownVideoIds[listeningTrackKey(title, artist)]
+        fun lookupKnownArtwork(title: String, artist: String): String? =
+            knownArtworks[normalizedSongKey(title, artist)]
+                ?: knownArtworks[listeningTrackKey(title, artist)]
+        fun GeneratedTrack.withKnownVideoId(): GeneratedTrack {
+            if (isLocalAudioPath(url)) {
+                val resolvedArt = artworkUrl?.takeIf(String::isNotBlank) ?: lookupKnownArtwork(name, artist)
+                return if (resolvedArt != artworkUrl) copy(artworkUrl = resolvedArt) else this
+            }
+            val resolvedVid = youtubeVideoIdOrNull() ?: lookupKnownVideoId(name, artist)
+            val resolvedArt = artworkUrl?.takeIf(String::isNotBlank) ?: lookupKnownArtwork(name, artist)
+            return if (resolvedVid != null && youtubeVideoIdOrNull() == null) {
+                copy(url = "https://www.youtube.com/watch?v=$resolvedVid", artworkUrl = resolvedArt)
+            } else if (resolvedArt != artworkUrl) {
+                copy(artworkUrl = resolvedArt)
+            } else {
+                this
+            }
+        }
+
+        // Twice a row's length: Home drops the songs Quick Dial shows and then trims.
+        val heavyRotation = heavyCandidates
+            .map { it.withKnownVideoId() }
+            .filter { it.youtubeVideoIdOrNull() != null || isLocalAudioPath(it.url) }
+            .withoutShown(shownKeys) { normalizedSongKey(it.name, it.artist) }
+            .take(ROW_SONGS * 2)
+            .ifEmpty {
+                localLibrary
+                    .map { it.withKnownVideoId() }
+                    .filter { it.youtubeVideoIdOrNull() != null || isLocalAudioPath(it.url) }
+                    .take(ROW_SONGS)
+            }
 
         // Preserve each provider's history order while sharing the existing shelf.
         val ytJumpCandidates = buildList {
@@ -603,12 +721,20 @@ class FeedRepository @Inject constructor(
             }
         }
         val lastFmJumpCandidates = recentTracks.map {
-            it.copy(artist = ArtistRef(name = ArtistHelper.primaryArtist(it.artist.displayName)))
+            val hasVid = GeneratedTrack(it.name, it.artist.displayName, url = it.url).youtubeVideoIdOrNull() != null
+            val fallbackVid = if (hasVid) null else lookupKnownVideoId(it.name, it.artist.displayName)
+            val fallbackArt = if (it.artworkUrl.isNullOrBlank()) lookupKnownArtwork(it.name, it.artist.displayName) else null
+            it.copy(
+                artist = ArtistRef(name = ArtistHelper.primaryArtist(it.artist.displayName)),
+                url = fallbackVid?.let { vid -> "https://www.youtube.com/watch?v=$vid" } ?: it.url,
+                image = if (fallbackArt != null) listOf(ImageDto(fallbackArt, "extralarge")) else it.image,
+            )
         }
         // Local-first "Jump Back In": saved plays, then Room liked + saved,
         // when Last.fm/YT history is unavailable (guest/offline).
         val savedPlays = tasteProfile?.takeIf { it.hasPersonalSignals }?.recentTracksRaw.orEmpty()
-        val localJumpCandidates = (savedPlays + localLibrary).distinctBy { it.key }.take(20).map {
+        val localJumpCandidates = (savedPlays + localLibrary).distinctBy { it.key }.take(20).map { raw ->
+            val it = raw.withKnownVideoId()
             RecentTrack(
                 name = it.name,
                 artist = ArtistRef(name = ArtistHelper.primaryArtist(it.artist)),
@@ -619,7 +745,13 @@ class FeedRepository @Inject constructor(
         }
         val jumpCandidates = (blend(ytJumpCandidates, lastFmJumpCandidates) + localJumpCandidates)
             .distinctBy { it.artist.displayName.trim().lowercase() to it.name.trim().lowercase() }
-        val jumpBackIn = diversify(jumpCandidates, { it.artist.displayName }, maxPerArtist = 2).take(15)
+        val jumpBackIn = diversify(jumpCandidates, { it.artist.displayName }, maxPerArtist = 2)
+            .filter {
+                GeneratedTrack(it.name, it.artist.displayName, url = it.url).youtubeVideoIdOrNull() != null ||
+                    isLocalAudioPath(it.url)
+            }
+            .withoutShown(shownKeys) { normalizedSongKey(it.name, it.artist.displayName) }
+            .take(ROW_SONGS * 2)
 
         // â”€â”€ Albums for you: REAL albums only. â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
         // Never derive albums from per-track `album` strings (YT track.album
@@ -708,7 +840,7 @@ class FeedRepository @Inject constructor(
             return aff * 50 + boost + (if (t.videoId.isNotBlank()) 8.0 else -10.0)
         }
         val seedCandidates = buildList {
-            ytRecentSongs.forEach { add(it to seedScore(it, 12.0)) }
+            returningSongs.forEach { add(it to seedScore(it, 12.0)) }
             ytLikedSongs.forEach { add(it to seedScore(it, 10.0)) }
             quickPicks.take(6).forEach { add(it to seedScore(it, 6.0)) }
         }.sortedByDescending { it.second }
@@ -752,11 +884,10 @@ class FeedRepository @Inject constructor(
                 emptyList()
             }
         } else emptyList()
-        val becauseTracks = diversify(
-            (radioTracks.ifEmpty { radioFallback }).distinctBy { it.videoId.ifBlank { it.title + "|" + it.artist } },
-            YouTubeMusicTrack::artist,
-            maxPerArtist = 2,
-        ).take(15)
+        val becauseTracks = radioTracks.ifEmpty { radioFallback }
+            .distinctBy { it.videoId.ifBlank { it.title + "|" + it.artist } }
+            .withoutShown(shownKeys) { normalizedSongKey(it.title, it.artist) }
+            .take(ROW_SONGS)
         val becauseSection = becauseTracks
             .takeIf { it.isNotEmpty() }
             ?.let { tracks ->
@@ -786,6 +917,13 @@ class FeedRepository @Inject constructor(
                     playlistId = "yt_liked",
                     collection = "yt_liked",
                     isLiked = true,
+                ))
+                add(FeedQuickTile(
+                    title = "YT History",
+                    subtitle = "Listening history",
+                    artworkUrl = ytRecentSongs.firstOrNull()?.artworkUrl,
+                    playlistId = "yt_recent",
+                    collection = "yt_recent",
                 ))
             }
             // 2. Discover
@@ -827,48 +965,69 @@ class FeedRepository @Inject constructor(
         // picks) never waits for it.
         val podcastShelf = podcastShelfDef.await()
 
+        // Only expose songs carrying a playable videoId in feed carousels.
+        val filteredNativeShelves = nativeShelves.mapNotNull { shelf ->
+            val items = shelf.items.filter { item ->
+                when (item) {
+                    is HomeShelfItem.Track -> item.track.videoId.isNotBlank()
+                    else -> true
+                }
+            }
+            if (items.isEmpty()) null else shelf.copy(items = items)
+        }
         val result = FeedData(
             isYtConnected = isYtConnected,
             ytAccountName = connection.accountName.takeIf { isYtConnected },
+            ytAccountScopeKey = accountScopeKey,
+            ytHistoryError = ytTaste?.historyError?.message,
+            ytLikedError = ytTaste?.likedError?.message,
+            ytAuthExpired = ytTaste?.authExpired == true,
             userName = username?.takeIf { it.isNotBlank() },
             hasYtRecommendations = ytTaste?.feedTracks?.isNotEmpty() == true,
             hasYtMixes = false,
             hasPersonalContent = hasPersonalContent,
-            nativeShelves = nativeShelves,
+            nativeShelves = filteredNativeShelves,
             homeChips = homeChips,
             homeContinuationToken = homeContinuationToken,
             ytSuggestedPlaylists = homePlaylists.filter { it.id != "LM" }.take(12),
             spotlight = spotlight,
             quickTiles = quickTiles,
-            quickPicks = quickPicks,
+            quickPicks = quickPicks.filter { it.videoId.isNotBlank() },
             newReleases = newReleases,
-            charts = charts,
+            charts = charts.filter { it.videoId.isNotBlank() },
             mixes = mixes,
             jumpBackIn = jumpBackIn,
             recentAlbums = recentAlbums,
             topArtists = topArtists,
             heavyRotation = heavyRotation,
-            ytLikedSongs = ytLikedSongs,
-            ytRecentSongs = ytRecentSongs,
-            becauseYouListenTo = becauseSection,
-            freshFinds = freshFinds,
+            ytLikedSongs = ytLikedSongs.filter { it.videoId.isNotBlank() },
+            ytRecentSongs = ytRecentSongs.filter { it.videoId.isNotBlank() },
+            becauseYouListenTo = becauseSection?.copy(items = becauseSection.items.filter { it.videoId.isNotBlank() })
+                ?.takeIf { it.items.isNotEmpty() },
+            freshFinds = freshFinds.filter { it.videoId.isNotBlank() },
             podcastShows = podcastShelf?.shows.orEmpty(),
             podcastShelfTitle = podcastShelf?.title,
             lastUpdatedMillis = System.currentTimeMillis(),
         )
         ensureActive()
-        cached = cacheKey to result
-        withContext(Dispatchers.IO) {
-            runCatching {
-                val tmp = File(diskFile.path + ".tmp")
-                tmp.writeText(diskJson.encodeToString(DiskFeed.serializer(), DiskFeed(diskAccount(username, connectionPre), result)))
-                tmp.renameTo(diskFile)
+        if (ytAuth.connection.value.channelScopeKey() == connectionPre.channelScopeKey()) {
+            cached = cacheKey to result
+            withContext(Dispatchers.IO) {
+                runCatching {
+                    val tmp = File(diskFile.path + ".tmp")
+                    tmp.writeText(diskJson.encodeToString(DiskFeed.serializer(), DiskFeed(diskAccount(username, connectionPre), result, cacheKey)))
+                    tmp.renameTo(diskFile)
+                }
             }
         }
         result
     }
 
     private companion object {
+        /** Pages after the first; scrolling loads the rest. */
+        const val EXTRA_HOME_PAGES = 3
+        const val HOME_PAGES_WAIT_MS = 3_000L
+        const val QUICK_PICKS = 20
         val diskJson = kotlinx.serialization.json.Json { ignoreUnknownKeys = true }
     }
 

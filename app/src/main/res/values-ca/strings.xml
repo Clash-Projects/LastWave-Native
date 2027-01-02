@@ -2,8 +2,6 @@
 <resources>
     <string name="widget_name">Reproductor LastWave</string>
     <string name="widget_description">Caràtula, detalls de la pista i controls de reproducció per a cada aplicació multimèdia</string>
-    <string name="widget_obsidian_name">LastWave Vidre Obsidiana</string>
-    <string name="widget_obsidian_description">Reproductor de vidre obsidiana esmerilat amb profunditat translúcida i vora de cristall</string>
     <!-- Wave home-screen widgets -->
     <string name="wave_widget_strip_name">Franja LastWave · 3×1–4×1</string>
     <string name="wave_widget_strip_description">Reproductor a caràtula completa amb M\'agrada, anterior, reprodueix, següent i aleatori; redimensiona entre 3×1 i 4×1</string>
@@ -192,7 +190,7 @@
     <string name="settings_studio_clarity_on">So obert i cristal·lí • detall eteri • separació profunda i neta</string>
     <string name="settings_studio_clarity_off">Sortida original sense modelar</string>
     <string name="settings_canvas_enabled">Llenç d\'àlbum animat</string>
-    <string name="settings_canvas_enabled_sub">Reprodueix bucles de caràtules animades d\'Apple Music, Tidal i la comunitat</string>
+    <string name="settings_canvas_enabled_sub">Reprodueix bucles de caràtules animades d\'Apple Music i la comunitat</string>
     <string name="settings_canvas_full_bleed">Caràtula a pantalla completa</string>
     <string name="settings_canvas_full_bleed_sub">Caràtula de vora a vora a pantalla completa per a pistes estàtiques i animades</string>
     <string name="settings_canvas_gradient_blur">Desenfocament degradat al llenç</string>
@@ -682,7 +680,6 @@
     <string name="artist_sort_recent">Recents</string>
     <string name="artist_sort_known">Cançons que conec</string>
     <string name="pl_filter_all">Totes</string>
-    <string name="pl_filter_generated">Generades</string>
     <string name="pl_filter_ytmusic">YT Music</string>
     <string name="pl_filter_spotify">Spotify</string>
     <string name="pl_filter_imported">Importades</string>

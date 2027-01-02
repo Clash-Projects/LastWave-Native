@@ -2,8 +2,6 @@
 <resources>
     <string name="widget_name">Lecteur LastWave</string>
     <string name="widget_description">Pochette, détails du morceau et contrôles de lecture pour toutes les apps média</string>
-    <string name="widget_obsidian_name">LastWave Verre d\'obsidienne</string>
-    <string name="widget_obsidian_description">Lecteur en verre d\'obsidienne givré avec profondeur translucide et bord en cristal</string>
     <!-- Wave home-screen widgets -->
     <string name="wave_widget_strip_name">Bande de LastWave · 3×1–4×1</string>
     <string name="wave_widget_strip_description">Redimensionnement entre 3×1 et 4×1</string>
@@ -192,7 +190,7 @@
     <string name="settings_studio_clarity_on">Son ouvert cristallin • détails aériens • séparation profonde et nette</string>
     <string name="settings_studio_clarity_off">Sortie originale non traitée</string>
     <string name="settings_canvas_enabled">Toile d\'album animée</string>
-    <string name="settings_canvas_enabled_sub">Diffusez des boucles d’illustrations animées depuis Apple Music, Tidal et la communauté</string>
+    <string name="settings_canvas_enabled_sub">Diffusez des boucles d’illustrations animées depuis Apple Music et la communauté</string>
     <string name="settings_canvas_full_bleed">Illustration plein écran</string>
     <string name="settings_canvas_full_bleed_sub">Illustrations plein écran bord à bord pour les pistes statiques et animées</string>
     <string name="settings_canvas_gradient_blur">Flou de dégradé sur la toile</string>
@@ -682,7 +680,6 @@
     <string name="artist_sort_recent">Récentes</string>
     <string name="artist_sort_known">Chansons que je connais</string>
     <string name="pl_filter_all">Tous</string>
-    <string name="pl_filter_generated">Générée</string>
     <string name="pl_filter_ytmusic">Musique YT</string>
     <string name="pl_filter_spotify">Spotify</string>
     <string name="pl_filter_imported">Importé</string>

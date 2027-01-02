@@ -1,15 +1,23 @@
 package com.lastwave.app.data.scrobbler
 
+import android.content.Context
 import android.util.Log
 import com.lastwave.app.BuildConfig
+import com.lastwave.app.data.local.db.ListeningHistoryDao
+import com.lastwave.app.data.local.db.PendingScrobbleEntity
+import com.lastwave.app.data.local.db.insertNewListens
+import com.lastwave.app.data.local.db.listeningEventId
+import com.lastwave.app.data.local.db.scrobbleListen
 import com.lastwave.app.data.lyrics.LrclibLyricsApi
 import com.lastwave.app.util.ArtistHelper
 import com.lastwave.app.data.network.LastFmSigner
+import dagger.hilt.android.qualifiers.ApplicationContext
 import java.io.IOException
 import java.net.URLEncoder
 import java.nio.charset.StandardCharsets
 import java.util.Locale
 import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.ConcurrentLinkedQueue
 import java.util.concurrent.atomic.AtomicLong
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -26,6 +34,7 @@ import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.collect
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.sync.Mutex
@@ -63,7 +72,6 @@ data class Listen(
     val durationMs: Long = 0L,
 ) {
     internal val trackKey get() = listOf(artist, track).map { it.trim().lowercase(Locale.ROOT) }
-    internal val submissionKey get() = trackKey to startedAtSec
 }
 
 internal fun normalizeServer(raw: String, fallback: String): String {
@@ -73,6 +81,9 @@ internal fun normalizeServer(raw: String, fallback: String): String {
         url.query == null && url.fragment == null) { "Enter a valid server address." }
     return url.toString().trimEnd('/')
 }
+
+internal fun listenBrainzSourceAccount(account: ScrobblerAccount): String =
+    "${normalizeServer(account.server, ListenBrainzClient.DEFAULT_SERVER)}|${account.user.lowercase(Locale.ROOT)}"
 
 private val json = Json { ignoreUnknownKeys = true }
 private val USER_AGENT = "LastWave/${BuildConfig.VERSION_NAME} (https://github.com/Clash-Projects/LastWave-Native)"
@@ -134,10 +145,23 @@ private suspend fun <T> serviceResult(fallback: (Exception) -> T, block: suspend
     fallback(error)
 }
 
+enum class SubmitResult {
+    /** The server confirmed it. */
+    ACCEPTED,
+    /** Sending the same data again can never work. */
+    REJECTED,
+    /** Outage, rate limit, expired token: keep it and try later. */
+    RETRY,
+}
+
 interface ExtraScrobbler {
     val service: ExtraService
+    val defaultServer: String
+    /** Most listens the service takes in one [submit]. */
+    val batchSize: Int
     suspend fun nowPlaying(listen: Listen, account: ScrobblerAccount): Boolean
-    suspend fun submit(listen: Listen, account: ScrobblerAccount): Boolean
+    /** All or nothing: the result covers every one of [listens]. */
+    suspend fun submit(listens: List<Listen>, account: ScrobblerAccount): SubmitResult
 }
 
 @Singleton
@@ -146,6 +170,9 @@ class ListenBrainzClient @Inject constructor(
     private val prefs: ExtraScrobblerPreferences,
 ) : ExtraScrobbler {
     override val service = ExtraService.LISTENBRAINZ
+    override val defaultServer = DEFAULT_SERVER
+    // The API allows 1000. Smaller requests finish on a weak connection and lose less when one fails.
+    override val batchSize = 100
     private val writeMutex = Mutex()
     private val mbMutex = Mutex()
     private val readGate = Semaphore(6)
@@ -246,8 +273,12 @@ class ListenBrainzClient @Inject constructor(
         null
     }
 
-    override suspend fun nowPlaying(listen: Listen, account: ScrobblerAccount) = post("playing_now", listen, account)
-    override suspend fun submit(listen: Listen, account: ScrobblerAccount) = post("single", listen, account)
+    override suspend fun nowPlaying(listen: Listen, account: ScrobblerAccount) =
+        post("playing_now", listOf(listen), account) == SubmitResult.ACCEPTED
+
+    // ListenBrainz ignores a listen it already has (same second, same song), so resending after a lost reply is safe.
+    override suspend fun submit(listens: List<Listen>, account: ScrobblerAccount) =
+        post(if (listens.size == 1) "single" else "import", listens, account)
 
     private suspend fun musicBrainzRequest(url: String): ApiResponse? = mbMutex.withLock {
         val nowMs = System.nanoTime() / 1_000_000L
@@ -381,34 +412,43 @@ class ListenBrainzClient @Inject constructor(
         )
     }
 
-    private suspend fun post(type: String, listen: Listen, account: ScrobblerAccount): Boolean = serviceResult({ false }) {
-        if (!account.connected) return@serviceResult false
+    private suspend fun post(
+        type: String,
+        listens: List<Listen>,
+        account: ScrobblerAccount,
+    ): SubmitResult = serviceResult({ SubmitResult.RETRY }) {
+        if (!account.connected) return@serviceResult SubmitResult.RETRY
         val payload = buildJsonObject {
             put("listen_type", type)
             put("payload", buildJsonArray {
-                add(buildJsonObject {
-                    if (type == "single") put("listened_at", listen.startedAtSec)
-                    put("track_metadata", buildJsonObject {
-                        put("artist_name", listen.artist)
-                        put("track_name", listen.track)
-                        if (!listen.album.isNullOrBlank()) put("release_name", listen.album)
-                        put("additional_info", buildJsonObject {
-                            put("media_player", "LastWave")
-                            put("submission_client", "LastWave Android")
-                            put("submission_client_version", BuildConfig.VERSION_NAME)
-                            if (listen.durationMs > 0L) put("duration_ms", listen.durationMs)
+                listens.forEach { listen ->
+                    add(buildJsonObject {
+                        if (type != "playing_now") put("listened_at", listen.startedAtSec)
+                        put("track_metadata", buildJsonObject {
+                            put("artist_name", listen.artist)
+                            put("track_name", listen.track)
+                            if (!listen.album.isNullOrBlank()) put("release_name", listen.album)
+                            put("additional_info", buildJsonObject {
+                                put("media_player", "LastWave")
+                                put("submission_client", "LastWave Android")
+                                put("submission_client_version", BuildConfig.VERSION_NAME)
+                                if (listen.durationMs > 0L) put("duration_ms", listen.durationMs)
+                            })
                         })
                     })
-                })
+                }
             })
         }
         val response = call(Request.Builder().url("${normalizeServer(account.server, DEFAULT_SERVER)}/1/submit-listens")
             .header("Authorization", "Token ${account.credential}")
             .post(payload.toString().toRequestBody("application/json".toMediaType())).build())
-        val ok = response?.successful == true
-        if (!ok) Log.i(TAG, "listenbrainz $type http=${response?.code ?: 0}")
-        // The single-listen payload cannot become valid by retrying unchanged metadata.
-        ok || (type == "single" && response?.code == 400)
+        val status = (response?.body?.get("status") as? JsonPrimitive)?.contentOrNull
+        when {
+            // A Wi-Fi login page also answers 200, so the code alone proves nothing was saved.
+            response?.successful == true && status == "ok" -> SubmitResult.ACCEPTED
+            response?.code == 400 && response.body != null -> SubmitResult.REJECTED
+            else -> SubmitResult.RETRY
+        }.also { if (it != SubmitResult.ACCEPTED) Log.i(TAG, "listenbrainz $type x${listens.size} http=${response?.code ?: 0}") }
     }
 
     companion object { const val DEFAULT_SERVER = "https://api.listenbrainz.org" }
@@ -420,6 +460,8 @@ class LibreFmClient @Inject constructor(
     private val prefs: ExtraScrobblerPreferences,
 ) : ExtraScrobbler {
     override val service = ExtraService.LIBREFM
+    override val defaultServer = DEFAULT_SERVER
+    override val batchSize = 1
 
     internal suspend fun call(base: String, params: Map<String, String>): ApiResponse? {
         val signed = params + ("api_key" to API_KEY)
@@ -455,12 +497,16 @@ class LibreFmClient @Inject constructor(
     override suspend fun nowPlaying(listen: Listen, account: ScrobblerAccount) = write("track.updateNowPlaying", account,
         mapOf("artist" to listen.artist, "track" to listen.track, "album" to listen.album.orEmpty()))
 
-    override suspend fun submit(listen: Listen, account: ScrobblerAccount) = write("track.scrobble", account, mapOf(
-        "artist[0]" to listen.artist,
-        "track[0]" to listen.track,
-        "album[0]" to listen.album.orEmpty(),
-        "timestamp[0]" to listen.startedAtSec.toString(),
-    ))
+    override suspend fun submit(listens: List<Listen>, account: ScrobblerAccount): SubmitResult {
+        val listen = listens.single()
+        val done = write("track.scrobble", account, mapOf(
+            "artist[0]" to listen.artist,
+            "track[0]" to listen.track,
+            "album[0]" to listen.album.orEmpty(),
+            "timestamp[0]" to listen.startedAtSec.toString(),
+        ))
+        return if (done) SubmitResult.ACCEPTED else SubmitResult.RETRY
+    }
 
     private suspend fun write(method: String, account: ScrobblerAccount, params: Map<String, String>): Boolean = serviceResult({ false }) {
         if (!account.connected) return@serviceResult false
@@ -489,35 +535,51 @@ class LibreFmClient @Inject constructor(
     }
 }
 
+/**
+ * Every listen is saved to the database before anything is sent, and leaves the queue only when its
+ * service confirms it. An outage, a killed app or a restart delays an upload but never loses it.
+ */
 @Singleton
 class ExtraScrobblers internal constructor(
     private val prefs: ExtraScrobblerPreferences,
     private val services: List<ExtraScrobbler>,
+    private val history: ListeningHistoryDao,
     private val scope: CoroutineScope,
+    private val retryLater: () -> Unit,
 ) {
-    @Inject constructor(prefs: ExtraScrobblerPreferences, listenBrainz: ListenBrainzClient, libreFm: LibreFmClient) :
-        this(prefs, listOf(listenBrainz, libreFm), CoroutineScope(SupervisorJob() + Dispatchers.IO))
+    @Inject constructor(
+        prefs: ExtraScrobblerPreferences,
+        listenBrainz: ListenBrainzClient,
+        libreFm: LibreFmClient,
+        history: ListeningHistoryDao,
+        @ApplicationContext context: Context,
+    ) : this(
+        prefs, listOf(listenBrainz, libreFm), history, CoroutineScope(SupervisorJob() + Dispatchers.IO),
+        { runCatching { PendingScrobbleWorker.schedule(context) } },
+    )
 
     private class ServiceState {
+        /** One upload at a time per service, which is what keeps listens in order. */
         val mutex = Mutex()
         var account = ScrobblerAccount()
-        val queue = ArrayDeque<Listen>()
-        val submitted = linkedSetOf<Pair<List<String>, Long>>()
         var nowPlaying: Pair<Long, List<String>>? = null
     }
 
     private val states = services.associate { it.service to ServiceState() }
+    /** Listens already queued here. The player repeats a listen while Last.fm fails; the others must not. */
+    private val queued = linkedSetOf<String>()
+    /** Listens the database refused, for example on a full disk. Saved again before every upload. */
+    private val unsaved = ConcurrentLinkedQueue<PendingScrobbleEntity>()
+    private val saveMutex = Mutex()
     private val nowPlayingGeneration = AtomicLong()
     private val _scrobbleEvents = MutableSharedFlow<ExtraService>(extraBufferCapacity = 1)
     val scrobbleEvents = _scrobbleEvents.asSharedFlow()
 
     init {
+        // Sends what an earlier run left behind, once at start and again whenever an account connects.
         services.forEach { service ->
             scope.launch {
-                prefs.account(service.service).collect { account ->
-                    val state = states.getValue(service.service)
-                    state.mutex.withLock { updateAccount(state, account) }
-                }
+                prefs.account(service.service).distinctUntilChanged().collect { if (it.connected) upload(service) }
             }
         }
     }
@@ -527,66 +589,118 @@ class ExtraScrobblers internal constructor(
     fun nowPlaying(listen: Listen) {
         if (listen.artist.isBlank() || listen.track.isBlank()) return
         val generation = nowPlayingGeneration.get()
-        forEachConnected { service, state ->
-            flush(service, state)
-            val key = generation to listen.trackKey
-            if (generation == nowPlayingGeneration.get() && state.nowPlaying != key && service.nowPlaying(listen, state.account)) {
-                state.nowPlaying = key
-            }
-        }
-    }
-
-    fun submit(listen: Listen) {
-        if (listen.artist.isBlank() || listen.track.isBlank() || listen.startedAtSec <= 0L) return
-        forEachConnected { service, state ->
-            // Last.fm retries must not enqueue or resend the same listen to a successful service.
-            if (listen.submissionKey !in state.submitted && state.queue.none { it.submissionKey == listen.submissionKey }) {
-                state.queue.addLast(listen)
-                while (state.queue.size > MAX_QUEUE) state.queue.removeFirst()
-            }
-            flush(service, state)
-        }
-    }
-
-    private suspend fun flush(service: ExtraScrobbler, state: ServiceState) {
-        while (state.queue.isNotEmpty()) {
-            val account = prefs.current(service.service)
-            if (account != state.account) {
-                updateAccount(state, account)
-                return
-            }
-            val listen = state.queue.first()
-            if (!service.submit(listen, account)) return
-            state.queue.removeFirst()
-            ExtraScrobbleStamp.version.incrementAndGet()
-            _scrobbleEvents.tryEmit(service.service)
-            state.submitted.add(listen.submissionKey)
-            if (state.submitted.size > MAX_QUEUE) state.submitted.remove(state.submitted.first())
-        }
-    }
-
-    private fun forEachConnected(block: suspend (ExtraScrobbler, ServiceState) -> Unit) {
         services.forEach { service ->
-            scope.launch {
-                serviceResult({ Log.i(TAG, "${service.service.displayName} submission failed"); Unit }) {
-                    val state = states.getValue(service.service)
-                    state.mutex.withLock {
-                        updateAccount(state, prefs.current(service.service))
-                        if (state.account.connected) block(service, state)
-                    }
+            upload(service) { state, account ->
+                val key = generation to listen.trackKey
+                if (generation == nowPlayingGeneration.get() && state.nowPlaying != key && service.nowPlaying(listen, account)) {
+                    state.nowPlaying = key
                 }
             }
         }
     }
 
-    private fun updateAccount(state: ServiceState, account: ScrobblerAccount) {
-        if (state.account == account) return
-        // Pending listens belong to the old account, never to its replacement.
-        state.account = account
-        state.queue.clear()
-        state.submitted.clear()
-        state.nowPlaying = null
+    /** Returns once the listen is stored, or held for another try if the database refused it. Uploading continues on its own. */
+    suspend fun submit(listen: Listen) {
+        if (listen.artist.isBlank() || listen.track.isBlank() || listen.startedAtSec <= 0L) return
+        services.forEach { service ->
+            serviceResult({ Log.e(TAG, "${service.service.displayName} listen not saved", it); Unit }) {
+                val account = prefs.current(service.service)
+                if (account.connected) enqueue(service, account, listen)
+            }
+            upload(service)
+        }
     }
 
-    private companion object { const val MAX_QUEUE = 200 }
+    private suspend fun enqueue(service: ExtraScrobbler, account: ScrobblerAccount, listen: Listen) {
+        val owner = service.queueKey(account)
+        val startedAtMs = listen.startedAtSec * 1_000L
+        val id = listeningEventId(service.service.name, owner, startedAtMs, listen.trackKey.joinToString("|"))
+        val isNew = synchronized(queued) {
+            queued.add(id).also { if (queued.size > MAX_REMEMBERED) queued.remove(queued.first()) }
+        }
+        if (!isNew) return
+        unsaved.add(PendingScrobbleEntity(
+            id, service.service.name, owner, listen.artist, listen.track, listen.album.orEmpty(),
+            listen.startedAtSec, listen.durationMs,
+        ))
+        saveQueued()
+        // Marks the saved play as this account's, so ListenBrainz history shows it while the API is down.
+        // It carries the identity the server's copy will have, so that copy is not added a second time.
+        if (service.service == ExtraService.LISTENBRAINZ && account.user.isNotBlank()) {
+            history.insertNewListens(listOf(scrobbleListen(
+                "listenbrainz", listenBrainzSourceAccount(account), listen.track, listen.artist,
+                listen.album.orEmpty(), startedAtMs, listen.durationMs,
+            )))
+        }
+    }
+
+    /** Moves held listens into the database. A listen leaves memory only after its row is written. */
+    private suspend fun saveQueued(): Boolean = serviceResult({ Log.e(TAG, "Listen not saved, will try again", it); false }) {
+        saveMutex.withLock {
+            while (true) {
+                history.addPendingScrobble(unsaved.peek() ?: break)
+                unsaved.poll()
+                // Scheduled now, not after a failed request: the app can be killed before the request ends.
+                retryLater()
+            }
+        }
+        true
+    }
+
+    private fun upload(service: ExtraScrobbler, then: suspend (ServiceState, ScrobblerAccount) -> Unit = { _, _ -> }) {
+        scope.launch {
+            serviceResult({ Log.w(TAG, "${service.service.displayName} upload failed", it); retryLater() }) {
+                val state = states.getValue(service.service)
+                state.mutex.withLock {
+                    val account = prefs.current(service.service)
+                    if (state.account != account) {
+                        state.account = account
+                        state.nowPlaying = null
+                    }
+                    if (!account.connected) return@withLock
+                    if (!flush(service)) retryLater()
+                    then(state, account)
+                }
+            }
+        }
+    }
+
+    /** Uploads everything waiting. False when something is still left. */
+    internal suspend fun flushAll(): Boolean = services.map { service ->
+        serviceResult({ false }) { states.getValue(service.service).mutex.withLock { flush(service) } }
+    }.all { it }
+
+    private suspend fun flush(service: ExtraScrobbler): Boolean {
+        val allSaved = saveQueued()
+        while (true) {
+            val account = prefs.current(service.service)
+            if (!account.connected) return allSaved
+            val batch = history.oldestPendingScrobbles(service.service.name, service.queueKey(account), service.batchSize)
+            if (batch.isEmpty()) return allSaved
+            if (!send(service, account, batch)) return false
+        }
+    }
+
+    private suspend fun send(service: ExtraScrobbler, account: ScrobblerAccount, batch: List<PendingScrobbleEntity>): Boolean {
+        val listens = batch.map { Listen(it.artist, it.track, it.album.ifBlank { null }, it.startedAtSec, it.durationMs) }
+        val result = service.submit(listens, account)
+        if (result == SubmitResult.RETRY) return false
+        if (result == SubmitResult.REJECTED && batch.size > 1) {
+            // One bad listen refuses the whole batch. Halve it until the bad one is alone.
+            val half = batch.size / 2
+            return send(service, account, batch.take(half)) && send(service, account, batch.drop(half))
+        }
+        history.removePendingScrobbles(batch.map { it.id })
+        if (result == SubmitResult.ACCEPTED) {
+            ExtraScrobbleStamp.version.incrementAndGet()
+            _scrobbleEvents.tryEmit(service.service)
+        }
+        return true
+    }
+
+    /** The real server, so a blank address and the same one typed out share a queue. Leaves the token out: a renewed one keeps its listens. */
+    private fun ExtraScrobbler.queueKey(account: ScrobblerAccount): String =
+        "${normalizeServer(account.server, defaultServer)}|${account.user.trim().lowercase(Locale.ROOT)}"
+
+    private companion object { const val MAX_REMEMBERED = 200 }
 }

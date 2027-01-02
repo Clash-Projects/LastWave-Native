@@ -1,5 +1,6 @@
 package com.lastwave.app.playback
 
+import com.lastwave.app.playback.automix.api.DeckBlendTelemetry
 import kotlin.math.roundToInt
 
 /**
@@ -67,6 +68,23 @@ fun qualityBadgeLabel(state: MusicPlayerState): String {
     if (state.bitrateKbps != null) return "${state.bitrateKbps} kbps"
     return "AUDIO"
 }
+
+/** The whole badge: the tier and, where it says more, the format. */
+internal fun qualityBadgeText(title: String, label: String): String {
+    if (label.isBlank() || label.equals(title, ignoreCase = true) ||
+        title.contains(label, ignoreCase = true) || label.equals("AUDIO", ignoreCase = true)
+    ) return title
+    val detail = if (label.startsWith("$title ", ignoreCase = true)) {
+        label.substring(title.length).trim()
+    } else {
+        label
+    }
+    return if (detail.isBlank()) title else "$title \u2022 $detail"
+}
+
+/** The song's own format, also while two songs overlap. */
+internal fun songQualityLabel(state: MusicPlayerState): String =
+    qualityBadgeLabel(state.copy(isCrossfading = false, deckBlendTelemetry = DeckBlendTelemetry.IDLE))
 
 /** Compact chip next to the title when the playing stream is spatial. */
 fun spatialIndicatorLabel(codec: String?): String? {

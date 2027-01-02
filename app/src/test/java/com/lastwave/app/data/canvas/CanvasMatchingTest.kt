@@ -38,7 +38,6 @@ class CanvasMatchingTest {
         val isMatch = canvas.matches(
             wantTitle = "Crazy in Love",
             wantArtist = "Beyonce",
-            wantAlbum = "Dangerously In Love",
         )
         assertThat(isMatch).isTrue()
 
@@ -46,20 +45,8 @@ class CanvasMatchingTest {
         val wrongTitle = canvas.matches(
             wantTitle = "Halo",
             wantArtist = "Beyonce",
-            wantAlbum = "Dangerously In Love",
         )
         assertThat(wrongTitle).isFalse()
-    }
-
-    @Test
-    fun testTidalCoverUrlFormatting() {
-        val uuid = "a1b2c3d4-e5f6-7890-abcd-ef1234567890"
-        val expected = "https://resources.tidal.com/videos/a1b2c3d4/e5f6/7890/abcd/ef1234567890/1280x1280.mp4"
-        val url = TidalCanvas.coverUrl(uuid)
-        assertThat(url).isEqualTo(expected)
-
-        // Malformed UUID returns null
-        assertThat(TidalCanvas.coverUrl("invalid-uuid")).isNull()
     }
 
     @Test
@@ -76,7 +63,6 @@ class CanvasMatchingTest {
             canvas.matches(
                 wantTitle = "Crazy In Love",
                 wantArtist = "Beyoncé ft. Jay-Z",
-                wantAlbum = "Dangerously In Love",
             ),
         ).isTrue()
 
@@ -85,7 +71,6 @@ class CanvasMatchingTest {
             canvas.matches(
                 wantTitle = "Halo",
                 wantArtist = "Beyoncé",
-                wantAlbum = "Dangerously In Love",
             ),
         ).isFalse()
 
@@ -94,7 +79,6 @@ class CanvasMatchingTest {
             canvas.matches(
                 wantTitle = "Crazy In Love",
                 wantArtist = "Adele",
-                wantAlbum = "Dangerously in Love",
             ),
         ).isFalse()
     }
@@ -113,7 +97,6 @@ class CanvasMatchingTest {
             canvas.matches(
                 wantTitle = "Crazy In Love (Remastered 2011)",
                 wantArtist = "Beyonce",
-                wantAlbum = "Dangerously in Love",
             ),
         ).isTrue()
 
@@ -121,7 +104,6 @@ class CanvasMatchingTest {
             canvas.matches(
                 wantTitle = "Crazy In Love (feat. Jay-Z)",
                 wantArtist = "Beyoncé",
-                wantAlbum = "Dangerously in Love",
             ),
         ).isTrue()
     }
@@ -140,8 +122,42 @@ class CanvasMatchingTest {
             canvas.matches(
                 wantTitle = "Love Story",
                 wantArtist = "Someone",
-                wantAlbum = null,
             ),
         ).isFalse()
+    }
+
+    @Test
+    fun testSingleMatchesItsParentAlbum() {
+        val canvas = CanvasArtwork(url = "u", title = "Espresso", artist = "Sabrina Carpenter", album = "Short n' Sweet")
+        assertThat(canvas.matches("Espresso", "Sabrina Carpenter")).isTrue()
+    }
+
+    @Test
+    fun testNonLatinNamesAreCompared() {
+        assertThat(isSameSong("夜に駆ける", listOf("ヨアソビ"), "夜に駆ける", "ヨアソビ")).isTrue()
+        assertThat(isSameSong("夜に駆ける", listOf("ヨアソビ"), "群青", "ヨアソビ")).isFalse()
+        assertThat(isSameSong("केसरिया", listOf("प्रीतम"), "केसरिया", "अरिजीत")).isFalse()
+    }
+
+    @Test
+    fun testRawVideoTitlesMatchTheSong() {
+        val artists = listOf("The Weeknd")
+        for (raw in listOf(
+            "Blinding Lights (Official Video)",
+            "Blinding Lights (Lyrics)",
+            "Blinding Lights [4K]",
+            "The Weeknd - Blinding Lights (Official Music Video)",
+        )) {
+            assertThat(isSameSong("Blinding Lights", artists, raw, "The Weeknd")).isTrue()
+        }
+        assertThat(isSameSong("Save Your Tears", artists, "Blinding Lights (Official Video)", "The Weeknd")).isFalse()
+    }
+
+    @Test
+    fun testFilmAndLongFeatureCreditsAreTheSameSong() {
+        assertThat(isSameSong("Kesariya (From \"Brahmastra\")", listOf("Pritam", "Arijit Singh"), "Kesariya", "Pritam, Arijit Singh")).isTrue()
+        assertThat(isSameSong("Kesariya - From \"Brahmastra\"", listOf("Pritam"), "Kesariya", "Pritam")).isTrue()
+        assertThat(isSameSong("Starboy (feat. Daft Punk and Someone Else)", listOf("The Weeknd"), "Starboy", "The Weeknd")).isTrue()
+        assertThat(isSameSong("Kesariya", listOf("Someone"), "Kesariya", "Pritam")).isFalse()
     }
 }

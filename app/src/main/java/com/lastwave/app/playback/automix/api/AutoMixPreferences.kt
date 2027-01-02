@@ -31,6 +31,8 @@ data class AutoMixSettings(
     val targetDurationSeconds: Int = 12, // 12s..30s, default 12s
     val spectralFilterSweepsEnabled: Boolean = true,
     val thermalProfile: ThermalProfile = ThermalProfile.BALANCED,
+    /** Not a setting of its own: only a sound module can turn tempo matching off. */
+    val beatMatchEnabled: Boolean = true,
 )
 
 internal val Context.autoMixDataStore by preferencesDataStore(name = "automix_prefs")

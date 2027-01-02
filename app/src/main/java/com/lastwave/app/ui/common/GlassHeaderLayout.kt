@@ -35,9 +35,11 @@ import com.lastwave.app.ui.theme.rememberLayerBackdrop
 fun GlassHeaderLayout(
     modifier: Modifier = Modifier,
     header: @Composable (modifier: Modifier, backdrop: LayerBackdrop?) -> Unit,
+    viewportGutter: Dp? = null,
     content: @Composable (topInset: Dp) -> Unit,
 ) {
-    val background = MaterialTheme.colorScheme.background
+    // Opaque also over a skin's app background, or content under the glass would show through it.
+    val background = MaterialTheme.colorScheme.background.copy(alpha = 1f)
     var headerHeightPx by remember { mutableIntStateOf(0) }
     val wash = headerGlassWash()
     val backdrop = rememberLayerBackdrop {
@@ -52,6 +54,9 @@ fun GlassHeaderLayout(
         Box(
             Modifier
                 .fillMaxSize()
+                .then(if (viewportGutter != null) {
+                    Modifier.roundedViewport(top = headerHeight, gutter = viewportGutter)
+                } else Modifier)
                 .liquidGlassSource(if (glass) backdrop else null)
                 .padding(top = if (glass) 0.dp else headerHeight),
         ) {

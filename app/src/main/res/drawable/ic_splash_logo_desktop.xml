@@ -5,7 +5,7 @@
     android:viewportHeight="108">
     <path android:fillColor="@color/ic_launcher_background_desktop"
         android:pathData="M54,23 A31,31 0 1 1 54,85 A31,31 0 1 1 54,23 Z" />
-    <group android:scaleX="0.5" android:scaleY="0.5" android:translateX="27" android:translateY="27">
+    <group android:scaleX="0.543" android:scaleY="0.543" android:translateX="24.278" android:translateY="25.17">
         <path android:fillColor="@color/splash_logo_foreground_desktop"
             android:pathData="M17.19,41.40 A6.91,6.91 0 0 1 31.01,41.40 L31.01,67.66 A6.91,6.91 0 0 1 17.19,67.66 Z" />
         <path android:fillColor="@color/splash_logo_foreground_desktop"

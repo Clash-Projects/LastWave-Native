@@ -43,9 +43,7 @@ import com.lastwave.app.playback.auto.publishAndroidAutoSystemState
 import com.lastwave.app.R
 import com.lastwave.app.data.local.ScrobblerPreferences
 import com.lastwave.app.data.local.ScrobblerSettings
-import com.lastwave.app.data.playlist.LIKED_SONGS_MODE
 import com.lastwave.app.data.playlist.PlaylistRepository
-import com.lastwave.app.data.playlist.SavedPlaylist
 import com.lastwave.app.data.playlist.TrackLikeController
 import com.lastwave.app.data.repository.ScrobbleRepository
 import com.lastwave.app.data.repository.ThemeRepository
@@ -53,12 +51,9 @@ import com.lastwave.app.playback.resolve.MetadataLog
 
 import com.lastwave.app.widget.ActiveMediaSessionHolder
 import com.lastwave.app.widget.WidgetUpdater
-import com.lastwave.app.widget.wave.WavePlaylistShortcut
-import com.lastwave.app.widget.wave.WaveWidgetActions
 import com.lastwave.app.widget.wave.WaveWidgetActionReceiver
 import com.lastwave.app.widget.wave.WaveWidgetUpdater
 import dagger.hilt.android.AndroidEntryPoint
-import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -75,9 +70,9 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 import javax.inject.Inject
 import kotlin.math.abs
+import kotlin.math.roundToInt
 
 
 
@@ -112,7 +107,9 @@ internal fun MusicPlaybackService.detectTransition(state: MusicPlayerState) {
             track.artist.equals("Podcast", ignoreCase = true)
         val (cleanTitle, cleanArtist) = cleanTrackMetadata(track.title, track.artist)
         val key = if (isEpisode) "podcast:${track.videoId.orEmpty()}" else "${cleanArtist.lowercase()}|${cleanTitle.lowercase()}"
-        if (key == detectedKey) {
+        // Corrected tags on the song already playing are not a new play.
+        val sameVideo = !isEpisode && !track.videoId.isNullOrBlank() && track.videoId == pendingPreviousTrack?.videoId
+        if (key == detectedKey || sameVideo) {
             if (state.isPlaying && key != nowPlayingAnnouncedKey) {
                 announceNowPlaying(state)
             }
@@ -121,12 +118,10 @@ internal fun MusicPlaybackService.detectTransition(state: MusicPlayerState) {
 
         // If previous track reached threshold before transition but wasn't submitted yet, submit now
         val prev = pendingPreviousTrack
-        // Use the duration the player resolved for the window, not the one the
-        // track was queued with: online tracks leave that unset.
-        val prevDurationMs = windowDurationMs.takeIf { it > 0L } ?: prev?.durationMs
-        if (prev != null && !submissionAttempted && accumulatedMs >= qualifiedListenMs(prevDurationMs)) {
+        val prevDurationMs = listenWindow.durationMs.takeIf { it > 0L } ?: prev?.durationMs
+        if (prev != null && !listenWindow.submitted && listenWindow.listenedMs >= qualifiedListenMs(prevDurationMs)) {
             val (prevTitle, prevArtist) = cleanTrackMetadata(prev.title, prev.artist)
-            val prevStartedAt = pendingPreviousStartedAt
+            val prevStartedAt = listenWindow.startedAtSec
             scope.launch(Dispatchers.IO) {
                 runCatching {
                     scrobbleRepository.scrobble(
@@ -134,7 +129,7 @@ internal fun MusicPlaybackService.detectTransition(state: MusicPlayerState) {
                         track = prevTitle,
                         album = prev.album,
                         timestampSec = prevStartedAt,
-                        durationMs = prev.durationMs ?: 0L,
+                        durationMs = prevDurationMs ?: 0L,
                     )
                 }.onFailure { error ->
                     android.util.Log.e("MusicPlaybackService", "Deferred scrobble failed", error)
@@ -144,15 +139,10 @@ internal fun MusicPlaybackService.detectTransition(state: MusicPlayerState) {
 
         detectedKey = key
         pendingPreviousTrack = if (isEpisode) null else track
-        pendingPreviousStartedAt = System.currentTimeMillis() / 1000
         nowPlayingAnnouncedKey = ""
         scrobbleRepository.resetNowPlaying()
-        accumulatedMs = 0
-        windowDurationMs = 0
-        lastPositionMs = 0
+        listenWindow.reset()
         retryCount = 0
-        startedAtEpochSec = System.currentTimeMillis() / 1000
-        submissionAttempted = false
 
         if (state.isPlaying) {
             announceNowPlaying(state)
@@ -165,7 +155,7 @@ internal fun MusicPlaybackService.announceNowPlaying(state: MusicPlayerState) {
             !track.showId.isNullOrBlank() ||
             track.artist.equals("Podcast", ignoreCase = true)
         ) return
-        if (!state.isPlaying || !settings.submitNowPlaying) return
+        if (!state.isPlaying || state.isDesktopSync || !settings.submitNowPlaying) return
         // One announcement in flight at a time: during a rate-limit cooldown
         // each write can wait seconds on the shared write mutex — without this
         // guard the 1s detector loop would stack duplicate announcements that
@@ -206,16 +196,22 @@ internal fun MusicPlaybackService.startDetector() {
         detectorJob?.cancel()
         detectorJob = scope.launch {
             var wasPlaying = false
+            var lastTickMs = SystemClock.elapsedRealtime()
             while (true) {
                 delay(1_000)
                 val state = musicPlayer.state.value
+                val tickMs = SystemClock.elapsedRealtime()
+                val elapsedMs = tickMs - lastTickMs
+                lastTickMs = tickMs
                 val track = state.current
 
                 // Nothing to count while paused or idle: wait for playback
                 // instead of waking (and running the metadata regexes) every second.
-                if (track == null || !state.isPlaying) {
+                // The desktop scrobbles what it plays, so a synced phone must not count it again.
+                if (track == null || !state.isPlaying || state.isDesktopSync) {
                     wasPlaying = false
-                    musicPlayer.state.first { it.isPlaying && it.current != null }
+                    musicPlayer.state.first { it.isPlaying && it.current != null && !it.isDesktopSync }
+                    lastTickMs = SystemClock.elapsedRealtime()
                     continue
                 }
 
@@ -229,10 +225,13 @@ internal fun MusicPlaybackService.startDetector() {
                     // latch stays untouched: the next song must be able to
                     // scrobble normally.
                     wasPlaying = true
-                    lastPositionMs = state.positionMs
-                    accumulatedMs = 0L
+                    listenWindow.skipTo(state.positionMs)
                     continue
                 }
+
+                // This tick can see a new song before the state collector does. Close the old window
+                // first, or the new song's position is counted against it.
+                detectTransition(state)
 
                 val (cleanTitle, cleanArtist) = cleanTrackMetadata(track.title, track.artist)
                 val key = "${cleanArtist.lowercase()}|${cleanTitle.lowercase()}"
@@ -243,27 +242,21 @@ internal fun MusicPlaybackService.startDetector() {
                 }
                 wasPlaying = true
 
-                // Check for track replay / restart
-                if (state.positionMs in 1..4_000 && lastPositionMs > 20_000L && accumulatedMs > 15_000L) {
-                    accumulatedMs = 0L
-                    startedAtEpochSec = System.currentTimeMillis() / 1000
-                    submissionAttempted = false
+                if (listenWindow.advance(state.positionMs, elapsedMs, System.currentTimeMillis(), state.speed)) {
                     retryCount = 0
                     nowPlayingAnnouncedKey = ""
                     scrobbleRepository.resetNowPlaying()
                     announceNowPlaying(state)
                 }
-                accumulatedMs += listeningProgressIncrement(lastPositionMs, state.positionMs)
-                if (state.durationMs > 0L) windowDurationMs = state.durationMs
-                lastPositionMs = state.positionMs
+                if (state.durationMs > 0L) listenWindow.durationMs = state.durationMs
 
-                if (submissionAttempted) continue
+                if (listenWindow.submitted) continue
 
-                val listenGateMs = qualifiedListenMs(state.durationMs.takeIf { it > 0L } ?: track.durationMs ?: windowDurationMs)
-                if (accumulatedMs < listenGateMs) continue
+                val listenGateMs = qualifiedListenMs(state.durationMs.takeIf { it > 0L } ?: track.durationMs ?: listenWindow.durationMs)
+                if (listenWindow.listenedMs < listenGateMs) continue
 
-                submissionAttempted = true
-                val submittedStartedAt = startedAtEpochSec
+                listenWindow.submitted = true
+                val submittedStartedAt = listenWindow.startedAtSec
                 scope.launch(Dispatchers.IO) {
                     runCatching {
                         when (val result = scrobbleRepository.scrobble(
@@ -276,16 +269,16 @@ internal fun MusicPlaybackService.startDetector() {
                             ScrobbleRepository.Result.Success -> {
                                 val current = musicPlayer.state.value
                                 if (settings.submitNowPlaying && current.isPlaying &&
-                                    current.current == track && startedAtEpochSec == submittedStartedAt
+                                    current.current == track && listenWindow.startedAtSec == submittedStartedAt
                                 ) {
                                     scrobbleRepository.updateNowPlaying(cleanArtist, cleanTitle, track.album)
                                 }
                             }
                             ScrobbleRepository.Result.NoSessionKey -> Unit
                             is ScrobbleRepository.Result.Failed -> {
-                                if (result.retryable && retryCount < 3 && startedAtEpochSec == submittedStartedAt) {
+                                if (result.retryable && retryCount < 3 && listenWindow.startedAtSec == submittedStartedAt) {
                                     retryCount++
-                                    submissionAttempted = false
+                                    listenWindow.submitted = false
                                 }
                             }
                         }
@@ -337,13 +330,13 @@ internal fun MusicPlaybackService.publishSystemState(state: MusicPlayerState) {
         publishSessionQueue(session, state)
         val isLiked = track != null && trackLikeController.isLiked(track)
         val inCar = isCarMode()
-        if (inCar && carLyricsOn && track != null) loadCarLyrics(track, state.durationMs)
+        if (inCar && carLyricsOn && track != null) loadCarLyrics(track)
         // Car only, so phone media controls and Bluetooth keep the plain artist.
         val carSubtitle = if (inCar && track != null) {
             carSubtitle(
                 artist = track.artist,
                 badge = qualityBadgeLabel(state),
-                lyric = if (carLyricsOn) lyricLineAt(carLyricsLines, state.positionMs) else null,
+                lyric = carLyric(state),
             )
         } else null
         val signature = buildString {
@@ -401,6 +394,8 @@ internal fun MusicPlaybackService.publishSystemState(state: MusicPlayerState) {
                     }
                     .putLong(MediaMetadataCompat.METADATA_KEY_DURATION, state.durationMs)
                     .putRating(MediaMetadataCompat.METADATA_KEY_RATING, RatingCompat.newHeartRating(isLiked))
+                    // The car fills its own like button from this one.
+                    .putRating(MediaMetadataCompat.METADATA_KEY_USER_RATING, RatingCompat.newHeartRating(isLiked))
                     .putLong(OriginOsMusicCard.KEY_SUPPORT_EVENT, OriginOsMusicCard.SUPPORTED_EVENTS)
                     .putLong(
                         OriginOsMusicCard.KEY_LOOP_MODE,
@@ -466,7 +461,7 @@ internal fun MusicPlaybackService.publishSystemState(state: MusicPlayerState) {
                     else -> PlaybackStateCompat.REPEAT_MODE_NONE
                 },
             )
-            MediaControlDiagnostics.event("session-published owner=$notificationOwnerId token=${MediaControlDiagnostics.tokenId(platformSessionToken)} state=$playbackState item=${state.currentIndex} pos=${state.positionMs}")
+            MediaControlDiagnostics.event("session-published owner=$notificationOwnerId sid=${MediaControlDiagnostics.tokenId(platformSessionToken)} state=$playbackState item=${state.currentIndex} pos=${state.positionMs}")
         }.onFailure { error ->
             // Binder IPC into a broken OEM media stack must not kill the
             // state collector that also drives notifications and widget.
@@ -479,7 +474,7 @@ internal fun MusicPlaybackService.updateMediaSessionVolumeRouting(isCasting: Boo
         val session = mediaSession ?: return
         if (isCasting) {
             val maxVolume = 100
-            val current = (appVolume * maxVolume).toInt().coerceIn(0, maxVolume)
+            val current = (appVolume * maxVolume).roundToInt().coerceIn(0, maxVolume)
             val existing = castVolumeProvider
             if (existing != null) {
                 existing.currentVolume = current
@@ -572,37 +567,6 @@ internal fun MusicPlaybackService.sessionArtwork(): Bitmap? {
     }.getOrNull()
 }
 
-internal suspend fun MusicPlaybackService.loadWavePlaylistShortcuts(): List<WavePlaylistShortcut> =
-        withContext(Dispatchers.IO) {
-            val playlists = try {
-                playlistRepository.getAll()
-            } catch (error: CancellationException) {
-                throw error
-            } catch (error: Exception) {
-                android.util.Log.w("MusicPlaybackService", "Wave playlist shortcuts unavailable", error)
-                emptyList()
-            }
-            playlists
-                .asSequence()
-                .filter { playlist ->
-                    playlist.mode != LIKED_SONGS_MODE &&
-                        playlist.title.isNotBlank() &&
-                        (playlist.tracks.isNotEmpty() || (playlist.remoteTrackCount ?: 0) > 0)
-                }
-                .sortedWith(
-                    compareByDescending<SavedPlaylist> { it.isPinned }
-                        .thenByDescending { it.createdAtMillis },
-                )
-                .take(MAX_WAVE_USER_PLAYLISTS)
-                .map { playlist ->
-                    WavePlaylistShortcut(
-                        id = WaveWidgetActions.PLAYLIST_USER_PREFIX + playlist.id,
-                        title = playlist.title.trim(),
-                    )
-                }
-                .toList()
-        }
-
     /**
      * The service's main collector deliberately drops ordinary playing-position
      * ticks. Watch the unfiltered stream only for a real discontinuity so a
@@ -623,7 +587,8 @@ internal fun MusicPlaybackService.detectWaveSeek(state: MusicPlayerState) {
             val expectedAdvanceMs = (elapsedMs * previous.speed.coerceAtLeast(0f)).toLong()
             val actualAdvanceMs = state.positionMs - previous.positionMs
             if (abs(actualAdvanceMs - expectedAdvanceMs) >= WAVE_SEEK_DISCONTINUITY_MS) {
-                if (ColorOsLyrics.isSupportedDevice()) {
+                // A synced desktop seeks without buffering, so nothing else republishes the position.
+                if (state.isDesktopSync || ColorOsLyrics.isSupportedDevice()) {
                     systemStateSignature = ""
                     publishSystemState(state)
                 }
@@ -637,7 +602,6 @@ internal fun MusicPlaybackService.detectWaveSeek(state: MusicPlayerState) {
 internal fun MusicPlaybackService.publishWaveWidget(state: MusicPlayerState, force: Boolean = false) {
         val track = state.current
         val isLiked = track?.let(trackLikeController::isLiked) == true
-        val shortcuts = wavePlaylistShortcuts
         val resolvedArtworkUri = artworkUrl ?: track?.artworkUrl
         val bitmap = artworkBitmap
         val signature = buildString {
@@ -652,7 +616,7 @@ internal fun MusicPlaybackService.publishWaveWidget(state: MusicPlayerState, for
             append(isLiked).append('|')
             append(resolvedArtworkUri).append('|')
             append(bitmap?.let { System.identityHashCode(it) } ?: 0).append('|')
-            append(shortcuts.hashCode())
+            append(state.speed)
         }
         if (!force && signature == waveWidgetSignature) return
         waveWidgetSignature = signature
@@ -663,7 +627,6 @@ internal fun MusicPlaybackService.publishWaveWidget(state: MusicPlayerState, for
                 isLiked = isLiked,
                 artworkUri = resolvedArtworkUri,
                 bitmap = bitmap,
-                playlists = shortcuts,
             )
         }
     }

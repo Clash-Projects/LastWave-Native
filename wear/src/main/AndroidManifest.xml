@@ -11,6 +11,8 @@
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <!-- The app updates itself from GitHub. Android asks before it installs anything. -->
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
 
     <application
         android:name=".WearApp"
@@ -62,6 +64,8 @@
                 <data android:scheme="wear" android:host="*" android:pathPrefix="/lastwave" />
             </intent-filter>
         </service>
+
+        <receiver android:name=".update.WearUpdateReceiver" android:exported="false" />
 
         <!-- Wear OS Now Playing Tile -->
         <service

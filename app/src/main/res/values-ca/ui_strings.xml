@@ -101,7 +101,7 @@
     <string name="player_android_native_haptics" formatted="false">"Hàptica nativa d'Android"</string>
     <string name="profile_settings_sub" formatted="false">"Preferències de l'aplicació i opcions d'àudio"</string>
     <string name="set_scrobbler_browser_approval_sub" formatted="false">"Aprova al teu navegador. Podeu desconnectar-vos en qualsevol moment: les estadístiques segueixen funcionant localment."</string>
-    <string name="set_prefer_canvas_sub" formatted="false">"Pregunteu primer a Spotify, abans de les obres d'art d'Apple Music, Tidal i de la comunitat"</string>
+    <string name="set_prefer_canvas_sub" formatted="false">"Pregunteu primer a Spotify, abans de les obres d'art d'Apple Music i de la comunitat"</string>
     <string name="player_audio_controls" formatted="false">"Controls d'àudio"</string>
     <string name="set_automix" formatted="false">"AutoMix"</string>
     <string name="set_autoplay_similar_songs" formatted="false">"Reprodueix automàticament cançons similars"</string>
@@ -267,7 +267,6 @@
     <string name="player_speed_and_pitch" formatted="false">"Velocitat &amp; Pitch"</string>
     <string name="set_spotify_account" formatted="false">"Compte Spotify"</string>
     <string name="set_canvas" formatted="false">"Spotify Canvas (vídeos de fons en bucle)"</string>
-    <string name="set_standard_320_kbps_mp3" formatted="false">"Estàndard (MP3 de 320 kbps)"</string>
     <string name="player_standard_definition" formatted="false">"Definició estàndard"</string>
     <string name="set_standard_quality" formatted="false">"Qualitat estàndard"</string>
     <string name="player_standby_deck_empty" formatted="false">"Tauleta d'espera buida"</string>
@@ -325,7 +324,6 @@
     <string name="set_import" formatted="false">"Les vostres llistes de reproducció Spotify"</string>
     <string name="profile_top_artists_tracks_recaps" formatted="false">"Els vostres millors artistes, resums de cançons de &amp;"</string>
     <string name="set_youtube_music_account" formatted="false">"Compte YouTube Music"</string>
-    <string name="set_download_quality_fallback_sub" formatted="false">"YouTube Music es descarrega estrictament tal com és (mai s'actualitza). Dolby Atmos només es descarrega quan està seleccionat; en cas contrari, no es baixa mai. Atmos torna a Hi-Res → CD → 320 kbps → YouTube. Hi-Res baixa als nivells inferiors, i després YouTube l'últim."</string>
     <string name="set_streaming_quality_fallback_sub" formatted="false">"YouTube Music juga estrictament tal com és (mai s'actualitza). Dolby Atmos només es reprodueix quan està seleccionat; en cas contrari, no es reprodueix mai. Atmos torna a Hi-Res → CD → 320 kbps → YouTube. Hi-Res baixa per baixar els nivells sense pèrdues, i després YouTube l'últim."</string>
     <string name="player_youtube_video_link_or_id" formatted="false">"Enllaç o identificació de vídeo de YouTube"</string>
     <string name="pl_value_folders">"Carpetes %1$s"</string>

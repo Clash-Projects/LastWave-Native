@@ -69,18 +69,16 @@ enum class LyricsProvider(val id: String, val title: String, val subtitle: Strin
     UNISON("unison", "Unison", "Community-submitted synced lyrics first"),
     YOUTUBE_CAPTIONS("youtube_captions", "YouTube Captions", "Timed captions from the playing video first"),
     YOUTUBE_MUSIC("youtube_music", "YouTube Music", "Time-synced & plain lyrics from the video's Lyrics tab first"),
-    MEGALOBIZ("megalobiz", "Megalobiz", "Community line-synced LRC first"),
     SPOTIFY("spotify", "Spotify", "Spotify Color Lyrics time-synced lyrics first"),
     GENIUS("genius", "Genius", "Plain-text web catalogue, tried last"),
-    YOULYPLUS("youlyplus", "YouLyPlus", "Word-synced lyrics with line and plain fallbacks"),
     NETEASE("netease", "NetEase", "Word-synced lyrics with line-synced fallback");
 
     val isWordProvider: Boolean get() =
         this == LASTWAVE || this == LRC_RED || this == APPLE_MUSIC || this == BETTER_LYRICS || this == KUGOU ||
             this == BINI_LYRICS || this == SPOTIFY ||
             this == BETTER_LYRICS_PORTATO || this == LYRICS_PLUS || this == UNISON ||
-            this == YOUTUBE_CAPTIONS || this == YOUTUBE_MUSIC || this == MEGALOBIZ || this == GENIUS ||
-            this == YOULYPLUS || this == NETEASE
+            this == YOUTUBE_CAPTIONS || this == YOUTUBE_MUSIC || this == GENIUS ||
+            this == NETEASE
 
     companion object {
         fun fromId(id: String?): LyricsProvider =
@@ -110,7 +108,9 @@ enum class RecommendationSource(val id: String, val titleRes: Int, val subtitleR
 enum class SeekbarStyle(val id: String) {
     DEFAULT("default"),
     WAVY("wavy"),
-    WAVEFORM("waveform");
+    WAVEFORM("waveform"),
+    MATERIAL_EXPRESSIVE("material_expressive"),
+    MINIMAL("minimal");
 
     companion object {
         fun fromId(id: String?, legacyWavyEnabled: Boolean?): SeekbarStyle {
@@ -143,11 +143,15 @@ enum class NowPlayingBackgroundStyle(val id: String, val title: String, val subt
 }
 
 enum class NowPlayingDesign(val id: String, val title: String, val subtitle: String) {
+    IOS("ios", "iOS", "Open controls with filled transport symbols"),
     CLASSIC("classic", "Classic", "Wide play button with round skip buttons"),
     ORBIT("orbit", "Orbit", "Circular playback buttons with a bold center"),
     MOSAIC("mosaic", "Mosaic", "Asymmetric rounded playback buttons"),
     FOCUS("focus", "Focus", "Compact tonal playback buttons"),
     GALLERY("gallery", "Gallery", "Soft square playback buttons");
+
+    fun visibleIn(iosTheme: Boolean) = this != IOS || iosTheme
+    fun resolved(iosTheme: Boolean) = if (visibleIn(iosTheme)) this else CLASSIC
 
     companion object {
         fun fromId(id: String?): NowPlayingDesign = entries.firstOrNull { it.id == id } ?: CLASSIC
@@ -241,6 +245,8 @@ data class MiscSettings(
     val downloadQuality: Int = 27,
     /** Optional studio-clarity curve. On by default; Bit-Perfect disables it. */
     val isStudioMasterClarityEnabled: Boolean = true,
+    /** Music opens up around the listener. Never on together with Bit-Perfect. */
+    val spatialisation: Boolean = false,
     /** Clarity output preset index (0 Reference, 1 Speaker, 2 Headphone, 3 DAC). */
     val clarityPreset: Int = 0,
     /** When true, the clarity chain bypasses on multichannel/spatial sources. */
@@ -261,11 +267,17 @@ data class MiscSettings(
     val nowPlayingMiniLyricsEnabled: Boolean = false,
     /** When true, shows synced music video option in the Now Playing menu (Settings -> Experimental). On by default. */
     val musicVideoEnabled: Boolean = true,
+    val showSongVideoSwitch: Boolean = true,
     val musicVideoFullBleed: Boolean = false,
     val nowPlayingDesign: NowPlayingDesign = NowPlayingDesign.CLASSIC,
     /** When true (default), shows AutoEQ and Parametric EQ card in Now Playing audio controls sheet. */
     val showAutoEqInVolumePanel: Boolean = true,
     val wordByWordLyrics: Boolean = true,
+    /** When on, line-synced lyrics get estimated per-word timing so they still
+     *  render a karaoke wipe. Estimation happens only in the UI layer and is
+     *  never uploaded or saved as real word-synced data. Default on restores
+     *  the v5.4.0 behaviour for line-synced sources. */
+    val estimatedWordByWordLyrics: Boolean = true,
     /** Share found ISRCs and synced lyrics with the LastWave lyrics catalogue. */
     val contributeLyrics: Boolean = true,
     /** Preferred lyrics source (Settings -> Experimental -> Lyrics Provider).
@@ -319,6 +331,8 @@ data class MiscSettings(
      *  translation service expects ("fr", "ja", "zh-TW"…). Blank = follow the
      *  app language. */
     val translationLanguage: String = "",
+    /** When true, synced lyrics automatically show romanization when available. */
+    val alwaysRomanizeLyrics: Boolean = false,
     /** When true (default), downloads fetch and save synced lyrics (.lrc companion files and embedded tags). */
     val downloadLyrics: Boolean = true,
     /** When true, automatically downloads played songs that are in Liked Songs. */
@@ -361,7 +375,7 @@ data class MiscSettings(
     val addonRace: Boolean = true,
     /** Ids of Home tab sections the user hid ([HomeSection.id]).
      *  Empty = everything visible. Unknown ids are dropped on read. */
-    val hiddenHomeSections: Set<String> = emptySet(),
+    val hiddenHomeSections: Set<String> = DEFAULT_HIDDEN_HOME_SECTIONS,
     /** Titles of YouTube Music shelves the user hid. */
     val ytMusicHiddenSections: Set<String> = emptySet(),
     /** Custom order of YouTube Music shelves. */
@@ -419,14 +433,17 @@ val MiscSettings.musicHapticsConfig: MusicHapticsConfig
         pauseOnBatterySaver = musicHapticsPauseOnBatterySaver,
     )
 
+val DEFAULT_HIDDEN_HOME_SECTIONS: Set<String> = setOf("quick_tiles", "taste_strip")
+
 val DEFAULT_SECTION_ORDER: List<String> = listOf(
+    "quick_dial",
     "taste_strip",
     "discover_new_music",
-    "preview_queues",
     "quick_picks",
     "because_you_listen_to",
     "fresh_finds",
     "yt:Fresh finds, old favorites",
+    "preview_queues",
     "yt:Listen again",
     "jump_back_in",
     "yt:Forgotten favorites",
@@ -451,7 +468,6 @@ val DEFAULT_SECTION_ORDER: List<String> = listOf(
     "yt:Featured playlist for you",
     "yt:Live performances",
     "podcast_shelf",
-    "moods_and_genres",
     "yt:Similar to",
     "yt:Music video for you",
     "yt:Trending songs for you",
@@ -473,6 +489,7 @@ enum class HomeSection(val id: String, val titleRes: Int, val subtitleRes: Int) 
     HERO("hero", com.lastwave.app.R.string.home_section_hero_title, com.lastwave.app.R.string.home_section_hero_sub),
     HERO_GREETING("hero_greeting", com.lastwave.app.R.string.home_section_greeting_title, com.lastwave.app.R.string.home_section_greeting_sub),
     INFINITE_RADIO("infinite_radio", com.lastwave.app.R.string.home_section_infinite_radio_title, com.lastwave.app.R.string.home_section_infinite_radio_sub),
+    QUICK_DIAL("quick_dial", com.lastwave.app.R.string.feed_quick_dial, com.lastwave.app.R.string.home_section_quick_dial_sub),
     QUICK_TILES("quick_tiles", com.lastwave.app.R.string.home_section_quick_tiles_title, com.lastwave.app.R.string.home_section_quick_tiles_sub),
     TASTE_STRIP("taste_strip", com.lastwave.app.R.string.home_section_taste_strip_title, com.lastwave.app.R.string.home_section_taste_strip_sub),
     DISCOVER_NEW_MUSIC("discover_new_music", com.lastwave.app.R.string.home_section_discover_title, com.lastwave.app.R.string.home_section_discover_sub),
@@ -542,7 +559,24 @@ class SettingsPreferences @Inject constructor(
     private val dataStore: DataStore<Preferences>,
     @ApplicationContext private val appContext: Context,
 ) {
+    internal suspend fun claimPlayNextTip(): Boolean {
+        var claimed = false
+        dataStore.edit { prefs ->
+            val seen = prefs[Keys.PLAY_NEXT_TIPS] ?: 0
+            if (seen < PLAY_NEXT_TIP_LIMIT) {
+                prefs[Keys.PLAY_NEXT_TIPS] = seen + 1
+                claimed = true
+            }
+        }
+        return claimed
+    }
+
+    internal suspend fun dismissPlayNextTip() {
+        dataStore.edit { it[Keys.PLAY_NEXT_TIPS] = PLAY_NEXT_TIP_LIMIT }
+    }
+
     private object Keys {
+        val PLAY_NEXT_TIPS = intPreferencesKey("lw_play_next_tip_impressions")
         val DYNAMIC_NOW_PLAYING = booleanPreferencesKey("lw_dynamic_now_playing")
         val USE_CUSTOM_FONT = booleanPreferencesKey("lw_use_custom_font")
         val APP_FONT = stringPreferencesKey("lw_app_font")
@@ -558,11 +592,13 @@ class SettingsPreferences @Inject constructor(
         val CELLULAR_STREAMING_QUALITY = intPreferencesKey("lw_cellular_streaming_quality")
         val DOWNLOAD_QUALITY = intPreferencesKey("lw_download_quality")
         val MUSIC_ENHANCER = booleanPreferencesKey("lw_music_enhancer")
+        val SPATIALISATION = booleanPreferencesKey("lw_spatialisation")
         val CLARITY_PRESET = intPreferencesKey("lw_clarity_preset")
         val CLARITY_ATMOS_BYPASS = booleanPreferencesKey("lw_clarity_atmos_bypass")
         val BIT_PERFECT_ENABLED = booleanPreferencesKey("lw_bit_perfect_enabled")
         val DSD_OUTPUT_MODE = stringPreferencesKey("lw_dsd_output_mode")
         val WORD_BY_WORD_LYRICS = booleanPreferencesKey("lw_word_by_word_lyrics")
+        val ESTIMATED_WORD_BY_WORD_LYRICS = booleanPreferencesKey("lw_estimated_word_by_word_lyrics")
         val CONTRIBUTE_LYRICS = booleanPreferencesKey("lw_contribute_lyrics")
         val LYRICS_PROVIDER = stringPreferencesKey("lw_lyrics_provider")
         val RECOMMENDATION_SOURCE = stringPreferencesKey("lw_recommendation_source")
@@ -587,6 +623,7 @@ class SettingsPreferences @Inject constructor(
         val KEEP_LYRICS_SCREEN_AWAKE = booleanPreferencesKey("lw_keep_lyrics_screen_awake")
         val LYRICS_BUTTONS_AUTO_HIDE_SECONDS = intPreferencesKey("lw_lyrics_buttons_auto_hide_seconds")
         val TRANSLATION_LANGUAGE = stringPreferencesKey("lw_translation_language")
+        val ALWAYS_ROMANIZE_LYRICS = booleanPreferencesKey("lw_always_romanize_lyrics")
         val DOWNLOAD_LYRICS = booleanPreferencesKey("lw_download_lyrics")
         val AUTO_SAVE_LIKED_ON_PLAY = booleanPreferencesKey("lw_auto_save_liked_on_play")
         val AUTO_SAVE_LIKED_QUALITY = intPreferencesKey("lw_auto_save_liked_quality")
@@ -610,6 +647,7 @@ class SettingsPreferences @Inject constructor(
         val MINI_PLAYER_TIMELINE_ENABLED = booleanPreferencesKey("lw_mini_player_timeline_enabled")
         val NOW_PLAYING_MINI_LYRICS_ENABLED = booleanPreferencesKey("lw_now_playing_mini_lyrics_enabled")
         val MUSIC_VIDEO_ENABLED = booleanPreferencesKey("lw_music_video_enabled")
+        val SHOW_SONG_VIDEO_SWITCH = booleanPreferencesKey("lw_show_song_video_switch")
         val MUSIC_VIDEO_FULL_BLEED = booleanPreferencesKey("lw_music_video_full_bleed")
         val NOW_PLAYING_DESIGN = stringPreferencesKey("lw_now_playing_design")
         val SHOW_AUTO_EQ_IN_VOLUME_PANEL = booleanPreferencesKey("lw_show_auto_eq_in_volume_panel")
@@ -620,6 +658,7 @@ class SettingsPreferences @Inject constructor(
         val YT_MUSIC_SECTIONS_ORDER = stringPreferencesKey("lw_yt_music_sections_order")
         val HOME_SECTIONS_ORDER = stringPreferencesKey("lw_home_sections_order")
         val PINNED_HOME_SECTIONS = stringSetPreferencesKey("lw_pinned_home_sections")
+        val HOME_SECTIONS_DEFAULTS_V2_APPLIED = booleanPreferencesKey("lw_home_sections_defaults_v2_applied")
         val ADDON_URL = stringPreferencesKey("lw_addon_url")
         val ADDON_NAME = stringPreferencesKey("lw_addon_name")
         val ADDON_ENABLED = booleanPreferencesKey("lw_addon_enabled")
@@ -704,16 +743,19 @@ class SettingsPreferences @Inject constructor(
                 miniPlayerTimelineEnabled = p.readSafely(Keys.MINI_PLAYER_TIMELINE_ENABLED) ?: false,
                 nowPlayingMiniLyricsEnabled = p.readSafely(Keys.NOW_PLAYING_MINI_LYRICS_ENABLED) ?: false,
                 musicVideoEnabled = p.readSafely(Keys.MUSIC_VIDEO_ENABLED) ?: true,
+                showSongVideoSwitch = p.readSafely(Keys.SHOW_SONG_VIDEO_SWITCH) ?: true,
                 musicVideoFullBleed = p.readSafely(Keys.MUSIC_VIDEO_FULL_BLEED) ?: false,
                 nowPlayingDesign = NowPlayingDesign.fromId(p.readSafely(Keys.NOW_PLAYING_DESIGN)),
                 showAutoEqInVolumePanel = p.readSafely(Keys.SHOW_AUTO_EQ_IN_VOLUME_PANEL) ?: true,
                 isStudioMasterClarityEnabled = p.readSafely(Keys.MUSIC_ENHANCER) ?: true,
+                spatialisation = p.readSafely(Keys.SPATIALISATION) ?: false,
                 // Clarity is a single on/off again: always the Reference curve, never bypassed on spatial.
                 clarityPreset = 0,
                 clarityAtmosBypass = false,
                 isBitPerfectEnabled = p.readSafely(Keys.BIT_PERFECT_ENABLED) ?: false,
                 dsdOutputMode = DsdOutputMode.fromId(p.readSafely(Keys.DSD_OUTPUT_MODE)),
                 wordByWordLyrics = p.readSafely(Keys.WORD_BY_WORD_LYRICS) ?: true,
+                estimatedWordByWordLyrics = p.readSafely(Keys.ESTIMATED_WORD_BY_WORD_LYRICS) ?: true,
                 contributeLyrics = p.readSafely(Keys.CONTRIBUTE_LYRICS) ?: true,
                 lyricsProvider = LyricsProvider.fromId(p.readSafely(Keys.LYRICS_PROVIDER)),
                 recommendationSource = RecommendationSource.fromId(p.readSafely(Keys.RECOMMENDATION_SOURCE)),
@@ -746,6 +788,7 @@ class SettingsPreferences @Inject constructor(
                 lyricsButtonsAutoHideSeconds =
                     sanitizeLyricsButtonsAutoHideSeconds(p.readSafely(Keys.LYRICS_BUTTONS_AUTO_HIDE_SECONDS)),
                 translationLanguage = p.readSafely(Keys.TRANSLATION_LANGUAGE)?.trim().orEmpty(),
+                alwaysRomanizeLyrics = p.readSafely(Keys.ALWAYS_ROMANIZE_LYRICS) ?: false,
                 downloadLyrics = p.readSafely(Keys.DOWNLOAD_LYRICS) ?: true,
                 autoSaveLikedOnPlay = p.readSafely(Keys.AUTO_SAVE_LIKED_ON_PLAY) ?: false,
                 autoSaveLikedQuality = p.readSafely(Keys.AUTO_SAVE_LIKED_QUALITY)
@@ -760,7 +803,7 @@ class SettingsPreferences @Inject constructor(
                 downloadStructure = DownloadFolderStructure.fromId(p.readSafely(Keys.DOWNLOAD_STRUCTURE)),
                 useAlbumArtistForFolders = p.readSafely(Keys.USE_ALBUM_ARTIST_FOLDERS) ?: true,
                 primaryArtistOnly = p.readSafely(Keys.PRIMARY_ARTIST_ONLY) ?: true,
-                hiddenHomeSections = p.readSafely(Keys.HIDDEN_HOME_SECTIONS) ?: emptySet(),
+                hiddenHomeSections = p.readSafely(Keys.HIDDEN_HOME_SECTIONS) ?: DEFAULT_HIDDEN_HOME_SECTIONS,
                 ytMusicHiddenSections = p.readSafely(Keys.YT_MUSIC_HIDDEN_SECTIONS) ?: emptySet(),
                 ytMusicSectionsOrder = p.readSafely(Keys.YT_MUSIC_SECTIONS_ORDER)?.split("|||")?.filter { it.isNotBlank() } ?: emptyList(),
                 homeSectionsOrder = p.readSafely(Keys.HOME_SECTIONS_ORDER)?.split("|||")?.filter { it.isNotBlank() } ?: emptyList(),
@@ -1144,6 +1187,13 @@ class SettingsPreferences @Inject constructor(
         }
     }
 
+    suspend fun setSpatialisation(enabled: Boolean) {
+        dataStore.edit {
+            it[Keys.SPATIALISATION] = enabled
+            if (enabled) it[Keys.BIT_PERFECT_ENABLED] = false
+        }
+    }
+
     suspend fun setSystemEffectsMode(enabled: Boolean) {
         dataStore.edit { it[Keys.SYSTEM_EFFECTS_MODE] = enabled }
     }
@@ -1154,6 +1204,10 @@ class SettingsPreferences @Inject constructor(
 
     suspend fun setShowAutoEqInVolumePanel(enabled: Boolean) {
         dataStore.edit { it[Keys.SHOW_AUTO_EQ_IN_VOLUME_PANEL] = enabled }
+    }
+
+    suspend fun setShowSongVideoSwitch(enabled: Boolean) {
+        dataStore.edit { it[Keys.SHOW_SONG_VIDEO_SWITCH] = enabled }
     }
 
     suspend fun setMusicVideoFullBleed(enabled: Boolean) {
@@ -1189,7 +1243,10 @@ class SettingsPreferences @Inject constructor(
     }
 
     suspend fun setBitPerfectEnabled(enabled: Boolean) {
-        dataStore.edit { it[Keys.BIT_PERFECT_ENABLED] = enabled }
+        dataStore.edit {
+            it[Keys.BIT_PERFECT_ENABLED] = enabled
+            if (enabled) it[Keys.SPATIALISATION] = false
+        }
     }
 
     suspend fun setDsdOutputMode(mode: DsdOutputMode) {
@@ -1198,6 +1255,10 @@ class SettingsPreferences @Inject constructor(
 
     suspend fun setWordByWordLyrics(enabled: Boolean) {
         dataStore.edit { it[Keys.WORD_BY_WORD_LYRICS] = enabled }
+    }
+
+    suspend fun setEstimatedWordByWordLyrics(enabled: Boolean) {
+        dataStore.edit { it[Keys.ESTIMATED_WORD_BY_WORD_LYRICS] = enabled }
     }
 
     suspend fun setContributeLyrics(enabled: Boolean) {
@@ -1363,6 +1424,10 @@ class SettingsPreferences @Inject constructor(
         dataStore.edit { it[Keys.TRANSLATION_LANGUAGE] = language.trim() }
     }
 
+    suspend fun setAlwaysRomanizeLyrics(enabled: Boolean) {
+        dataStore.edit { it[Keys.ALWAYS_ROMANIZE_LYRICS] = enabled }
+    }
+
     suspend fun setDownloadLyrics(enabled: Boolean) {
         dataStore.edit { it[Keys.DOWNLOAD_LYRICS] = enabled }
     }
@@ -1407,13 +1472,13 @@ class SettingsPreferences @Inject constructor(
     suspend fun setHomeSectionVisible(id: String, visible: Boolean) {
         if (HomeSection.entries.none { it.id == id }) return
         dataStore.edit { prefs ->
-            val current = prefs.readSafely(Keys.HIDDEN_HOME_SECTIONS) ?: emptySet()
+            val current = prefs.readSafely(Keys.HIDDEN_HOME_SECTIONS) ?: DEFAULT_HIDDEN_HOME_SECTIONS
             prefs[Keys.HIDDEN_HOME_SECTIONS] = if (visible) current - id else current + id
         }
     }
 
     suspend fun showAllHomeSections() {
-        dataStore.edit { it.remove(Keys.HIDDEN_HOME_SECTIONS) }
+        dataStore.edit { it[Keys.HIDDEN_HOME_SECTIONS] = emptySet() }
     }
 
     suspend fun saveYtMusicSections(order: List<String>, hidden: Set<String>) {
@@ -1465,9 +1530,22 @@ class SettingsPreferences @Inject constructor(
                 val current = prefs.readSafely(Keys.YT_MUSIC_HIDDEN_SECTIONS) ?: emptySet()
                 prefs[Keys.YT_MUSIC_HIDDEN_SECTIONS] = current + ytName
             } else {
-                val current = prefs.readSafely(Keys.HIDDEN_HOME_SECTIONS) ?: emptySet()
+                val current = prefs.readSafely(Keys.HIDDEN_HOME_SECTIONS) ?: DEFAULT_HIDDEN_HOME_SECTIONS
                 prefs[Keys.HIDDEN_HOME_SECTIONS] = current + sectionKey
             }
+        }
+    }
+
+    /** Applies updated Home section defaults once after update; user changes afterward persist. */
+    suspend fun applyHomeSectionDefaultsIfNeeded() {
+        dataStore.edit { prefs ->
+            if (prefs[Keys.HOME_SECTIONS_DEFAULTS_V2_APPLIED] == true) return@edit
+            prefs.remove(Keys.HOME_SECTIONS_ORDER)
+            prefs.remove(Keys.PINNED_HOME_SECTIONS)
+            prefs.remove(Keys.YT_MUSIC_SECTIONS_ORDER)
+            prefs.remove(Keys.YT_MUSIC_HIDDEN_SECTIONS)
+            prefs[Keys.HIDDEN_HOME_SECTIONS] = DEFAULT_HIDDEN_HOME_SECTIONS
+            prefs[Keys.HOME_SECTIONS_DEFAULTS_V2_APPLIED] = true
         }
     }
 
@@ -1573,3 +1651,5 @@ class SettingsPreferences @Inject constructor(
         else -> null
     }
 }
+
+private const val PLAY_NEXT_TIP_LIMIT = 5

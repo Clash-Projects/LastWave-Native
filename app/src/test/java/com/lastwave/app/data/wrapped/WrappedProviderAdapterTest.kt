@@ -8,6 +8,8 @@ import com.lastwave.app.ui.wrapped.data.toWrappedStats
 import com.lastwave.app.data.local.SessionPreferences
 import com.lastwave.app.data.local.db.ListeningHistoryDao
 import com.lastwave.app.data.local.db.ListeningHistoryEntity
+import com.lastwave.app.data.local.db.listeningEventId
+import com.lastwave.app.data.local.db.listeningTrackKey
 import com.lastwave.app.data.local.db.SongPlayStatsDao
 import com.lastwave.app.data.local.db.SongPlayStatsEntity
 import com.lastwave.app.data.network.LastFmApiService
@@ -24,12 +26,18 @@ import io.mockk.mockk
 import java.io.File
 import java.time.ZoneId
 import java.time.ZonedDateTime
+import java.util.concurrent.atomic.AtomicBoolean
 import kotlin.coroutines.CoroutineContext
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeout
 import okhttp3.Interceptor
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
@@ -200,6 +208,82 @@ class WrappedProviderAdapterTest {
     }
 
     @Test
+    fun listenBrainzFetchAndSaveUseCanonicalImportIdentityAndPreserveRepeatsAcrossServers() = runTest {
+        val zone = ZoneId.of("UTC")
+        val firstSec = ZonedDateTime.of(2026, 5, 10, 15, 0, 0, 0, zone).toInstant().epochSecond
+        val timestamps = listOf(firstSec * 1_000L, (firstSec - 60L) * 1_000L)
+        val period = WrappedListeningPeriod.forYear(2026, zone, (firstSec + 600L) * 1_000L)
+        val account = ScrobblerAccount("tok", "MiXeDUser", " HTTPS://BRAINZ.EXAMPLE/ ")
+        val accounts = listOf(account, account.copy(server = "https://other-brainz.example/"))
+        val canonicalAccounts = listOf("https://brainz.example|mixeduser", "https://other-brainz.example|mixeduser")
+        val seenUrls = mutableListOf<String>()
+        val http = OkHttpClient.Builder().addInterceptor { chain ->
+            val request = chain.request()
+            seenUrls += request.url.toString()
+            OkResponse.Builder()
+                .request(request)
+                .protocol(Protocol.HTTP_1_1)
+                .code(200)
+                .message("OK")
+                .body(
+                    """
+                    {"payload":{"listens":[
+                      {"listened_at":$firstSec,"track_metadata":{"track_name":"Repeat Song","artist_name":"Artist"}},
+                      {"listened_at":${firstSec - 60L},"track_metadata":{"track_name":"Repeat Song","artist_name":"Artist"}}
+                    ]}}
+                    """.trimIndent().toResponseBody("application/json".toMediaType()),
+                )
+                .build()
+        }.build()
+        val dataStore = PreferenceDataStoreFactory.create { File(tempFolder.newFolder(), "prefs.preferences_pb") }
+        val extraPrefs = ExtraScrobblerPreferences(dataStore)
+        val batches = mutableListOf<List<ListeningHistoryEntity>>()
+        val dao = mockk<ListeningHistoryDao>(relaxed = true)
+        coEvery { dao.insertNewListensTransaction(capture(batches)) } answers {
+            firstArg<List<ListeningHistoryEntity>>().size
+        }
+        val adapters = buildAdapters(
+            listenBrainzClient = ListenBrainzClient(http, extraPrefs),
+            extraPrefs = extraPrefs,
+            historyDao = dao,
+        )
+        val key = listeningTrackKey("Repeat Song", "Artist")
+        val fetchedIds = mutableListOf<String>()
+        for ((index, currentAccount) in accounts.withIndex()) {
+            val sourceAccount = canonicalAccounts[index]
+            val result = adapters.fetchListenBrainzHistory(period, currentAccount, emptyList())
+
+            assertThat(result.coverage.completeness).isEqualTo(SourceCompleteness.COMPLETE)
+            assertThat(result.events.map { it.sourceAccount }).containsExactly(sourceAccount, sourceAccount)
+            assertThat(result.events.map { it.listenedAtMillis }).containsExactlyElementsIn(timestamps)
+            assertThat(result.events.map { it.sourceEventId }).containsExactlyElementsIn(
+                timestamps.map { "lb|$sourceAccount|$it|$key" },
+            )
+            fetchedIds += result.events.map { it.sourceEventId }
+            assertThat(adapters.saveRemoteToLocal(period, result.events)).isEqualTo(2)
+        }
+
+        assertThat(seenUrls).containsExactlyElementsIn(accounts.indices.map { index ->
+            "${canonicalAccounts[index].substringBefore('|')}/1/user/MiXeDUser/listens?count=1000&max_ts=${period.effectiveEndExclusiveEpochSec}"
+        }).inOrder()
+        assertThat(fetchedIds.distinct()).hasSize(4)
+        assertThat(batches).hasSize(2)
+        for ((index, rows) in batches.withIndex()) {
+            val sourceAccount = canonicalAccounts[index]
+            assertThat(rows.map { it.source }).containsExactly("listenbrainz", "listenbrainz")
+            assertThat(rows.map { it.sourceAccount }).containsExactly(sourceAccount, sourceAccount)
+            assertThat(rows.map { it.listenedAtMillis }).containsExactlyElementsIn(timestamps)
+            assertThat(rows.map { it.trackKey }).containsExactly(key, key)
+            // Recent-track and export imports use this exact persisted identity convention.
+            assertThat(rows.map { it.eventId }).containsExactlyElementsIn(timestamps.map {
+                listeningEventId("listenbrainz", sourceAccount, it, key)
+            })
+        }
+        assertThat(batches.flatten().map { it.eventId }.distinct()).hasSize(4)
+        coVerify(exactly = 2) { dao.insertNewListensTransaction(any()) }
+    }
+
+    @Test
     fun libreFmUnavailableEndpointDegradesCleanlyAndDoesNotPropagateFailure() = runTest {
         val period = WrappedListeningPeriod.forYear(2026, ZoneId.of("UTC"), ZonedDateTime.of(2026, 8, 1, 0, 0, 0, 0, ZoneId.of("UTC")).toInstant().toEpochMilli())
         val dataStore = PreferenceDataStoreFactory.create { File(tempFolder.newFolder(), "lf.preferences_pb") }
@@ -321,6 +405,132 @@ class WrappedProviderAdapterTest {
         currentAccountSig = "lfm=bob|lb=|lf="
         repo.loadOrBuild()
         coVerify(exactly = 3) { sourceAdapters.fetchLastFmHistory(any(), any()) }
+    }
+
+    @Test
+    fun takeoutHistorySuppliesVideoIdsAndProvenanceWithoutLegacyPlayStats() = runTest {
+        val period = WrappedListeningPeriod.forYear(2026, ZoneId.of("UTC"), 1_780_000_000_000L)
+        val title = "Ｆｕｌｌｗｉｄｔｈ Song"
+        val artist = "Test Artist"
+        val key = listeningTrackKey(title, artist)
+        val takeout = ListeningHistoryEntity(
+            eventId = "takeout-1", trackKey = key, title = title, artist = artist,
+            listenedAtMillis = period.startInclusiveMs + 10_000L,
+            source = "google_takeout", videoId = "aB_12-cD345",
+        )
+        val history = listOf(
+            takeout.copy(eventId = "local-1", source = "local", videoId = " "),
+            takeout,
+            takeout.copy(eventId = "takeout-2", videoId = "Zz_98-xY765"),
+            takeout.copy(eventId = "lastfm-1", source = "lastfm", videoId = null),
+            takeout.copy(eventId = "librefm-1", source = "librefm", videoId = null),
+            takeout.copy(eventId = "listenbrainz-1", source = "listenbrainz", videoId = null),
+            takeout.copy(eventId = "other-1", source = "other_import", videoId = null),
+        )
+        val load = buildAdapters(history = history).loadLocalHistory(period)
+        val events = (load.localEvents + load.dbImportedListenBrainzEvents).associateBy { it.sourceEventId }
+
+        assertThat(events["takeout-1"]?.videoId).isEqualTo("aB_12-cD345")
+        assertThat(events["takeout-2"]?.videoId).isEqualTo("Zz_98-xY765")
+        assertThat(events["takeout-1"]?.source).isEqualTo(WrappedSourceId.LOCAL)
+        assertThat(events["takeout-1"]?.sourceAccount).isEmpty()
+        assertThat(events["takeout-1"]?.importProvenance).isEqualTo("room_google_takeout")
+        assertThat(events["local-1"]?.videoId).isEqualTo("aB_12-cD345")
+        assertThat(events["local-1"]?.importProvenance).isEqualTo("room_local")
+        assertThat(events["other-1"]?.importProvenance).isEqualTo("room_local")
+        assertThat(events["lastfm-1"]?.importProvenance).isEqualTo("room_lastfm")
+        assertThat(events["librefm-1"]?.importProvenance).isEqualTo("room_librefm")
+        assertThat(events["listenbrainz-1"]?.importProvenance).isEqualTo("room_listenbrainz")
+        assertThat(load.videoIdByTrackKey[key]).isEqualTo("aB_12-cD345")
+        val normalizedKey = WrappedIdentityResolver.resolve(title, artist).metadataTrackKey
+        assertThat(load.videoIdByTrackKey[normalizedKey]).isEqualTo("aB_12-cD345")
+    }
+
+    @Test
+    fun historyVideoIdTakesPriorityOverLegacyStatsVideoId() = runTest {
+        val period = WrappedListeningPeriod.forYear(2026, ZoneId.of("UTC"), 1_780_000_000_000L)
+        val row = ListeningHistoryEntity(
+            eventId = "takeout", trackKey = "song|artist", title = "Song", artist = "Artist",
+            listenedAtMillis = period.startInclusiveMs + 10_000L,
+            source = "google_takeout", videoId = "aB_12-cD345",
+        )
+        val stats = SongPlayStatsEntity(
+            trackKey = row.trackKey, title = row.title, artist = row.artist, videoId = "Zz_98-xY765",
+        )
+        val load = buildAdapters(history = listOf(row), stats = listOf(stats)).loadLocalHistory(period)
+        assertThat(load.localEvents.single().videoId).isEqualTo(row.videoId)
+        assertThat(load.videoIdByTrackKey[row.trackKey]).isEqualTo(row.videoId)
+    }
+
+    @Test
+    fun clearCacheDoesNotWaitForInFlightRebuildOrAllowItToRepublishStaleSnapshot() = runTest {
+        val dir = tempFolder.newFolder("wrapped_clear_during_build")
+        val ctx = mockk<Context>(relaxed = true).also { every { it.filesDir } returns dir }
+        val ts = ZonedDateTime.of(WrappedListeningPeriod.DEFAULT_WRAPPED_YEAR, 3, 15, 12, 0, 0, 0, ZoneId.systemDefault())
+            .toInstant().toEpochMilli()
+        val event = RawWrappedEvent(
+            source = WrappedSourceId.LOCAL, sourceEventId = "before-import", title = "Existing Song",
+            artist = "Artist", listenedAtMillis = ts, measuredDurationMs = 180_000L,
+        )
+        val currentEvents = MutableStateFlow(listOf(event))
+        val pauseNextBuild = AtomicBoolean(false)
+        val buildStarted = CompletableDeferred<Unit>()
+        val resumeBuild = CompletableDeferred<Unit>()
+        val sourceAdapters = mockk<WrappedSourceAdapters>(relaxed = true)
+        coEvery { sourceAdapters.loadConnectedAccounts() } returns WrappedSourceAdapters.ConnectedAccountsSnapshot(
+            lastFmSession = SessionData(), listenBrainzAccount = ScrobblerAccount(), libreFmAccount = ScrobblerAccount(),
+        )
+        coEvery { sourceAdapters.loadLocalHistory(any()) } coAnswers {
+            val captured = currentEvents.value
+            if (pauseNextBuild.compareAndSet(true, false)) {
+                buildStarted.complete(Unit)
+                resumeBuild.await()
+            }
+            WrappedLocalLoad(captured, emptyList(), emptyMap(), emptyMap(), emptyMap(), "rev-${captured.size}")
+        }
+        coEvery { sourceAdapters.fetchLastFmHistory(any(), any()) } returns WrappedProviderFetchResult(
+            WrappedSourceId.LASTFM, emptyList(), WrappedSourceCoverage(WrappedSourceId.LASTFM, SourceCompleteness.NOT_CONNECTED),
+        )
+        coEvery { sourceAdapters.fetchListenBrainzHistory(any(), any(), any()) } returns WrappedProviderFetchResult(
+            WrappedSourceId.LISTENBRAINZ, emptyList(), WrappedSourceCoverage(WrappedSourceId.LISTENBRAINZ, SourceCompleteness.NOT_CONNECTED),
+        )
+        coEvery { sourceAdapters.fetchLibreFmHistory(any(), any()) } returns WrappedProviderFetchResult(
+            WrappedSourceId.LIBREFM, emptyList(), WrappedSourceCoverage(WrappedSourceId.LIBREFM, SourceCompleteness.NOT_CONNECTED),
+        )
+        val genre = mockk<WrappedGenreAggregator>(relaxed = true)
+        coEvery { genre.aggregateTopGenre(any(), any(), any(), any(), any(), any()) } returns
+            WrappedGenreResult("Indie", 1, 1, 1.0, WrappedGenreMethod.UNIFIED_TRACKS, WrappedGenreScope.ANNUAL)
+        val artwork = mockk<WrappedArtworkPreparer>(relaxed = true)
+        coEvery { artwork.enrichSnapshotVisuals(any()) } answers { firstArg() }
+        val repo = WrappedRepository(ctx, sourceAdapters, genre, artwork)
+        val cache = File(dir, "wrapped_snapshot_cache_v1.json")
+        assertThat(repo.loadOrBuild().totalQualifyingPlays).isEqualTo(1)
+        assertThat(cache.exists()).isTrue()
+
+        pauseNextBuild.set(true)
+        val rebuilding = async { repo.loadOrBuild(forceRefresh = true) }
+        buildStarted.await()
+        currentEvents.value = listOf(event, event.copy(
+            sourceEventId = "takeout-import", title = "Imported Song", listenedAtMillis = ts + 300_000L,
+            videoId = "aB_12-cD345", importProvenance = "room_google_takeout",
+        ))
+        try {
+            // The timeout uses a real dispatcher: invalidation must finish while the build stays paused.
+            withContext(Dispatchers.Default) { withTimeout(5_000L) { repo.clearCache() } }
+            assertThat(cache.exists()).isFalse()
+        } finally {
+            resumeBuild.complete(Unit)
+        }
+        assertThat(rebuilding.await().totalQualifyingPlays).isEqualTo(1)
+        assertThat(cache.exists()).isFalse()
+
+        // The original instance must not reuse stale memory; a cold instance must see only fresh disk data.
+        val fresh = repo.loadOrBuild()
+        assertThat(fresh.totalQualifyingPlays).isEqualTo(2)
+        assertThat(fresh.topTracks.single { it.title == "Imported Song" }.videoId).isEqualTo("aB_12-cD345")
+        val cold = WrappedRepository(ctx, sourceAdapters, genre, artwork).loadOrBuild()
+        assertThat(cold.totalQualifyingPlays).isEqualTo(2)
+        coVerify(exactly = 3) { sourceAdapters.loadLocalHistory(any()) }
     }
 
     @Test
@@ -699,11 +909,11 @@ class WrappedProviderAdapterTest {
         listenBrainzClient: ListenBrainzClient = mockk(relaxed = true),
         libreFmClient: LibreFmClient = mockk(relaxed = true),
         extraPrefs: ExtraScrobblerPreferences? = null,
+        historyDao: ListeningHistoryDao = mockk(relaxed = true),
     ): WrappedSourceAdapters {
         val resolvedExtraPrefs = extraPrefs ?: mockk<ExtraScrobblerPreferences>(relaxed = true).also {
             coEvery { it.current(any()) } returns ScrobblerAccount()
         }
-        val historyDao = mockk<ListeningHistoryDao>(relaxed = true)
         coEvery { historyDao.getInRange(any(), any()) } returns history
         val statsDao = mockk<SongPlayStatsDao>(relaxed = true)
         coEvery { statsDao.getAll() } returns stats

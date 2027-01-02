@@ -10,7 +10,10 @@ import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.every
 import io.mockk.mockk
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.joinAll
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.runTest
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -59,5 +62,32 @@ class TrackLikeControllerTest {
 
         assertThat(controller.toggle(download)).isTrue()
         coVerify { unliked.setLiked(any(), true) }
+    }
+
+    @Test
+    fun aQuickSecondTapUndoesTheFirstOne() = runTest {
+        val keys = MutableStateFlow(emptySet<String>())
+        val manager = mockk<LikedSongsManager> {
+            every { likedTrackKeys } returns keys
+            coEvery { setLiked(any(), any()) } answers {
+                secondArg<Boolean>().also { keys.value = if (it) setOf("crawling|linkin park") else emptySet() }
+            }
+        }
+        var fileLiked = false
+        val files = mockk<LocalOfflineRepository> {
+            every { likedUrls } returns MutableStateFlow(emptySet())
+            every { isLiked(any()) } answers { fileLiked }
+            coEvery { setLiked(any(), any()) } answers { fileLiked = secondArg() }
+        }
+        // The first tap is still looking the download up when the second one arrives.
+        coEvery { downloads.findByTitleAndArtist(any(), any()) } coAnswers { delay(100); mockk<DownloadedTrackEntity>() }
+        val controller = TrackLikeController(manager, files, mockk(relaxed = true), downloads, backgroundScope)
+
+        val first = launch { controller.setLiked(download, true) }
+        val second = launch { controller.toggle(download) }
+        joinAll(first, second)
+
+        assertThat(fileLiked).isFalse()
+        assertThat(keys.value).isEmpty()
     }
 }

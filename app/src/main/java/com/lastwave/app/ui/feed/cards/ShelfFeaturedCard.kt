@@ -1,5 +1,7 @@
 package com.lastwave.app.ui.feed.cards
 
+import com.lastwave.app.playback.PlayableTrack
+import com.lastwave.app.ui.skin.SkinCornerShape
 import android.animation.ValueAnimator
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.LinearOutSlowInEasing
@@ -10,8 +12,8 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.MoreVert
 import androidx.compose.material.icons.rounded.MusicNote
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
+import com.lastwave.app.ui.theme.ThemedIcon as Icon
+import com.lastwave.app.ui.theme.ThemedIconButton as IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
@@ -51,6 +53,7 @@ fun ShelfFeaturedCard(
     fallbackIcon: ImageVector = Icons.Rounded.MusicNote,
     cardWidth: Dp = 330.dp,
     isVisible: Boolean = true,
+    queueTrack: (() -> PlayableTrack)? = null,
 ) {
     val context = LocalContext.current
     val inspection = LocalInspectionMode.current
@@ -67,9 +70,9 @@ fun ShelfFeaturedCard(
         }
     }
     Box(
-        modifier.width(cardWidth).aspectRatio(1f).clip(RoundedCornerShape(8.dp))
+        modifier.width(cardWidth).aspectRatio(1f).clip(SkinCornerShape(8.dp))
             .background(MaterialTheme.colorScheme.surfaceContainerHigh)
-            .cardPressable(onClick = onClick, onLongClick = onLongClick)
+            .cardPressable(onClick = onClick, onLongClick = onLongClick, queueTrack = queueTrack)
             .semantics { contentDescription = "Play $title, $artist" },
     ) {
         Icon(fallbackIcon, null, Modifier.size(64.dp).align(Alignment.Center),

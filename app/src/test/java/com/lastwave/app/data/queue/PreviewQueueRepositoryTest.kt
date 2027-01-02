@@ -30,6 +30,24 @@ class PreviewQueueRepositoryTest {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val tracks = (1..40).map { PlayableTrack("Song $it", "Artist $it", videoId = "id$it") }
 
+    @Test fun editsAndAdvancementUpdateOneEntryUntilAnotherQueueStarts() = runBlocking<Unit> {
+        val repository = PreviewQueueRepository(context, scope)
+        repository.recordQueue(tracks.take(3), "Library", 0, "a")
+        val id = withTimeout(5000) { repository.previewQueues.first { it.isNotEmpty() }.single().id }
+        repository.recordQueue(tracks.take(4), "Library", 0, "a")
+        val inserted = listOf(tracks[0], tracks[4]) + tracks.subList(1, 4)
+        repository.recordQueue(inserted, "Library", 0, "a")
+        repository.recordQueue(inserted, "Library", 1, "a")
+        val live = withTimeout(5000) { repository.previewQueues.first { it.first().currentIndex == 1 } }.single()
+        assertThat(live.id).isEqualTo(id)
+        assertThat(live.tracks).containsExactlyElementsIn(inserted).inOrder()
+        repository.recordQueue(emptyList(), sessionId = "a")
+        repository.recordQueue(tracks.takeLast(4), "Library", 0, "b")
+        val history = withTimeout(5000) { repository.previewQueues.first { it.size == 2 } }
+        assertThat(history.last()).isEqualTo(live)
+        assertThat(history.first().id).isNotEqualTo(id)
+    }
+
     @Before fun setUp() { file.delete() }
     @After fun tearDown() {
         scope.cancel()

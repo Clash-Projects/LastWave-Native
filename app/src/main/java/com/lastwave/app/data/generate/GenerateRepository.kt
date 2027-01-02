@@ -60,6 +60,7 @@ class GenerateRepository @Inject constructor(
         artworkUrl = artworkUrl,
         url = "https://music.youtube.com/watch?v=$videoId",
         album = album,
+        isExplicit = isExplicit,
     )
 
     /**

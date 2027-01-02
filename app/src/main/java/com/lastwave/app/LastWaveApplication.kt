@@ -16,6 +16,7 @@ import coil.request.SuccessResult
 import com.lastwave.app.data.local.CacheStoragePolicy
 import com.lastwave.app.data.local.SettingsPreferences
 import com.lastwave.app.data.repository.ThemeRepository
+import com.lastwave.app.skincode.isIsolatedUid
 import com.lastwave.app.widget.WidgetUpdater
 import dagger.hilt.android.HiltAndroidApp
 import kotlinx.coroutines.CoroutineScope
@@ -45,11 +46,17 @@ class LastWaveApplication : Application(), ImageLoaderFactory {
     @Inject lateinit var discordPresenceManager: dagger.Lazy<com.lastwave.app.presence.DiscordPresenceManager>
     @Inject lateinit var appLocaleManager: dagger.Lazy<com.lastwave.app.util.AppLocaleManager>
     @Inject lateinit var settingsPreferences: SettingsPreferences
+    @Inject lateinit var skinLookSync: dagger.Lazy<com.lastwave.app.data.skin.SkinLookSync>
 
     @Volatile private var cacheTrackingImageLoader: ImageLoader? = null
     private val artworkCacheRefreshAt = AtomicLong(0L)
 
+    // The sandbox for skin code starts this class too, but owns no files, keys or network:
+    // nothing below may run there, dependency injection included.
+    private val inSandbox = isIsolatedUid(android.os.Process.myUid())
+
     override fun attachBaseContext(base: Context) {
+        if (inSandbox) return super.attachBaseContext(base)
         // Pin the selected locale before any component (providers, services,
         // widgets) can load resources with the wrong configuration.
         super.attachBaseContext(com.lastwave.app.util.AppLocaleManager.wrap(base))
@@ -67,9 +74,16 @@ class LastWaveApplication : Application(), ImageLoaderFactory {
         StartupTrail.mark("app.attach")
     }
 
+    @OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
     override fun onCreate() {
+        // Before super: that is where Hilt builds and injects the app's objects.
+        if (inSandbox) return
         super.onCreate()
         StartupTrail.mark("app.onCreate.start")
+        // Material crashed the app when a sheet or swipe row was drawn a frame before it knew its
+        // position (LASTWAVE-ANDROID-5DV). This draws it a frame later instead.
+        androidx.compose.material3.ComposeMaterial3Flags.isAnchoredDraggableComponentsStrictOffsetCheckEnabled = false
+        com.lastwave.app.data.local.FirstRun(this).initialize(this)
         // After Diagnostics (attachBaseContext): Sentry's crash handler chains to its recorder.
         runCatching { com.lastwave.app.diagnostics.SentryReporting.start(this) }
         runCatching { com.lastwave.app.util.AppVisibility.install(this) }
@@ -84,7 +98,7 @@ class LastWaveApplication : Application(), ImageLoaderFactory {
         // main thread. CanvasCache.init is idempotent and synchronized, and translation only
         // reads cacheDir later from a suspend call, so late assignment is safe.
         applicationScope.launch(Dispatchers.IO) {
-            runCatching { com.lastwave.app.data.canvas.CanvasCache.init(this@LastWaveApplication) }
+            if (!BuildConfig.ANDROID_TV) runCatching { com.lastwave.app.data.canvas.CanvasCache.init(this@LastWaveApplication) }
             // On-demand lyric translation/romanization keeps its bounded result
             // cache under the app cache directory so Android may reclaim it.
             runCatching { com.lastwave.app.data.lyrics.LyricsTranslation.cacheDir = cacheDir }
@@ -100,7 +114,10 @@ class LastWaveApplication : Application(), ImageLoaderFactory {
         // the saved icon's alias is enabled. No-op when already correct.
         applicationScope.launch(Dispatchers.IO) {
             runCatching { themeRepository.get().reconcileAppIcon() }
+            runCatching { settingsPreferences.applyHomeSectionDefaultsIfNeeded() }
         }
+        // Its own coroutine: it collects for as long as the app lives.
+        applicationScope.launch(Dispatchers.IO) { runCatching { skinLookSync.get() }.getOrNull()?.run() }
         applicationScope.launch(Dispatchers.IO) {
             // Hydrate saved heart keys immediately so Liked Songs show pink on first open.
             runCatching { likedSongsManager.get().hydrate() }
@@ -150,7 +167,7 @@ class LastWaveApplication : Application(), ImageLoaderFactory {
             runCatching { ytMusicHistorySyncManager.get().start() }
                 .onFailure { com.lastwave.app.diagnostics.AppLog.e("LastWaveStartup", "YT history sync startup disabled", it) }
         }
-        applicationScope.launch(Dispatchers.IO) {
+        if (!BuildConfig.ANDROID_TV) applicationScope.launch(Dispatchers.IO) {
             delay(OPTIONAL_STARTUP_DELAY_MS)
             runCatching { com.lastwave.app.data.newreleases.NewReleaseNotifications.schedule(this@LastWaveApplication) }
                 .onFailure { com.lastwave.app.diagnostics.AppLog.e("LastWaveStartup", "New release notifications unavailable", it) }
@@ -173,7 +190,7 @@ class LastWaveApplication : Application(), ImageLoaderFactory {
         // app is installed and signed in). Observes playback state only; it can
         // never affect audio delivery, and every failure stays contained here so
         // a missing Discord install cannot reach startup.
-        applicationScope.launch {
+        if (!BuildConfig.ANDROID_TV) applicationScope.launch {
             delay(OPTIONAL_STARTUP_DELAY_MS)
             runCatching { discordPresenceManager.get().start() }
                 .onFailure { com.lastwave.app.diagnostics.AppLog.e("LastWaveStartup", "Discord presence startup disabled", it) }
@@ -183,7 +200,7 @@ class LastWaveApplication : Application(), ImageLoaderFactory {
         // only consumes primary/onPrimary (every other role is fixed), so
         // dedupe on those — otherwise ANY DataStore settings change (pins,
         // toggles, font) rebuilt every placed widget.
-        applicationScope.launch(Dispatchers.IO) {
+        if (!BuildConfig.ANDROID_TV) applicationScope.launch(Dispatchers.IO) {
             delay(OPTIONAL_STARTUP_DELAY_MS)
             try {
                 themeRepository.get().uiState
@@ -223,6 +240,7 @@ class LastWaveApplication : Application(), ImageLoaderFactory {
     @Suppress("DEPRECATION")
     override fun onTrimMemory(level: Int) {
         super.onTrimMemory(level)
+        if (inSandbox) return
         if (level >= android.content.ComponentCallbacks2.TRIM_MEMORY_BACKGROUND) {
             applicationScope.launch {
                 runCatching { com.lastwave.app.data.music.potoken.BotGuardTokenGenerator.releaseForMemoryPressure() }

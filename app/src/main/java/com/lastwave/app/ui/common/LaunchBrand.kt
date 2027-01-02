@@ -1,6 +1,8 @@
 package com.lastwave.app.ui.common
 
+import android.content.Intent
 import android.os.Build
+import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.LinearEasing
@@ -10,7 +12,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.size
-import androidx.compose.material3.Icon
+import com.lastwave.app.ui.theme.ThemedIcon as Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -23,7 +25,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.runtime.withFrameNanos
@@ -73,7 +74,7 @@ internal fun launchBrandVisible(): Boolean = LocalLaunchBrand.current?.visible?.
 @Composable
 private fun LastWaveLogo(modifier: Modifier = Modifier) {
     Icon(
-        painter = painterResource(R.drawable.ic_launcher_logo),
+        painter = painterResource(R.drawable.ic_header_logo),
         contentDescription = null,
         tint = MaterialTheme.colorScheme.onSurface,
         modifier = modifier,
@@ -112,8 +113,20 @@ internal fun LastWaveBrand() {
     }
 }
 
+// Evaluated once per onCreate. A new task can start in an existing process.
+internal fun shouldAnimateLaunch(intent: Intent?, restored: Boolean) =
+    !restored && intent?.action == Intent.ACTION_MAIN && intent.hasCategory(Intent.CATEGORY_LAUNCHER) &&
+        intent.flags and (Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY or Intent.FLAG_ACTIVITY_BROUGHT_TO_FRONT) == 0
+
+internal fun splashGlyphSize(width: Float, height: Float, limit: Float, sdk: Int): Float {
+    // Android 12+ fits the vector's inner 2/3 inside the masked icon view.
+    val viewport = if (sdk >= 31) 1.5f else 1f
+    val side = minOf(width, height)
+    return if (side > 0f && side.isFinite()) minOf(side * viewport / 2f, limit) else limit
+}
+
 private const val MorphDuration = 300
-private const val FlightDuration = 650
+private const val FlightDuration = 500
 private val MorphEnd = MorphDuration.toFloat() / (MorphDuration + FlightDuration)
 
 private fun morphFraction(progress: Float) =
@@ -124,12 +137,15 @@ private fun flightFraction(progress: Float) =
 
 @Composable
 internal fun LaunchBrandHost(
+    animate: Boolean,
     splash: SplashScreenViewProvider?,
+    pending: Boolean,
+    onHandoff: () -> Unit,
     appIcon: AppIcon,
     hasHeader: Boolean,
     content: @Composable () -> Unit,
 ) {
-    val visible = rememberSaveable { mutableStateOf(true) }
+    val visible = remember { mutableStateOf(animate) }
     val launch = remember { LaunchBrandState(visible) }
     val progress = remember { Animatable(0f) }
     val background = MaterialTheme.colorScheme.background
@@ -138,57 +154,56 @@ internal fun LaunchBrandHost(
     val iconForeground = colorResource(appIcon.foregroundRes)
     val headerForeground = MaterialTheme.colorScheme.onSurface
     val glyph = painterResource(appIcon.logoRes)
+    val landingGlyph = painterResource(R.drawable.ic_header_logo)
     val glyphLayer = rememberGraphicsLayer()
-    val viewportScale = if (Build.VERSION.SDK_INT >= 31) 1.5f else 1f
+    val landingLayer = rememberGraphicsLayer()
     val splashIconSize = dimensionResource(androidx.core.splashscreen.R.dimen.splashscreen_icon_size_no_background)
-    val initialGlyphSize = with(LocalDensity.current) { splashIconSize.toPx() * viewportScale / 2f }
+    val initialGlyphSize = with(LocalDensity.current) { splashIconSize.toPx() / 2f }
     val home by rememberUpdatedState(hasHeader)
     var landOnHeader by remember { mutableStateOf(false) }
     var sourceBounds by remember { mutableStateOf<Rect?>(null) }
     var initialBounds by remember { mutableStateOf<Rect?>(null) }
 
-    DisposableEffect(splash, visible.value) {
+    val removeSplash = remember(splash) {
+        val removed = java.util.concurrent.atomic.AtomicBoolean()
+        val release: () -> Unit = { if (removed.compareAndSet(false, true)) splash?.remove() }
+        release
+    }
+    DisposableEffect(splash) {
         val provider = splash
-        val view = provider?.view
         if (provider != null && visible.value && progress.value == 0f) {
-            val icon = provider.iconView
-            if (icon.width > 0 && icon.height > 0) {
+            val icon = runCatching { provider.iconView }.getOrNull()
+            if (icon != null && icon.width > 0 && icon.height > 0 && icon.scaleX > 0 && icon.scaleY > 0) {
                 val location = IntArray(2)
                 icon.getLocationInWindow(location)
-                // Android 12+ expands a nonadaptive splash vector by 1.5 before masking.
-                val width = icon.width * viewportScale * icon.scaleX
-                val height = icon.height * viewportScale * icon.scaleY
+                val glyphSize = splashGlyphSize(icon.width * icon.scaleX, icon.height * icon.scaleY, initialGlyphSize, Build.VERSION.SDK_INT)
                 val center = Offset(
                     location[0] + icon.width * icon.scaleX / 2f,
                     location[1] + icon.height * icon.scaleY / 2f,
                 )
                 // ic_splash_logo puts the header glyph in the middle half of its viewport.
                 initialBounds = Rect(
-                    center - Offset(width / 4f, height / 4f),
-                    Size(width / 2f, height / 2f),
+                    center - Offset(glyphSize / 2f, glyphSize / 2f),
+                    Size(glyphSize, glyphSize),
                 )
             }
         }
-        // Hand off after Compose draws the measured artwork, independently of its frame clock.
-        val remove = Runnable { provider?.remove() }
-        val prepare = Runnable { view?.postOnAnimation(remove) }
-        if (visible.value && progress.value == 0f) view?.postOnAnimation(prepare) else provider?.remove()
-        onDispose {
-            view?.removeCallbacks(prepare)
-            view?.removeCallbacks(remove)
-            provider?.remove()
-        }
+        onDispose { removeSplash() }
     }
-    LaunchedEffect(Unit) {
-        if (!visible.value) return@LaunchedEffect
+    LaunchedEffect(pending, splash != null) {
+        if (pending || !visible.value) return@LaunchedEffect
         try {
+            // Draw the measured glyph under the platform view before removing that view.
             withFrameNanos { }
-            delay(750)
+            withFrameNanos { }
+            removeSplash()
+            delay(50)
             // A restored tab or deep link may never place the Home logo. Launch must still finish.
             landOnHeader = home && launch.targetBounds != null
             progress.animateTo(1f, tween(MorphDuration + FlightDuration, easing = LinearEasing))
         } finally {
             visible.value = false
+            onHandoff()
         }
     }
 
@@ -214,17 +229,18 @@ internal fun LaunchBrandHost(
                     Box(
                         Modifier.align(Alignment.Center).size(192.dp).onGloballyPositioned {
                             val bounds = Rect(it.positionInWindow(), it.size.toSize())
-                            sourceBounds = Rect(
-                                bounds.center - Offset(bounds.width / 4f, bounds.height / 4f),
-                                bounds.size / 2f,
-                            )
-                            // Warm starts may have no system splash view to measure.
+                            // The platform may report an empty icon or skip the exit callback.
+                            // Match its normalized viewport from the first frame in either case.
                             if (initialBounds == null) {
                                 initialBounds = Rect(
                                     bounds.center - Offset(initialGlyphSize / 2f, initialGlyphSize / 2f),
                                     Size(initialGlyphSize, initialGlyphSize),
                                 )
                             }
+                            sourceBounds = Rect(
+                                bounds.center - Offset(bounds.width / 4f, bounds.height / 4f),
+                                bounds.size / 2f,
+                            )
                         },
                     ) {
                         Box(
@@ -271,13 +287,32 @@ internal fun LaunchBrandHost(
                                 }
                             }.drawWithCache {
                                 glyphLayer.record(this, layoutDirection, size.toIntSize()) {
-                                    with(glyph) { draw(size) }
+                                    // Only the splash normalizes the custom marks' smaller ink bounds.
+                                    // Match ic_splash_logo_* while keeping the launcher vectors intact.
+                                    withTransform({
+                                        if (appIcon != AppIcon.DEFAULT) {
+                                            translate(-size.width * 0.736f / 108f, size.height * 0.984f / 108f)
+                                            scale(1.086f, 1.086f)
+                                        }
+                                    }) { with(glyph) { draw(size) } }
+                                }
+                                landingLayer.record(this, layoutDirection, size.toIntSize()) {
+                                    with(landingGlyph) { draw(size) }
                                 }
                                 onDrawBehind {
                                     glyphLayer.colorFilter = ColorFilter.tint(
                                         lerp(iconForeground, headerForeground, morphFraction(progress.value)),
                                     )
+                                    val landing = if (landOnHeader) {
+                                        ((flightFraction(progress.value) - 0.8f) * 5f).coerceIn(0f, 1f)
+                                    } else 0f
+                                    glyphLayer.alpha = 1f - landing
                                     drawLayer(glyphLayer)
+                                    if (landing > 0f) {
+                                        landingLayer.alpha = landing
+                                        landingLayer.colorFilter = ColorFilter.tint(headerForeground)
+                                        drawLayer(landingLayer)
+                                    }
                                 }
                             },
                         )

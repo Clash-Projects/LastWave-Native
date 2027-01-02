@@ -1,5 +1,16 @@
 package com.lastwave.app.ui.home
 
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.testTag
+import androidx.compose.runtime.mutableIntStateOf
+import com.lastwave.app.ui.common.roundedViewport
+import com.lastwave.app.ui.common.elasticEdges
+import com.lastwave.app.ui.theme.rememberBackdrop
+import com.lastwave.app.ui.theme.liquidGlassSource
+import com.lastwave.app.ui.theme.isLiquidGlassBackdropSupported
+import androidx.compose.runtime.ReadOnlyComposable
+import com.lastwave.app.ui.skin.SkinCornerShape
 import androidx.compose.foundation.border
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.Brush
@@ -54,17 +65,17 @@ import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
+import com.lastwave.app.ui.theme.ThemedTextButton as TextButton
 import com.lastwave.app.playback.toPlayableTrack
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.ui.text.style.TextOverflow
 import com.lastwave.app.ui.common.ArtworkImage
 import com.lastwave.app.ui.common.ExpressiveHeader
+import com.lastwave.app.ui.common.HeaderActionButton
 import com.lastwave.app.ui.common.HeaderActionIcon
 import com.lastwave.app.ui.common.safeHorizontalContentPadding
 import com.lastwave.app.ui.common.adaptiveContentWidth
@@ -78,7 +89,6 @@ import com.lastwave.app.ui.theme.BadgePillShape
 import com.lastwave.app.ui.theme.ExpressiveHeroShape
 import com.lastwave.app.ui.theme.ExpressivePillShape
 import com.lastwave.app.ui.theme.HeroInnerShape
-import com.lastwave.app.ui.theme.ListContainerShape
 import com.lastwave.app.ui.theme.NowPlayingCardShape
 import com.lastwave.app.ui.theme.StatPillShape
 import com.lastwave.app.ui.theme.TrackRowShape
@@ -124,8 +134,6 @@ import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.layout
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import com.lastwave.app.ui.shell.FloatingNavDefaults
 import coil.compose.SubcomposeAsyncImage
@@ -141,13 +149,12 @@ import kotlinx.coroutines.flow.map
 // row on every recomposition. Rows are the hottest path while scrolling, so
 // they must not allocate.
 
-internal val ListContainerShape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp)
-internal val TrackRowShape = RoundedCornerShape(18.dp)
-internal val NowPlayingCardShape = RoundedCornerShape(22.dp)
-internal val ArtworkShape = RoundedCornerShape(14.dp)
-internal val BadgePillShape = RoundedCornerShape(50)
-internal val StatPillShape = RoundedCornerShape(20.dp)
-internal val HeroInnerShape = RoundedCornerShape(24.dp)
+internal val TrackRowShape @Composable @ReadOnlyComposable get() = SkinCornerShape(18.dp)
+internal val NowPlayingCardShape @Composable @ReadOnlyComposable get() = SkinCornerShape(22.dp)
+internal val ArtworkShape @Composable @ReadOnlyComposable get() = SkinCornerShape(14.dp)
+internal val BadgePillShape @Composable @ReadOnlyComposable get() = SkinCornerShape(50)
+internal val StatPillShape @Composable @ReadOnlyComposable get() = SkinCornerShape(20.dp)
+internal val HeroInnerShape @Composable @ReadOnlyComposable get() = SkinCornerShape(24.dp)
 
 /**
  * Faithful port of home.html/home.js's layout, top to bottom:
@@ -174,8 +181,6 @@ fun HomeScreen(
     artistAlbumNavigator: com.lastwave.app.ui.navigation.ArtistAlbumNavigator = hiltViewModel<ArtistAlbumNavBridgeHome>().navigator,
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
-    val jamViewModel: com.lastwave.app.ui.jam.LastWaveJamViewModel = hiltViewModel()
-    var showJamSheet by remember { mutableStateOf(false) }
     val lifecycleOwner = LocalLifecycleOwner.current
 
     val visible = com.lastwave.app.ui.common.LocalAmbientAnimationsActive.current
@@ -185,20 +190,130 @@ fun HomeScreen(
         }
     }
 
+    val rows by viewModel.rows.collectAsStateWithLifecycle()
+    StatisticsScreen(uiState, rows, onOpenSettings, onOpenSearch, onOpenGenres, avatarUrl, viewModel, artistAlbumNavigator)
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+internal fun StatisticsScreen(
+    uiState: HomeUiState,
+    rows: List<HomeRow>,
+    onOpenSettings: () -> Unit,
+    onOpenSearch: () -> Unit,
+    onOpenGenres: () -> Unit,
+    avatarUrl: String?,
+    viewModel: HomeViewModel,
+    artistAlbumNavigator: com.lastwave.app.ui.navigation.ArtistAlbumNavigator,
+) {
+    val jamViewModel: com.lastwave.app.ui.jam.LastWaveJamViewModel = hiltViewModel()
+    var showJamSheet by remember { mutableStateOf(false) }
     var menuTrack by remember { mutableStateOf<HomeTrack?>(null) }
+
+    // Hoisted so the stats header can tell when the list is back at its top.
+    val listState = rememberLazyListState()
+    val statsCollapse = rememberStatsHeaderCollapse()
+    val statsScrollConnection = remember(statsCollapse, listState) { statsCollapse.connection(listState) }
+    val backdrop = if (!uiState.isLoading && isLiquidGlassBackdropSupported()) {
+        rememberBackdrop(MaterialTheme.colorScheme.background)
+    } else null
+
+    @Composable
+    fun StatsSummary() {
+        HeaderRow(
+            displayUsername = when {
+                uiState.username.isNotBlank() -> uiState.username
+                uiState.isLocalStatsMode -> "On this device"
+                else -> uiState.username
+            },
+            viewModel = viewModel,
+        )
+        val stats = uiState.stats
+        if (stats != null) {
+            // Honest label: local Room aggregates are plays, not global scrobbles.
+            val headlineLabel = if (uiState.isLocalStatsMode) "Plays" else "Scrobbles"
+            // Banner and card condense into one row as the list scrolls up,
+            // and open again when the list is scrolled back to its top.
+            CollapsingStatsHeader(
+                state = statsCollapse,
+                listState = listState,
+                expanded = {
+                    Column {
+                        StatsCard(
+                            scrobbles = stats.scrobbles,
+                            trackCount = stats.trackCount,
+                            artistCount = stats.artistCount,
+                            albumCount = stats.albumCount,
+                            headlineLabel = headlineLabel,
+                            onOpenGenres = onOpenGenres,
+                            modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 0.dp, bottom = 0.dp),
+                        )
+                    }
+                },
+                compact = {
+                    StatsCompactRow(
+                        scrobbles = stats.scrobbles,
+                        trackCount = stats.trackCount,
+                        artistCount = stats.artistCount,
+                        albumCount = stats.albumCount,
+                        headlineLabel = headlineLabel,
+                        onExpand = statsCollapse::expand,
+                        onOpenGenres = onOpenGenres,
+                        modifier = Modifier.padding(horizontal = 16.dp),
+                    )
+                },
+            )
+            Spacer(Modifier.height(12.dp))
+        }
+    }
+
+    @Composable
+    fun ListHeading() {
+        Column(Modifier.fillMaxWidth().padding(horizontal = 14.dp)) {
+            MixHeader(sortMode = uiState.sortMode, onSortModeChange = viewModel::setSortMode)
+        }
+
+        if (uiState.extraService != null || uiState.statsSource == HomeStatsSource.LOCAL) {
+            val message = uiState.error ?: uiState.notice
+            if (message != null) {
+                Row(
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(message, style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.weight(1f))
+                    if (uiState.error != null) TextButton(onClick = viewModel::refresh) { Text("Retry") }
+                }
+            }
+        }
+    }
 
     Scaffold(
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
         topBar = {
-            ExpressiveHeader(
-                title = stringResource(R.string.nav_stats),
-                actions = {
-                    HeaderActionIcon(Icons.Rounded.Search, "Search", onOpenSearch)
-                    SettingsHeaderButton(onClick = onOpenSettings) {
-                        ProfileAvatar(avatarUrl = avatarUrl, modifier = Modifier.size(38.dp))
+            Column {
+                ExpressiveHeader(
+                    title = stringResource(R.string.nav_stats),
+                    backdrop = backdrop,
+                    actions = {
+                        HeaderActionIcon(Icons.Rounded.Search, "Search", onOpenSearch)
+                        HeaderActionButton(
+                            label = stringResource(R.string.settings),
+                            onClick = onOpenSettings,
+                        ) {
+                            ProfileAvatar(avatarUrl = avatarUrl, modifier = Modifier.size(38.dp))
+                        }
+                    },
+                )
+                if (backdrop != null) {
+                    Column(
+                        Modifier.align(Alignment.CenterHorizontally).adaptiveContentWidth(maxWidth = 860.dp)
+                            .fillMaxWidth().background(MaterialTheme.colorScheme.background).safeHorizontalContentPadding(),
+                    ) {
+                        StatsSummary()
                     }
-                },
-            )
+                }
+            }
         },
     ) { scaffoldPadding ->
         if (uiState.isLoading) {
@@ -214,12 +329,9 @@ fun HomeScreen(
             return@Scaffold
         }
 
-        // Hoisted so the stats header can tell when the list is back at its top.
-        val listState = rememberLazyListState()
-        val statsCollapse = rememberStatsHeaderCollapse()
-        val statsScrollConnection = remember(statsCollapse, listState) { statsCollapse.connection(listState) }
         Box(
-            modifier = Modifier.fillMaxSize().padding(scaffoldPadding),
+            modifier = Modifier.fillMaxSize()
+                .padding(top = if (backdrop == null) scaffoldPadding.calculateTopPadding() else 0.dp),
             contentAlignment = Alignment.TopCenter,
         ) {
             Column(
@@ -229,53 +341,7 @@ fun HomeScreen(
                     .safeHorizontalContentPadding()
                     .nestedScroll(statsScrollConnection),
             ) {
-            HeaderRow(
-                displayUsername = when {
-                    uiState.username.isNotBlank() -> uiState.username
-                    uiState.isLocalStatsMode -> "On this device"
-                    else -> uiState.username
-                },
-                viewModel = viewModel,
-            )
-            val stats = uiState.stats
-            if (stats != null) {
-                // Honest label: local Room aggregates are plays, not global scrobbles.
-                val headlineLabel = if (uiState.isLocalStatsMode) "Plays" else "Scrobbles"
-                // Banner and card condense into one row as the list scrolls up,
-                // and open again when the list is scrolled back to its top.
-                CollapsingStatsHeader(
-                    state = statsCollapse,
-                    listState = listState,
-                    expanded = {
-                        Column {
-                            StatsCard(
-                                scrobbles = stats.scrobbles,
-                                trackCount = stats.trackCount,
-                                artistCount = stats.artistCount,
-                                albumCount = stats.albumCount,
-                                headlineLabel = headlineLabel,
-                                onOpenGenres = onOpenGenres,
-                                modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 0.dp, bottom = 0.dp),
-                            )
-                        }
-                    },
-                    compact = {
-                        StatsCompactRow(
-                            scrobbles = stats.scrobbles,
-                            trackCount = stats.trackCount,
-                            artistCount = stats.artistCount,
-                            albumCount = stats.albumCount,
-                            headlineLabel = headlineLabel,
-                            onExpand = statsCollapse::expand,
-                            onOpenGenres = onOpenGenres,
-                            modifier = Modifier.padding(horizontal = 16.dp),
-                        )
-                    },
-                )
-                Spacer(Modifier.height(12.dp))
-            }
-
-
+            if (backdrop == null) StatsSummary()
             val pullState = androidx.compose.material3.pulltorefresh.rememberPullToRefreshState()
             PullToRefreshBox(
                 isRefreshing = uiState.isRefreshing,
@@ -285,7 +351,8 @@ fun HomeScreen(
                     androidx.compose.material3.pulltorefresh.PullToRefreshDefaults.LoadingIndicator(
                         state = pullState,
                         isRefreshing = uiState.isRefreshing,
-                        modifier = Modifier.align(Alignment.TopCenter),
+                        modifier = Modifier.align(Alignment.TopCenter)
+                            .padding(top = if (backdrop != null) scaffoldPadding.calculateTopPadding() else 0.dp),
                     )
                 },
                 modifier = Modifier.weight(1f).fillMaxWidth(),
@@ -294,26 +361,20 @@ fun HomeScreen(
                     snapshotFlowNearEnd(listState) { viewModel.loadNextPage() }
                 }
 
-                // Computed off the main thread in HomeViewModel — see its
-                // doc comment on `rows` for why this used to jank on every
-                // Last.fm poll tick when it ran inline here instead.
-                val rows by viewModel.rows.collectAsStateWithLifecycle()
-                val playbackQueue = remember(rows) {
-                    rows.mapNotNull { row ->
-                        (row as? HomeRow.Track)?.track?.let { track ->
+                val musicPlayer = com.lastwave.app.ui.player.LocalMusicPlayer.current
+                // Scrobbles are history, not a playlist: a tap starts YTM's radio for that song.
+                // Queueing the rows replayed everything heard over the last days.
+                val playRow: (Int) -> Unit = { rowIndex ->
+                    (rows.getOrNull(rowIndex) as? HomeRow.Track)?.track?.let { track ->
+                        musicPlayer.play(
                             com.lastwave.app.playback.PlayableTrack(
                                 title = track.name,
                                 artist = track.artist,
                                 artworkUrl = track.artworkUrl,
                                 videoId = track.videoId,
-                            )
-                        }
-                    }
-                }
-                val playbackIndexByRow = remember(rows) {
-                    var nextPlaybackIndex = 0
-                    IntArray(rows.size) { rowIndex ->
-                        if (rows[rowIndex] is HomeRow.Track) nextPlaybackIndex++ else -1
+                            ),
+                            sourceLabel = "Home",
+                        )
                     }
                 }
                 // Content keys without the row index. Suffixing the index made
@@ -340,45 +401,33 @@ fun HomeScreen(
                         if (n == 0) base else "${base}#$n"
                     }
                 }
-                val musicPlayer = com.lastwave.app.ui.player.LocalMusicPlayer.current
                 // Long-press (deep press) on a track row opens the mini tray;
                 // the 3-dot button keeps opening the full menu sheet.
                 var miniTrayRowIndex by remember { mutableStateOf<Int?>(null) }
 
-                Column(
-                    Modifier
-                        .fillMaxSize()
-                        .padding(horizontal = 16.dp)
-                        .clip(ListContainerShape)
+                // The title and rows share one continuous surface. Record the
+                // uncut list for glass before clipping it behind the pinned heading.
+                val listTop = if (backdrop != null) scaffoldPadding.calculateTopPadding() else 0.dp
+                var headingPx by remember { mutableIntStateOf(0) }
+                val headingHeight = with(LocalDensity.current) { headingPx.toDp() }
+                Box(
+                    Modifier.fillMaxSize().padding(horizontal = 16.dp).testTag("stats_container")
+                        .roundedViewport(top = listTop, radius = 28.dp)
                         .background(MaterialTheme.colorScheme.surfaceContainer),
                 ) {
-                    Column(Modifier.fillMaxWidth().padding(horizontal = 14.dp)) {
-                        MixHeader(sortMode = uiState.sortMode, onSortModeChange = viewModel::setSortMode)
-                    }
-
-                    if (uiState.extraService != null || uiState.statsSource == HomeStatsSource.LOCAL) {
-                        val message = uiState.error ?: uiState.notice
-                        if (message != null) {
-                            Row(
-                                modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 8.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                            ) {
-                                Text(message, style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.weight(1f))
-                                if (uiState.error != null) TextButton(onClick = viewModel::refresh) { Text("Retry") }
-                            }
-                        }
-                    }
-
                     LazyColumn(
+                        overscrollEffect = null,
                         state = listState,
                         contentPadding = PaddingValues(
                             start = 8.dp,
                             end = 8.dp,
-                            top = 0.dp,
+                            top = listTop + headingHeight,
                             bottom = FloatingNavDefaults.contentBottomPadding(),
                         ),
-                        modifier = Modifier.fillMaxSize(),
+                        modifier = Modifier.fillMaxSize().testTag("stats")
+                            .roundedViewport(top = listTop + headingHeight, gutter = 8.dp)
+                            .liquidGlassSource(backdrop)
+                            .elasticEdges(refresh = true),
                     ) {
                         itemsIndexed(
                             rows,
@@ -398,13 +447,7 @@ fun HomeScreen(
                                     is HomeRow.Track -> TrackRow(
                                         track = row.track,
                                         badge = row.badge,
-                                        onClick = {
-                                            musicPlayer.playQueue(
-                                                tracks = playbackQueue,
-                                                startIndex = playbackIndexByRow.getOrElse(rowIndex) { 0 },
-                                                sourceLabel = "Home",
-                                            )
-                                        },
+                                        onClick = { playRow(rowIndex) },
                                         onLongClick = { miniTrayRowIndex = rowIndex },
                                         onMenuClick = { menuTrack = row.track },
                                     )
@@ -445,6 +488,13 @@ fun HomeScreen(
                         }
                     }
 
+                    Column(
+                        Modifier.fillMaxWidth().padding(top = listTop)
+                            .testTag("stats_heading")
+                            .onSizeChanged { headingPx = it.height }
+                            .background(MaterialTheme.colorScheme.surfaceContainer),
+                    ) { ListHeading() }
+
                     miniTrayRowIndex?.let { trayIndex ->
                         (rows.getOrNull(trayIndex) as? HomeRow.Track)?.let { trayRow ->
                             TrackMiniTraySheet(
@@ -453,13 +503,7 @@ fun HomeScreen(
                                     artist = trayRow.track.artist,
                                     artworkUrl = trayRow.track.artworkUrl,
                                     sourceLabel = "Home",
-                                    onPlay = {
-                                        musicPlayer.playQueue(
-                                            tracks = playbackQueue,
-                                            startIndex = playbackIndexByRow.getOrElse(trayIndex) { 0 },
-                                            sourceLabel = "Home",
-                                        )
-                                    },
+                                    onPlay = { playRow(trayIndex) },
                                 ),
                                 onDismiss = { miniTrayRowIndex = null },
                             )
@@ -501,17 +545,3 @@ internal suspend fun snapshotFlowNearEnd(listState: LazyListState, onNearEnd: ()
 class ArtistAlbumNavBridgeHome @javax.inject.Inject constructor(
     val navigator: com.lastwave.app.ui.navigation.ArtistAlbumNavigator
 ) : androidx.lifecycle.ViewModel()
-
-/**
- * Header entry point to Settings. The content is an avatar with no label, so TalkBack
- * announced nothing; the label goes on the merged button so it reads as one control.
- */
-@Composable
-internal fun SettingsHeaderButton(onClick: () -> Unit, content: @Composable () -> Unit) {
-    IconButton(
-        onClick = onClick,
-        modifier = Modifier.semantics(mergeDescendants = true) { contentDescription = "Settings" },
-    ) {
-        content()
-    }
-}

@@ -179,7 +179,7 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.LinearProgressIndicator
-import androidx.compose.material3.Icon
+import com.lastwave.app.ui.theme.ThemedIcon as Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
@@ -284,23 +284,20 @@ import com.lastwave.app.playback.formatSampleRateKHz
 import com.lastwave.app.playback.withoutProgress
 import com.lastwave.app.playback.isSpatialAudioCodec
 import com.lastwave.app.playback.qualityBadgeLabel
+import com.lastwave.app.playback.qualityBadgeText
 import com.lastwave.app.playback.qualityTitle
 import androidx.compose.material.icons.rounded.ArrowDownward
 import androidx.compose.material.icons.rounded.ArrowUpward
 import com.lastwave.app.playback.SignalPathReport
 import com.lastwave.app.playback.PlaybackProgressState
-import androidx.hilt.navigation.compose.hiltViewModel
 import com.lastwave.app.data.artwork.ArtworkNormalizer
 import com.lastwave.app.playback.PlayableTrack
 import com.lastwave.app.playback.toGeneratedTrack
 import com.lastwave.app.playback.resolve.MetadataLog
 import com.lastwave.app.ui.common.ArtworkImage
 import com.lastwave.app.ui.common.ArtworkViewModel
-import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.asSharedFlow
-import kotlinx.coroutines.flow.combine
 import com.lastwave.app.ui.common.ExpressiveInlineLoadingIndicator
 import com.lastwave.app.ui.common.ExpressiveMotion
 import com.lastwave.app.ui.common.PlaylistCover
@@ -310,6 +307,7 @@ import com.lastwave.app.ui.common.TrackMenuTarget
 import com.lastwave.app.ui.common.GroupGap
 import com.lastwave.app.ui.common.groupPositionFor
 import com.lastwave.app.ui.common.groupShape
+import com.lastwave.app.ui.theme.LocalIosTheme
 import com.lastwave.app.ui.theme.LocalLiquidGlass
 import com.lastwave.app.ui.theme.LocalIsDarkTheme
 import com.lastwave.app.ui.theme.LiquidGlassSurface
@@ -325,20 +323,16 @@ import com.lastwave.app.ui.theme.Backdrop
 import com.lastwave.app.ui.theme.rememberLayerBackdrop
 import android.graphics.Bitmap
 import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.tween
 import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.graphics.rememberGraphicsLayer
 import androidx.compose.ui.graphics.toArgb
 import androidx.core.graphics.scale
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
-import kotlinx.coroutines.withContext
 import java.nio.IntBuffer
 import kotlin.time.Duration.Companion.seconds
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
 import kotlin.math.abs
-import kotlin.math.roundToInt
 
 
 internal enum class BadgeTransition { NONE, FADE, MIX }
@@ -369,6 +363,18 @@ internal class BadgeTransitionHold {
     }
 }
 
+/** The badge's icon for the tier playing or being switched to. */
+internal fun qualityGlyph(state: MusicPlayerState): ImageVector {
+    val switch = state.qualitySwitch
+    return when {
+        switch != null -> if (switch.upgrade) Icons.Rounded.ArrowUpward else Icons.Rounded.ArrowDownward
+        isSpatialAudioCodec(state.audioCodec) -> QualityGlyphs.Spatial
+        state.isLossless && ((state.samplingRateKHz ?: 44.1) > 48.0 || (state.bitDepth ?: 16) > 16) -> QualityGlyphs.HiResLossless
+        state.isLossless -> QualityGlyphs.Lossless
+        else -> QualityGlyphs.Standard
+    }
+}
+
 @OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
 @Composable
 internal fun AppleMusicQualityBadge(
@@ -384,8 +390,6 @@ internal fun AppleMusicQualityBadge(
 ) {
     val signalPath by signalPathFlow.collectAsStateWithLifecycle()
     val haptics = LocalHapticFeedback.current
-    val isSpatial = remember(state.audioCodec) { isSpatialAudioCodec(state.audioCodec) }
-    val isHiRes = state.isLossless && ((state.samplingRateKHz ?: 44.1) > 48.0 || (state.bitDepth ?: 16) > 16)
     val switch = state.qualitySwitch
     val baseLabel = remember(state.audioCodec, state.bitrateKbps, state.samplingRateKHz, state.bitDepth, state.isLossless, state.isCrossfading) {
         qualityBadgeLabel(state.copy(deckBlendTelemetry = DeckBlendTelemetry.IDLE))
@@ -420,27 +424,27 @@ internal fun AppleMusicQualityBadge(
     val displayTitle = when {
         isMixActive -> "AutoMix"
         isFadeActive -> "Crossfade"
-        switch != null -> (if (switch.upgrade) "Upgrading to " else "Switching to ") + switch.title
+        switch != null -> switch.words
         else -> qualityTitle(state.audioCodec, state.isLossless, state.samplingRateKHz, state.bitDepth)
     }
 
     val badgeIcon = when {
         isMixActive -> QualityGlyphs.AutoMix
         isFadeActive -> QualityGlyphs.Crossfade
-        switch != null -> if (switch.upgrade) Icons.Rounded.ArrowUpward else Icons.Rounded.ArrowDownward
-        isSpatial -> QualityGlyphs.Spatial
-        isHiRes -> QualityGlyphs.HiResLossless
-        state.isLossless -> QualityGlyphs.Lossless
-        else -> QualityGlyphs.Standard
+        else -> qualityGlyph(state)
     }
 
     // Translucent capsule that always contrasts with its own text, whatever
     // the cover-tinted background is (the bare label used to vanish into art
     // of a similar colour). The tint pushes away from the text colour: dark
     // veil under light text, light veil under dark text, plus a hairline edge.
+    val ios = LocalIosTheme.current && com.lastwave.app.ui.skin.LocalSkin.current == null
     val darkTheme = MaterialTheme.colorScheme.surface.luminance() < 0.5f
     val lightCapsule = !isTranslucent && !darkTheme
     val baseCapsuleColor = when {
+        ios && isTranslucent -> Color.White.copy(alpha = 0.14f)
+        ios && darkTheme -> Color.White.copy(alpha = 0.12f)
+        ios -> Color.Black.copy(alpha = 0.08f)
         isTranslucent -> Color.Black.copy(alpha = 0.30f)
         darkTheme -> Color.Black.copy(alpha = 0.32f)
         else -> Color.White.copy(alpha = 0.62f)
@@ -485,6 +489,7 @@ internal fun AppleMusicQualityBadge(
         if (it.fontSize.isSpecified) it.copy(fontSize = it.fontSize * (1f + 0.09f * mix)) else it
     }
 
+    val badgeShape = if (ios && !isMixActive) RoundedCornerShape(6.dp) else CircleShape
     Box(
         modifier = modifier.fillMaxWidth(),
         contentAlignment = Alignment.Center,
@@ -499,7 +504,7 @@ internal fun AppleMusicQualityBadge(
                         it.positionOnScreen(), Size(it.size.width.toFloat(), it.size.height.toFloat()),
                     )
                 }
-                .clip(CircleShape)
+                .clip(badgeShape)
                 .background(capsuleColor)
                 .then(if (neonPhase != null) Modifier.autoMixNeonBorder(neonPhase) { mixState.value } else Modifier)
                 .combinedClickable(
@@ -513,10 +518,10 @@ internal fun AppleMusicQualityBadge(
                     },
                 )
                 .padding(
-                    start = androidx.compose.ui.unit.lerp(9.dp, 11.dp, mix),
-                    end = androidx.compose.ui.unit.lerp(8.dp, 10.dp, mix),
-                    top = androidx.compose.ui.unit.lerp(4.dp, 6.dp, mix),
-                    bottom = androidx.compose.ui.unit.lerp(4.dp, 6.dp, mix),
+                    start = androidx.compose.ui.unit.lerp(if (ios) 7.dp else 9.dp, 11.dp, mix),
+                    end = androidx.compose.ui.unit.lerp(if (ios) 7.dp else 8.dp, 10.dp, mix),
+                    top = androidx.compose.ui.unit.lerp(if (ios) 3.dp else 4.dp, 6.dp, mix),
+                    bottom = androidx.compose.ui.unit.lerp(if (ios) 3.dp else 4.dp, 6.dp, mix),
                 ),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.Center,
@@ -525,13 +530,12 @@ internal fun AppleMusicQualityBadge(
                 imageVector = badgeIcon,
                 contentDescription = null,
                 tint = tintColor,
-                modifier = Modifier.size(androidx.compose.ui.unit.lerp(13.dp, 15.dp, mix)),
+                modifier = Modifier.size(androidx.compose.ui.unit.lerp(if (ios) 12.dp else 13.dp, 15.dp, mix)),
             )
             Spacer(Modifier.width(androidx.compose.ui.unit.lerp(4.dp, 5.dp, mix)))
             val fullText = when {
                 isMixActive || isFadeActive || switch != null -> displayTitle
-                baseLabel.isNotBlank() && !baseLabel.equals(displayTitle, ignoreCase = true) && !baseLabel.equals("AUDIO", ignoreCase = true) -> "$displayTitle \u2022 $baseLabel"
-                else -> displayTitle
+                else -> qualityBadgeText(displayTitle, baseLabel)
             }
             AnimatedContent(
                 targetState = fullText,
@@ -541,21 +545,24 @@ internal fun AppleMusicQualityBadge(
                 Text(
                     text = label,
                     style = badgeTextStyle.copy(
-                        fontWeight = FontWeight(androidx.compose.ui.util.lerp(700, 900, mix)),
-                        letterSpacing = 0.4.sp,
+                        fontSize = if (ios && !isMixActive) 10.5.sp else badgeTextStyle.fontSize,
+                        fontWeight = FontWeight(androidx.compose.ui.util.lerp(if (ios) 600 else 700, 900, mix)),
+                        letterSpacing = if (ios && !isMixActive) 0.3.sp else 0.4.sp,
                     ),
                     color = tintColor,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
             }
-            Spacer(Modifier.width(3.dp))
-            Icon(
-                imageVector = Icons.AutoMirrored.Rounded.ArrowForwardIos,
-                contentDescription = null,
-                tint = tintColor.copy(alpha = 0.6f),
-                modifier = Modifier.size(9.dp),
-            )
+            if (!ios || isMixActive) {
+                Spacer(Modifier.width(3.dp))
+                Icon(
+                    imageVector = Icons.AutoMirrored.Rounded.ArrowForwardIos,
+                    contentDescription = null,
+                    tint = tintColor.copy(alpha = 0.6f),
+                    modifier = Modifier.size(9.dp),
+                )
+            }
         }
     }
 }

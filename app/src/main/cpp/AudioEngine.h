@@ -37,7 +37,8 @@
 namespace lastwave::audio {
 
 class AudioEngine final : public oboe::AudioStreamDataCallback,
-                          public oboe::AudioStreamErrorCallback {
+                          public oboe::AudioStreamErrorCallback,
+                          public std::enable_shared_from_this<AudioEngine> {
 public:
     AudioEngine() = default;
     ~AudioEngine() override;
@@ -82,6 +83,12 @@ public:
     // bitPerfectRequested from bitPerfectActuallyActive.
     [[nodiscard]] bool isBitPerfect() const noexcept;
     void setEqualizer(bool enabled, const float* gainsDb, std::size_t gainCount) noexcept;
+    void setReverb(int type, float amount) noexcept;
+    /** An empty program is off. */
+    bool setSoundModule(const SoundProgram& program);
+    void setSoundBlend(float leaving, float arriving);
+    void setSoundSpeaker(bool speaker);
+    [[nodiscard]] bool isSoundModuleOverloaded() const noexcept;
 
     [[nodiscard]] bool configureMediaProcessor(
         std::int32_t inputSampleRate,
@@ -163,6 +170,8 @@ private:
     std::shared_ptr<oboe::AudioStream> stream_;
     std::unique_ptr<LockFreeRingBuffer<float>> ringBuffer_;
     std::atomic<LockFreeRingBuffer<float>*> activeRingBuffer_{nullptr};
+    std::atomic<std::uint64_t> flushRequestedGen_{0};
+    std::atomic<std::uint64_t> flushCompletedGen_{0};
     std::atomic<std::int32_t> outputSampleRate_{0};
     std::atomic<bool> restartAllowed_{false};
     std::atomic<bool> playbackEnabled_{false};

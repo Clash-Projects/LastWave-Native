@@ -126,7 +126,7 @@ fun WaveformSlider(
 
     // One shared clock. All temporal harmonics use integer cycle counts,
     // so the 30-second clock wrap is continuous for every layer.
-    val ambientActive = LocalAmbientAnimationsActive.current
+    val ambientActive = LocalAmbientAnimationsActive.current && com.lastwave.app.ui.theme.LocalRenderingPolicy.current.decorativeMotion
     val windowActive = rememberPlayerWindowActive()
     val animationsActive = isPlaying && !isDragging && ambientActive && windowActive
     var phase by remember { mutableFloatStateOf(0f) }

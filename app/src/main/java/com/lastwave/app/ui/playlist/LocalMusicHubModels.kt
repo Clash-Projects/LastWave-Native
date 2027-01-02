@@ -5,6 +5,12 @@
 
 package com.lastwave.app.ui.playlist
 
+import com.lastwave.app.data.localmusic.LocalAudioDeletion
+import com.lastwave.app.data.localmusic.DeleteResult
+import com.lastwave.app.data.localmusic.afterConsent
+import com.lastwave.app.data.localmusic.DeleteStep
+import kotlinx.coroutines.flow.receiveAsFlow
+import kotlinx.coroutines.withContext
 import android.content.Context
 import android.net.Uri
 import androidx.compose.runtime.getValue
@@ -103,6 +109,8 @@ class LocalMusicHubViewModel @Inject constructor(
     private val library: LocalMusicLibrary,
     private val offlineRepository: LocalOfflineRepository,
     val musicPlayer: MusicPlayer,
+    private val deletion: LocalAudioDeletion,
+    private val saved: androidx.lifecycle.SavedStateHandle,
 ) : ViewModel() {
     val importState = library.state
     val folders = library.folders
@@ -183,12 +191,62 @@ class LocalMusicHubViewModel @Inject constructor(
         }
     }
 
+    private val deleteEvents = kotlinx.coroutines.channels.Channel<DeleteResult>(kotlinx.coroutines.channels.Channel.BUFFERED)
+    internal val deletes = deleteEvents.receiveAsFlow()
+    private var deleting = false
+
+    internal fun confirmedDelete(url: String, granted: Uri? = null) {
+        if (deleting || saved.get<String>("deleteUrl") != null) return
+        deleting = true
+        viewModelScope.launch {
+            try {
+                withContext(kotlinx.coroutines.NonCancellable) {
+                    val result = try {
+                        withContext(kotlinx.coroutines.Dispatchers.IO) { deletion.delete(url, granted) }
+                    } catch (cancel: kotlinx.coroutines.CancellationException) {
+                        throw cancel
+                    } catch (error: Exception) {
+                        android.util.Log.w("LocalSongs", "Cannot delete selected recording", error)
+                        DeleteResult.Failed
+                    }
+                    when (result) {
+                        is DeleteResult.Request -> {
+                            saved["deleteUrl"] = url
+                            saved["deleteUri"] = result.uri.toString()
+                        }
+                        is DeleteResult.Deleted -> {
+                            val playback = musicPlayer.state.value
+                            if (!playback.isDesktopSync) {
+                                playback.queue.indices.reversed().filter { playback.queue[it].playbackUrl in result.urls }
+                                    .forEach(musicPlayer::removeQueueItem)
+                            }
+                            refreshStorage()
+                        }
+                        DeleteResult.Failed -> Unit
+                    }
+                    deleteEvents.send(result)
+                }
+            } finally { deleting = false }
+        }
+    }
+
+    internal fun consentResult(approved: Boolean) {
+        val url = saved.remove<String>("deleteUrl") ?: return
+        val uri = saved.remove<String>("deleteUri") ?: return
+        if (afterConsent(approved, android.os.Build.VERSION.SDK_INT) != DeleteStep.CANCEL)
+            confirmedDelete(url, Uri.parse(uri))
+    }
+
+    /** Used by the TV app, which only the TV workflow compiles. */
     fun removeTracksFromLibrary(tracks: List<GeneratedTrack>) {
         if (tracks.isEmpty()) return
         viewModelScope.launch {
-            val urls = tracks.map(GeneratedTrack::url)
-            library.removeTracks(urls)
-            offlineRepository.removeTracks(urls)
+            // Leaving the screen midway would drop the songs but keep their likes and playlist rows.
+            kotlinx.coroutines.withContext(kotlinx.coroutines.NonCancellable) {
+                val urls = tracks.map(GeneratedTrack::url)
+                library.removeTracks(urls)
+                offlineRepository.removeTracks(urls)
+            }
         }
     }
 

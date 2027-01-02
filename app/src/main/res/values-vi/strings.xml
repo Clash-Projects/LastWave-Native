@@ -2,8 +2,6 @@
 <resources>
     <string name="widget_name">Trình phát LastWave</string>
     <string name="widget_description">Ảnh bìa, thông tin bài hát và nút điều khiển phát cho mọi ứng dụng nhạc</string>
-    <string name="widget_obsidian_name">LastWave Kính Obsidian</string>
-    <string name="widget_obsidian_description">Trình phát kính obsidian mờ với độ sâu trong suốt và viền pha lê</string>
     <!-- Wave home-screen widgets -->
     <string name="wave_widget_strip_name">Thanh LastWave · 3×1–4×1</string>
     <string name="wave_widget_strip_description">Trình phát ảnh bìa toàn khung với nút thích, trước, phát, tiếp theo và ngẫu nhiên; đổi kích thước từ 3×1 đến 4×1</string>
@@ -192,7 +190,7 @@
     <string name="settings_studio_clarity_on">Âm thanh trong trẻo, thoáng đãng • chi tiết rõ • tách lớp sâu và sạch</string>
     <string name="settings_studio_clarity_off">Đầu ra gốc, không xử lý</string>
     <string name="settings_canvas_enabled">Canvas album chuyển động</string>
-    <string name="settings_canvas_enabled_sub">Phát ảnh bìa chuyển động lặp từ Apple Music, Tidal và cộng đồng</string>
+    <string name="settings_canvas_enabled_sub">Phát ảnh bìa chuyển động lặp từ Apple Music và cộng đồng</string>
     <string name="settings_canvas_full_bleed">Ảnh bìa toàn màn hình</string>
     <string name="settings_canvas_full_bleed_sub">Ảnh bìa tràn viền toàn màn hình cho bài tĩnh và bài chuyển động</string>
     <string name="settings_canvas_gradient_blur">Làm mờ chuyển sắc trên canvas</string>
@@ -681,7 +679,6 @@
     <string name="artist_sort_recent">Gần đây</string>
     <string name="artist_sort_known">Bài hát tôi biết</string>
     <string name="pl_filter_all">Tất cả</string>
-    <string name="pl_filter_generated">Đã tạo</string>
     <string name="pl_filter_ytmusic">YT Music</string>
     <string name="pl_filter_spotify">Spotify</string>
     <string name="pl_filter_imported">Đã nhập</string>

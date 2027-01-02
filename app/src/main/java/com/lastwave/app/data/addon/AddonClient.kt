@@ -409,6 +409,8 @@ class AddonClient(
 
         /** Our tiers to try in order when an addon has no word for the one asked. */
         private val QUALITY_FALLBACK = mapOf(
+            // Dolby is asked for by its own parameter; the addon's default quality is often AAC.
+            "atmos" to listOf("atmos", "hi_res", "lossless"),
             "hi_res" to listOf("hi_res", "lossless"),
             "lossless" to listOf("lossless", "hi_res"),
         )

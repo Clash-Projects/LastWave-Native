@@ -90,6 +90,18 @@
             android:name="androidx.car.app.TintableAttributionIcon"
             android:resource="@drawable/ic_car_attribution" />
 
+        <activity android:name=".SettingsFileActivity" android:exported="true" android:theme="@style/Theme.LastWave.Splash">
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:scheme="content" />
+                <data android:scheme="file" />
+                <data android:host="*" />
+                <data android:mimeType="*/*" />
+                <data android:pathPattern=".*\\.cplw" />
+                <data android:pathPattern=".*\\.lwp" />
+            </intent-filter>
+        </activity>
         <activity
             android:name=".MainShellActivity"
             android:exported="true"
@@ -119,13 +131,14 @@
                 <data android:scheme="lastwave" android:host="auth-callback" />
             </intent-filter>
 
-            <!-- LastWave Jam deep links (lastwave://jam?code=... and lastwave://sync?code=...) -->
+            <!-- LastWave Jam deep links (lastwave://jam?code=... and lastwave://sync?code=...) and campaign previews -->
             <intent-filter>
                 <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />
                 <category android:name="android.intent.category.BROWSABLE" />
                 <data android:scheme="lastwave" android:host="jam" />
                 <data android:scheme="lastwave" android:host="sync" />
+                <data android:scheme="lastwave" android:host="sdui" />
             </intent-filter>
 
             <!-- LastWave Jam web invite deep links (https://jam.clashgram.org/?code=...) -->
@@ -335,6 +348,19 @@
             android:exported="false"
             android:foregroundServiceType="dataSync" />
 
+        <service
+            android:name=".data.history.TakeoutHistoryImportService"
+            android:exported="false"
+            android:foregroundServiceType="dataSync" />
+
+        <!-- Runs the code a skin brings, once the user allows it. isolatedProcess is the
+             security boundary: a throwaway uid without the app's data, permissions or network. -->
+        <service
+            android:name=".skincode.SkinCodeService"
+            android:exported="false"
+            android:isolatedProcess="true"
+            android:process=":skin" />
+
         <receiver
             android:name="androidx.media.session.MediaButtonReceiver"
             android:exported="true">
@@ -343,7 +369,7 @@
             </intent-filter>
         </receiver>
 
-        <!-- Four widget designs; strip and library resize horizontally. -->
+        <!-- The Wave widget designs; each info file holds its resize rules. -->
         <receiver
             android:name=".widget.wave.WaveStripWidgetProvider"
             android:exported="false"
@@ -391,6 +417,31 @@
                 android:name="android.appwidget.provider"
                 android:resource="@xml/wave_library_widget_info" />
         </receiver>
+
+        <receiver
+            android:name=".widget.wave.WaveLyricsWidgetProvider"
+            android:exported="false"
+            android:label="@string/wave_widget_lyrics_name">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/wave_lyrics_widget_info" />
+        </receiver>
+
+        <!-- Exported because some launchers start a widget's settings screen directly. -->
+        <activity
+            android:name=".widget.wave.WaveLibraryShortcutActivity"
+            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboardHidden|uiMode"
+            android:excludeFromRecents="true"
+            android:exported="true"
+            android:label="@string/wave_widget_playlist_shortcut"
+            android:theme="@android:style/Theme.Translucent.NoTitleBar">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_CONFIGURE" />
+            </intent-filter>
+        </activity>
 
         <receiver
             android:name=".widget.wave.WaveWidgetActionReceiver"

@@ -60,8 +60,11 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.isSpecified
 import com.lastwave.app.data.lyrics.LyricLine
+import com.lastwave.app.data.lyrics.LyricSyllable
 import com.lastwave.app.data.lyrics.LyricsTranslation
+import com.lastwave.app.data.lyrics.RomanizedSyllables
 import com.lastwave.app.data.lyrics.VocalRole
+import com.lastwave.app.ui.player.LyricWordSweepText
 
 /**
  * Synced lyrics list, word-by-word and line-by-line alike.
@@ -270,11 +273,20 @@ internal fun ModernSyncedLyricsList(
                     browsing = isDraggedState,
                 )
                 is LyricLineGroup -> {
+                    val sourceLine = sourceLines.getOrNull(item.subLineIndex)
                     val subLine = subLines?.getOrNull(item.subLineIndex)
                         ?: if (displayMode.showsRomanization) {
-                            sourceLines.getOrNull(item.subLineIndex)?.transliteration
+                            sourceLine?.transliteration
                         } else null
                     val secondarySubLine = secondarySubLines?.getOrNull(item.subLineIndex)
+                    val subLineUnits = remember(subLine, sourceLine, item.startMs, item.endMs, item.endKnown) {
+                        RomanizedSyllables.forLine(
+                            line = sourceLine,
+                            text = subLine,
+                            fallbackStartMs = item.startMs,
+                            fallbackEndMs = item.endMs.takeIf { item.endKnown },
+                        )
+                    }
                     LyricGroupRow(
                         group = item,
                         index = index,
@@ -289,6 +301,7 @@ internal fun ModernSyncedLyricsList(
                         accompanimentStyle = accompanimentStyle,
                         subLine = subLine,
                         secondarySubLine = secondarySubLine,
+                        subLineUnits = subLineUnits,
                         subLineStyle = subLineStyle,
                         subReveal = subReveal,
                         secondarySubReveal = secondarySubReveal,
@@ -348,6 +361,7 @@ internal fun LyricGroupRow(
     accompanimentStyle: TextStyle,
     subLine: String?,
     secondarySubLine: String? = null,
+    subLineUnits: List<LyricSyllable> = emptyList(),
     subLineStyle: TextStyle?,
     subReveal: () -> Float,
     secondarySubReveal: () -> Float = subReveal,
@@ -460,12 +474,15 @@ internal fun LyricGroupRow(
             StackedLyricSubLines(
                 subLine = subLine,
                 secondarySubLine = secondarySubLine,
+                subLineUnits = subLineUnits,
                 subLineStyle = subLineStyle,
                 isActive = lit,
                 reveal = subReveal,
                 secondaryReveal = secondarySubReveal,
                 textAlign = textAlign,
                 modifier = Modifier.fillMaxWidth(widthFraction),
+                endMs = group.endMs.takeIf { group.endKnown },
+                currentPositionMs = currentPositionMs,
             )
         }
     } else {
@@ -605,6 +622,7 @@ internal fun LyricGroupRow(
             StackedLyricSubLines(
                 subLine = subLine,
                 secondarySubLine = secondarySubLine,
+                subLineUnits = subLineUnits,
                 subLineStyle = subLineStyle,
                 isActive = lit,
                 reveal = subReveal,
@@ -613,6 +631,8 @@ internal fun LyricGroupRow(
                 modifier = Modifier.fillMaxWidth(widthFraction),
                 themeSpec = themeSpec,
                 parentStyle = normalStyle,
+                endMs = group.endMs.takeIf { group.endKnown },
+                currentPositionMs = currentPositionMs,
             )
         }
     }
@@ -630,6 +650,9 @@ private fun StackedLyricSubLines(
     modifier: Modifier = Modifier,
     themeSpec: LyricsThemeSpec? = null,
     parentStyle: TextStyle? = null,
+    subLineUnits: List<LyricSyllable> = emptyList(),
+    endMs: Long? = null,
+    currentPositionMs: () -> Long = { 0L },
 ) {
     if ((subLine.isNullOrBlank() && secondarySubLine.isNullOrBlank()) || subLineStyle == null) return
     Column(modifier) {
@@ -642,6 +665,9 @@ private fun StackedLyricSubLines(
                 textAlign = textAlign,
                 themeSpec = themeSpec,
                 parentStyle = parentStyle,
+                units = subLineUnits,
+                endMs = endMs,
+                currentPositionMs = currentPositionMs,
             )
         }
         if (!secondarySubLine.isNullOrBlank()) {
@@ -930,6 +956,9 @@ internal fun LyricSubLine(
     themeSpec: LyricsThemeSpec? = null,
     parentStyle: TextStyle? = null,
     compactProgress: () -> Float = { 0f },
+    units: List<LyricSyllable> = emptyList(),
+    endMs: Long? = null,
+    currentPositionMs: () -> Long = { 0L },
 ) {
     val isRtl = androidx.compose.ui.platform.LocalLayoutDirection.current == androidx.compose.ui.unit.LayoutDirection.Rtl
     val pivotX = when (textAlign) {
@@ -971,24 +1000,57 @@ internal fun LyricSubLine(
             }
             else -> baseStyle
         }
-        Text(
-            text = text,
-            style = resolvedStyle,
-            color = Color.White.copy(alpha = targetAlpha),
-            textAlign = textAlign,
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(top = 4.dp)
-                .graphicsLayer {
-                    val open = reveal()
-                    val scale = 1f - 0.12f * compactProgress().coerceIn(0f, 1f)
-                    scaleX = scale
-                    scaleY = scale
-                    transformOrigin = TransformOrigin(pivotX, 0f)
-                    alpha = open * open
-                    translationY = -size.height * scale * (1f - open) * 0.5f
-                },
-        )
+        val sweep = remember(text, units, endMs) {
+            if (units.isEmpty()) null else com.lastwave.app.ui.player.LyricWordSweep(text, units, endMs)
+        }
+        if (sweep != null && sweep.hasTiming) {
+            val inactiveAlpha = themeSpec?.romanizedTextAlpha ?: 0.45f
+            val activeAlpha = if (themeSpec != null && themeSpec.romanizedTextAlpha <= 0.25f) {
+                themeSpec.romanizedTextAlpha
+            } else 0.82f
+            LyricWordSweepText(
+                text = text,
+                sweep = sweep,
+                style = resolvedStyle,
+                color = Color.White,
+                inactiveAlpha = inactiveAlpha,
+                activeAlpha = activeAlpha,
+                activation = { if (isActive) 1f else 0f },
+                currentPositionMs = currentPositionMs,
+                textAlign = textAlign,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(top = 4.dp)
+                    .graphicsLayer {
+                        val open = reveal()
+                        val scale = 1f - 0.12f * compactProgress().coerceIn(0f, 1f)
+                        scaleX = scale
+                        scaleY = scale
+                        transformOrigin = TransformOrigin(pivotX, 0f)
+                        alpha = open * open
+                        translationY = -size.height * scale * (1f - open) * 0.5f
+                    },
+            )
+        } else {
+            Text(
+                text = text,
+                style = resolvedStyle,
+                color = Color.White.copy(alpha = targetAlpha),
+                textAlign = textAlign,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(top = 4.dp)
+                    .graphicsLayer {
+                        val open = reveal()
+                        val scale = 1f - 0.12f * compactProgress().coerceIn(0f, 1f)
+                        scaleX = scale
+                        scaleY = scale
+                        transformOrigin = TransformOrigin(pivotX, 0f)
+                        alpha = open * open
+                        translationY = -size.height * scale * (1f - open) * 0.5f
+                    },
+            )
+        }
     }
 }
 

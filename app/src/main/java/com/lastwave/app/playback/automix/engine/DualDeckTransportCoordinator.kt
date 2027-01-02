@@ -6,6 +6,8 @@ import androidx.media3.common.MediaItem
 import androidx.media3.common.PlaybackParameters
 import androidx.media3.common.Player
 import androidx.media3.exoplayer.ExoPlayer
+import com.lastwave.app.data.sound.SoundModules
+import com.lastwave.app.playback.CrossfadeCurve
 import com.lastwave.app.playback.PlayableTrack
 import com.lastwave.app.playback.automix.analysis.AcousticSignatureExtractor
 import com.lastwave.app.playback.automix.analysis.AcousticSignature
@@ -27,6 +29,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
@@ -50,6 +53,7 @@ import kotlin.math.sqrt
 @Singleton
 class DualDeckTransportCoordinator @Inject constructor(
     preferences: AutoMixPreferences,
+    soundModules: SoundModules,
     private val analyzer: AcousticSignatureExtractor,
 ) {
     class Tick(
@@ -94,6 +98,8 @@ class DualDeckTransportCoordinator @Inject constructor(
     /** MusicPlayer hooks, installed once at start-up. */
     var onPerformDeckSwap: ((outgoing: ExoPlayer, incoming: ExoPlayer) -> Unit)? = null
     var onTransitionComplete: (() -> Unit)? = null
+    /** How far a blend is, 0..1, on every step of it; null once it has ended. */
+    var onBlendProgress: ((outgoing: ExoPlayer, incoming: ExoPlayer, progress: Float?) -> Unit)? = null
     var analysisInput: ((MediaItem) -> AnalysisInput?)? = null
     /** The deck's AutoMix taps; null when its sink is not on the processed float path. */
     var deckSink: ((ExoPlayer) -> DeckTaps?)? = null
@@ -120,7 +126,9 @@ class DualDeckTransportCoordinator @Inject constructor(
 
     init {
         scope.launch {
-            preferences.settings.collect { latest ->
+            combine(preferences.settings, soundModules.active) { chosen, sound ->
+                sound?.transitions?.applyTo(chosen) ?: chosen
+            }.collect { latest ->
                 val changed = latest != settings
                 settings = latest
                 if (!latest.autoMixEnabled) endTransition() else if (changed && session == null) resetPlan()
@@ -355,10 +363,13 @@ class DualDeckTransportCoordinator @Inject constructor(
                 (active.plan.overlapMs * active.plan.tempoRatio)).coerceIn(0f, 1f)
             lock?.update(outgoing, incoming, progress)
             val (outGain, inGain) = MixCurve.gains(progress, active.plan.shape)
-            val trim = level.correction(progress, if (outgoingDone) 0f else outGain, inGain)
-            outgoing.volume = if (outgoingDone) 0f else (outGain * trim * baseVolume).coerceAtMost(1f)
+            val liveOutGain = if (outgoingDone) 0f else outGain
+            // The level guide may lift both decks; together they must still never pass full scale.
+            val trim = minOf(level.correction(progress, liveOutGain, inGain), CrossfadeCurve.headroom(inGain, liveOutGain))
+            outgoing.volume = (liveOutGain * trim * baseVolume).coerceAtMost(1f)
             incoming.volume = (inGain * trim * baseVolume).coerceAtMost(1f)
             _telemetry.update { it.copy(blendProgress = progress) }
+            onBlendProgress?.invoke(outgoing, incoming, progress)
             if (!active.handedOver && (progress >= MixCurve.handOverPoint(active.plan.shape) || outgoingDone)) {
                 handOver(active)
             }
@@ -386,6 +397,7 @@ class DualDeckTransportCoordinator @Inject constructor(
         if (!active.handedOver) handOver(active)
         session = null
         stopKickTaps(active)
+        onBlendProgress?.invoke(active.outgoing, active.incoming, null)
         silence(active.outgoing)
         active.incoming.volume = baseVolume
         active.outgoingTaps?.eq?.clear()
@@ -421,6 +433,7 @@ class DualDeckTransportCoordinator @Inject constructor(
         session = null
         active.job?.cancel()
         stopKickTaps(active)
+        onBlendProgress?.invoke(active.outgoing, active.incoming, null)
         if (active.handedOver) {
             silence(active.outgoing)
             active.incoming.volume = baseVolume

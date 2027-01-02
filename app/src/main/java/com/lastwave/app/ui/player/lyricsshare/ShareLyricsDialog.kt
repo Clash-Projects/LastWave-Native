@@ -54,7 +54,7 @@ fun ShareLyricsDialog(
     var currentStepName by rememberSaveable { mutableStateOf(ShareStep.Select.name) }
     var selectedStart by rememberSaveable { mutableIntStateOf(initialSelection.first) }
     var selectedEnd by rememberSaveable { mutableIntStateOf(initialSelection.last) }
-    var cardModeName by rememberSaveable { mutableStateOf(CardMode.Song.name) }
+    var moving by rememberSaveable { mutableStateOf(false) }
 
     val currentStep = if (currentStepName == ShareStep.Preview.name) ShareStep.Preview else ShareStep.Select
     val currentRange = if (selectedStart in 0 until totalLines && selectedEnd in 0 until totalLines && selectedStart <= selectedEnd) {
@@ -62,7 +62,6 @@ fun ShareLyricsDialog(
     } else {
         initialSelection
     }
-    val currentMode = if (cardModeName == CardMode.Lyrics.name) CardMode.Lyrics else CardMode.Song
 
     // Resolve artwork asynchronously off main thread
     var artworkResolution by remember {
@@ -83,19 +82,6 @@ fun ShareLyricsDialog(
     // Extract swatches based on artwork & theme accent
     val swatches = remember(artworkResolution.coverBitmap, primaryColor) {
         ColorContrastHelper.extractSwatches(artworkResolution.coverBitmap, primaryColor.toArgb())
-    }
-
-    val defaultSwatchColor = remember(swatches) {
-        swatches.firstOrNull()?.color ?: ColorContrastHelper.BRAND_LIME
-    }
-
-    var selectedSwatchColor by rememberSaveable { mutableIntStateOf(defaultSwatchColor) }
-
-    // Keep swatch valid if palette updates
-    LaunchedEffect(swatches) {
-        if (swatches.none { it.color == selectedSwatchColor }) {
-            selectedSwatchColor = defaultSwatchColor
-        }
     }
 
     Dialog(
@@ -146,23 +132,28 @@ fun ShareLyricsDialog(
                                 currentStepName = ShareStep.Preview.name
                             },
                             onClose = onDismiss,
-                            primaryColor = Color(selectedSwatchColor),
+                            primaryColor = Color(swatches.firstOrNull()?.color ?: ColorContrastHelper.BRAND_LIME),
+                            moving = moving,
+                            onMovingChange = { on ->
+                                moving = on
+                                // Each kind has its own limit: a minute of song, or as many lines as a card holds.
+                                val kept = if (on) fitClip(currentRange, snapshot.lines) else currentRange.first..minOf(currentRange.last, currentRange.first + MAX_CARD_LINES - 1)
+                                selectedStart = kept.first
+                                selectedEnd = kept.last
+                            },
                         )
                     }
 
                     ShareStep.Preview -> {
-                        SharePreviewScreen(
+                        ShareStudioScreen(
                             snapshot = snapshot,
                             selectedRange = currentRange,
-                            artworkResolution = artworkResolution,
+                            moving = moving,
+                            artwork = artworkResolution,
                             swatches = swatches,
-                            selectedMode = currentMode,
-                            onModeChange = { cardModeName = it.name },
-                            selectedSwatchColor = selectedSwatchColor,
-                            onSwatchChange = { selectedSwatchColor = it },
                             onBack = { currentStepName = ShareStep.Select.name },
                             onClose = onDismiss,
-                            fileExportHelper = exportHelper,
+                            exportHelper = exportHelper,
                         )
                     }
                 }

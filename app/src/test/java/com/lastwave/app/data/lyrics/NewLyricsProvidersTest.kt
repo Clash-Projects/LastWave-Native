@@ -1,6 +1,7 @@
 package com.lastwave.app.data.lyrics
 
 import com.google.common.truth.Truth.assertThat
+import com.lastwave.app.ui.player.buildLyricsUiState
 import com.lastwave.app.data.music.asObject
 import com.lastwave.app.data.music.parseDescriptionShelfLyrics
 import com.lastwave.app.data.music.parseTimedLyricsPayload
@@ -83,30 +84,6 @@ class NewLyricsProvidersTest {
         val lines = api.parse(enhanced, "lrc", "wordsync")
         assertThat(lines).isNotNull()
         assertThat(lines!![0].hasSyllables).isTrue()
-    }
-
-    // --- Megalobiz ---
-
-    @Test
-    fun megalobiz_findsDownloadLink() {
-        val api = MegalobizLyricsApi(client)
-        val results = """<a href="/lrc/maker/download/12345?lrc_id=1&amp;x=2">Download</a>"""
-        assertThat(api.lrcPathFromSearch(results))
-            .isEqualTo("/lrc/maker/download/12345?lrc_id=1&amp;x=2")
-    }
-
-    @Test
-    fun megalobiz_extractsAndParsesLrcBody() {
-        val api = MegalobizLyricsApi(client)
-        val page = """
-            <html><body>
-            <span id="lrc_123_456_details" class="lrc_details">[00:01.00]Hello<br>[00:02.00]World &amp; more</span>
-            </body></html>
-        """.trimIndent()
-        val lines = api.lrcLinesFromPage(page)
-        assertThat(lines).isNotNull()
-        assertThat(lines!!.map { it.text }).containsExactly("Hello", "World & more").inOrder()
-        assertThat(lines[1].timeMs).isEqualTo(2000)
     }
 
     // --- Genius ---
@@ -245,5 +222,103 @@ class NewLyricsProvidersTest {
             } ?: (el as? JsonPrimitive)?.contentOrNull
         }
         assertThat(text).isEqualTo("Line A\nLine B")
+    }
+
+    // --- Sync timestamp validation & plain-text downgrade ---
+
+    @Test
+    fun hasSyncTimestamps_validatesAllShapes() {
+        assertThat(LyricsRepository.hasSyncTimestamps(emptyList())).isFalse()
+        assertThat(LyricsRepository.hasSyncTimestamps(listOf(LyricLine(0L, text = "Only line")))).isTrue()
+        assertThat(LyricsRepository.hasSyncTimestamps(listOf(LyricLine(3000L, text = "")))).isFalse()
+        assertThat(LyricsRepository.hasSyncTimestamps(listOf(LyricLine(3000L, text = "Written by Someone")))).isFalse()
+
+        val allZero = listOf(
+            LyricLine(0L, text = "First"),
+            LyricLine(0L, text = "Second"),
+        )
+        assertThat(LyricsRepository.hasSyncTimestamps(allZero)).isFalse()
+
+        val positiveLine = listOf(
+            LyricLine(0L, text = "First"),
+            LyricLine(1500L, text = "Second"),
+        )
+        assertThat(LyricsRepository.hasSyncTimestamps(positiveLine)).isTrue()
+
+        val positiveSyllable = listOf(
+            LyricLine(0L, text = "First", syllables = listOf(LyricSyllable(500L, 400L, "First"))),
+            LyricLine(0L, text = "Second"),
+        )
+        assertThat(LyricsRepository.hasSyncTimestamps(positiveSyllable)).isTrue()
+
+        val timedBlankOrCreditOnly = listOf(
+            LyricLine(0L, text = "First"),
+            LyricLine(0L, text = "Second"),
+            LyricLine(5000L, text = "   "),
+            LyricLine(180000L, text = "Written by Someone"),
+        )
+        assertThat(LyricsRepository.hasSyncTimestamps(timedBlankOrCreditOnly)).isFalse()
+    }
+
+    @Test
+    fun plausibleDuration_rejectsUntimedMultiLineAndAcceptsTimedLines() {
+        val allZero = listOf(
+            LyricLine(0L, text = "First"),
+            LyricLine(0L, text = "Second"),
+            LyricLine(0L, text = "Third"),
+        )
+        assertThat(LyricsRepository.plausibleDuration(allZero, 200)).isFalse()
+        assertThat(LyricsRepository.plausibleDuration(allZero, null)).isFalse()
+
+        val timedCreditOnly = listOf(
+            LyricLine(0L, text = "First"),
+            LyricLine(0L, text = "Second"),
+            LyricLine(180000L, text = "Written by Someone"),
+        )
+        assertThat(LyricsRepository.plausibleDuration(timedCreditOnly, 200)).isFalse()
+
+        val valid = listOf(
+            LyricLine(1000L, durationMs = 2000L, text = "First"),
+            LyricLine(3000L, durationMs = 2000L, text = "Second"),
+            LyricLine(190000L, durationMs = 3000L, text = "Third"),
+        )
+        assertThat(LyricsRepository.plausibleDuration(valid, 200)).isTrue()
+    }
+
+    @Test
+    fun buildLyricsUiState_downgradesZeroTimeAndPreservesPlainTextWhenBlank() {
+        val emptyPlain = LyricsResult.Success(
+            lines = listOf(
+                LyricLine(0L, text = "First"),
+                LyricLine(0L, text = "Second"),
+            ),
+            isSynced = true,
+            isWordSynced = true,
+            plainLyrics = "",
+            source = "LRCLIB (Line-Sync)",
+        )
+        val (emptyState, _, emptyHasTiming) = buildLyricsUiState(emptyPlain, "track-1")
+        assertThat(emptyHasTiming).isFalse()
+        assertThat(emptyState.isSynced).isFalse()
+        assertThat(emptyState.isWordSynced).isFalse()
+        assertThat(emptyState.plainLyrics).isEqualTo("First\nSecond")
+        assertThat(emptyState.lines.all { !it.hasSyllables }).isTrue()
+
+        val timedCreditFooter = LyricsResult.Success(
+            lines = listOf(
+                LyricLine(0L, text = "First"),
+                LyricLine(0L, text = "Second"),
+                LyricLine(180000L, text = "Written by Someone"),
+            ),
+            isSynced = true,
+            plainLyrics = null,
+            source = "Local LRC",
+        )
+        val (creditState, _, creditHasTiming) = buildLyricsUiState(timedCreditFooter, "track-2")
+        assertThat(creditHasTiming).isFalse()
+        assertThat(creditState.isSynced).isFalse()
+        assertThat(creditState.isWordSynced).isFalse()
+        assertThat(creditState.plainLyrics).isEqualTo("First\nSecond")
+        assertThat(creditState.lines.map { it.text }).containsExactly("First", "Second").inOrder()
     }
 }

@@ -73,6 +73,7 @@ data class YouTubeMusicTrack(
     val artworkUrl: String? = null,
     val durationSeconds: Int? = null,
     val albumBrowseId: String? = null,
+    val isExplicit: Boolean = false,
 )
 
 /**
@@ -139,10 +140,44 @@ internal fun YouTubeAudioStream.meetsBitrateLimit(maxBitrateBps: Int?): Boolean 
             !url.substringBefore('?').endsWith(".m3u8", ignoreCase = true)
     )
 
+enum class YtSyncFailureKind {
+    AUTH_EXPIRED,
+    EMPTY,
+    UNSUPPORTED,
+    PARSE_ERROR,
+    NETWORK,
+    HTTP_ERROR,
+}
+
+sealed interface YtFetchResult<out T> {
+    data class Success<T>(val data: T) : YtFetchResult<T>
+    data class Empty(val reason: String? = null) : YtFetchResult<Nothing>
+    data class Failure(
+        val kind: YtSyncFailureKind,
+        val message: String,
+        val httpStatus: Int? = null,
+    ) : YtFetchResult<Nothing>
+}
+
+/** Sanitized diagnostics only: operation, HTTP status, parse outcome, count, and timing. */
+internal object YtSyncDiagnostics {
+    fun log(op: String, status: Int? = null, outcome: String, count: Int = 0, elapsedMs: Long = 0L) {
+        runCatching {
+            com.lastwave.app.diagnostics.AppLog.i(
+                "YtMusicSync",
+                "op=$op status=${status ?: -1} outcome=$outcome count=$count elapsedMs=$elapsedMs",
+            )
+        }
+    }
+}
+
 data class YtMusicTasteSignals(
     val recentTracks: List<YouTubeMusicTrack> = emptyList(),
     val likedTracks: List<YouTubeMusicTrack> = emptyList(),
     val feedTracks: List<YouTubeMusicTrack> = emptyList(),
+    val historyError: YtFetchResult.Failure? = null,
+    val likedError: YtFetchResult.Failure? = null,
+    val authExpired: Boolean = false,
 )
 
 /** A provider explicitly identified the media as unavailable, rather than a
@@ -372,6 +407,8 @@ internal const val YOUTUBE_API = "https://www.youtube.com/youtubei/v1"
 internal const val MUSIC_VIDEO_TYPE_OMV = "MUSIC_VIDEO_TYPE_OMV"
 internal val VIDEO_ID_PATTERN = Regex("[A-Za-z0-9_-]{11}")
 internal const val LIBRARY_PLAYLISTS_BROWSE_ID = "FEmusic_liked_playlists"
+internal const val LIBRARY_ALBUMS_BROWSE_ID = "FEmusic_liked_albums"
+internal const val LIBRARY_ARTISTS_BROWSE_ID = "FEmusic_library_corpus_artists"
 internal const val YT_HISTORY_BROWSE_ID = "FEmusic_history"
 internal const val YT_LIKED_BROWSE_ID = "VLLM"
 
@@ -388,6 +425,7 @@ internal const val HEDGED_CLIENT_STAGGER_DELAY_MS = 300L
 internal const val DIRECT_FAST_CLIENT_TIMEOUT_MS = 8_000L
 internal const val VISITOR_BOOTSTRAP_BUDGET_MS = 4_000L
 internal const val VISITOR_BOOTSTRAP_RETRY_COOLDOWN_MS = 60_000L
+internal const val BOT_CHECK_VISITOR_REFRESH_COOLDOWN_MS = 10_000L
 internal const val POTOKEN_FAST_BUDGET_MS = 8_000L
 internal const val DIRECT_FAST_PATH_BUDGET_MS = 16_000L
 internal const val AUTHENTICATED_CIPHER_PATH_BUDGET_MS = 24_000L

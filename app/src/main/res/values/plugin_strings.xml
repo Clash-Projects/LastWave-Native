@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="plugin_add_file">From this phone (.lwp)</string>
+    <string name="plugin_add_link">From a GitHub link</string>
+    <string name="plugin_link_title">Add from GitHub</string>
+    <string name="plugin_link_text">Paste the link of a repo, a folder in it, a release or a .lwp file. If the repo has its own list, everything in it joins the online section and gets updates.</string>
+    <string name="plugin_link_label">github.com/owner/repo</string>
+    <string name="plugin_link_add">Add</string>
+    <string name="plugin_repos">Added repos</string>
+    <string name="plugin_repo_remove">Remove %1$s</string>
+    <string name="plugin_repo_added">Repo added, its list has %1$d</string>
+    <string name="plugin_choose">Which one?</string>
+    <string name="plugin_by">by %1$s</string>
+    <string name="plugin_picture">Picture of %1$s</string>
+    <string name="plugin_github">GitHub</string>
+    <string name="plugin_try">Try it</string>
+    <string name="plugin_try_stop">Stop trying</string>
+    <string name="plugin_try_hint">Play a song to hear it. It stops when you close this.</string>
+    <string name="plugin_refresh_failed">Could not refresh. This is the list from last time.</string>
+</resources>

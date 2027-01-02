@@ -129,10 +129,16 @@ class Mp4FlacRemuxerTest {
         )
         assertThat(Mp4FlacRemuxer.isMp4Spatial(atmos)).isTrue()
         assertThat(Mp4FlacRemuxer.isMp4Flac(atmos)).isFalse()
+        assertThat(Mp4FlacRemuxer.isMp4Aac(atmos)).isFalse()
 
         val flac = tempFolder.newFile("stereo.m4a")
         flac.writeBytes(buildContainer(withFlac = true, frames = frameBytes(0x0A.toByte())))
         assertThat(Mp4FlacRemuxer.isMp4Spatial(flac)).isFalse()
+        assertThat(Mp4FlacRemuxer.isMp4Aac(flac)).isFalse()
+
+        val aac = tempFolder.newFile("plain.m4a")
+        aac.writeBytes(buildContainer(withFlac = false, frames = frameBytes(0x0A.toByte())))
+        assertThat(Mp4FlacRemuxer.isMp4Aac(aac)).isTrue()
     }
 
     @Test

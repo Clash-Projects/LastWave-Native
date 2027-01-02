@@ -25,8 +25,6 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
-import android.hardware.usb.UsbConstants
-import android.hardware.usb.UsbDevice
 import android.hardware.usb.UsbManager
 import android.media.AudioDeviceCallback
 import android.media.AudioDeviceInfo
@@ -35,6 +33,7 @@ import android.os.Build
 import android.os.Handler
 import android.os.Looper
 import androidx.core.content.ContextCompat
+import com.decent.usbaudio.hasAudioPlayback
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -130,7 +129,7 @@ class UsbDacMonitor @Inject constructor(
         val bus = runCatching {
             usbManager?.deviceList?.values?.toList().orEmpty()
         }.getOrDefault(emptyList())
-        val peripheral = bus.firstOrNull { it.isAudioPeripheral() }
+        val peripheral = bus.firstOrNull { it.hasAudioPlayback() }
         val granted = peripheral?.let { runCatching { usbManager?.hasPermission(it) }.getOrDefault(false) } == true
 
         val mixerDac = mixer?.let { info ->
@@ -184,7 +183,7 @@ class UsbDacMonitor @Inject constructor(
     fun requestPermission() {
         val manager = usbManager ?: return
         val device = runCatching {
-            manager.deviceList.values.firstOrNull { it.isAudioPeripheral() }
+            manager.deviceList.values.firstOrNull { it.hasAudioPlayback() }
         }.getOrNull() ?: return
         if (runCatching { manager.hasPermission(device) }.getOrDefault(false)) {
             applicationScope.launch { refresh() }
@@ -195,16 +194,6 @@ class UsbDacMonitor @Inject constructor(
         val intent = Intent(ACTION_USB_PERMISSION).setPackage(context.packageName)
         val pending = PendingIntent.getBroadcast(context, USB_PERMISSION_REQUEST, intent, flags)
         runCatching { manager.requestPermission(device, pending) }
-    }
-
-    private fun UsbDevice.isAudioPeripheral(): Boolean {
-        if (deviceClass == UsbConstants.USB_CLASS_AUDIO) return true
-        for (index in 0 until interfaceCount) {
-            if (runCatching { getInterface(index).interfaceClass }.getOrNull() == UsbConstants.USB_CLASS_AUDIO) {
-                return true
-            }
-        }
-        return false
     }
 
     private companion object {

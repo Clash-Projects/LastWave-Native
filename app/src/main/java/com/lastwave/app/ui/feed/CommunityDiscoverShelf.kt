@@ -1,5 +1,6 @@
 package com.lastwave.app.ui.feed
 
+import com.lastwave.app.playback.toPlayableTrack
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.gestures.snapping.SnapPosition
 import androidx.compose.foundation.gestures.snapping.rememberSnapFlingBehavior
@@ -80,6 +81,7 @@ internal fun CommunityDiscoverShelf(
                                 onMenu = onTrackMenu)
                         }
                         daily && item is HomeShelfItem.Track -> ShelfFeaturedCard(
+                            queueTrack = { item.track.toPlayableTrack() },
                             title = item.track.title,
                             artist = listOfNotNull(item.track.artist.takeIf(String::isNotBlank), item.cardData?.playsText).joinToString(" • "),
                             artworkUrl = item.cardData?.largeArtworkUrl ?: item.track.artworkUrl,
