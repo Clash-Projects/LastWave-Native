@@ -46,4 +46,54 @@ class ExclusivePcmGainTest {
 
         assertThat(ramped.toList()).containsExactlyElementsIn(constant.toList()).inOrder()
     }
+
+    @Test
+    fun triangularDitherStaysWithinOneLsbAndCentersNearZero() {
+        val dither = TriangularDither(seed = 12345)
+        var sum = 0.0
+        val count = 10_000
+        repeat(count) {
+            val v = dither.nextLsb()
+            assertThat(v).isGreaterThan(-1.0)
+            assertThat(v).isLessThan(1.0)
+            sum += v
+        }
+        assertThat(kotlin.math.abs(sum / count)).isLessThan(0.03)
+    }
+
+    @Test
+    fun attenuatedPcm16AppliesDitherWithoutTouchingUnity() {
+        val samples = ShortArray(200) { 1001 }
+        val bytes = ByteArray(samples.size * 2) { i ->
+            val s = samples[i / 2].toInt()
+            if (i % 2 == 0) (s and 0xFF).toByte() else ((s shr 8) and 0xFF).toByte()
+        }
+        val unityCopy = bytes.copyOf()
+        ExclusiveUsbOutput.scalePcmRamped(
+            bytes = unityCopy,
+            rawEncoding = ExclusiveUsbOutput.RAW_PCM16,
+            fromGain = 1f,
+            toGain = 1f,
+            channels = 2,
+            rampFrames = 0,
+            dither = TriangularDither(1),
+        )
+        assertThat(unityCopy).isEqualTo(bytes)
+
+        ExclusiveUsbOutput.scalePcmRamped(
+            bytes = bytes,
+            rawEncoding = ExclusiveUsbOutput.RAW_PCM16,
+            fromGain = 0.5f,
+            toGain = 0.5f,
+            channels = 2,
+            rampFrames = 0,
+            dither = TriangularDither(1),
+        )
+        val decoded = ShortArray(samples.size) { i ->
+            ((bytes[i * 2].toInt() and 0xFF) or (bytes[i * 2 + 1].toInt() shl 8)).toShort()
+        }
+        // 1001 * 0.5 = 500.5 -> dithered samples land on 499..502 with both 500 and 501 appearing.
+        assertThat(decoded.all { it in 499..502 }).isTrue()
+        assertThat(decoded.toSet()).containsAtLeast(500.toShort(), 501.toShort())
+    }
 }

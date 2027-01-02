@@ -10,7 +10,7 @@ import java.nio.ByteOrder
  * `android::AudioTrack` with `AUDIO_OUTPUT_FLAG_DIRECT` (0x1), implemented in
  * `QualcommDirectBridge.cpp`.
  *
- * Requires Android 14+ (API 34+) and arm64-v8a; fails closed cleanly otherwise.
+ * Requires Android 10+ (API 29+) and arm64-v8a; fails closed cleanly otherwise.
  */
 class QualcommDirectStream(private val packageName: String) {
 

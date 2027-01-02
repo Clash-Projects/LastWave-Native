@@ -355,4 +355,305 @@ class UacFeatureVolumeTest {
         fu.setNormalized(0.5f)
         assertThat(muted).isEqualTo(0)
     }
+
+    @Test
+    fun verifiedWriteSucceedsWhenEveryChannelMatchesTarget() {
+        val state = mutableMapOf(1 to 0, 2 to 0)
+        val ok = UacFeatureVolume.applyVerifiedChannelWrites(
+            channels = intArrayOf(1, 2),
+            target = -3072,
+            write = { ch, value -> state[ch] = value; true },
+            read = { ch -> state[ch] },
+        )
+        assertThat(ok).isTrue()
+        assertThat(state).containsExactly(1, -3072, 2, -3072)
+    }
+
+    @Test
+    fun verifiedWriteFailsClosedWhenAnyChannelWriteFails() {
+        val written = mutableListOf<Int>()
+        val ok = UacFeatureVolume.applyVerifiedChannelWrites(
+            channels = intArrayOf(1, 2),
+            target = -2048,
+            write = { ch, _ -> written += ch; ch != 2 },
+            read = { -2048 },
+        )
+        assertThat(ok).isFalse()
+        assertThat(written).containsExactly(1, 2).inOrder()
+    }
+
+    @Test
+    fun verifiedWriteFailsClosedOnReadbackMismatchOrUnreadable() {
+        val mismatch = UacFeatureVolume.applyVerifiedChannelWrites(
+            channels = intArrayOf(1, 2),
+            target = -2560,
+            write = { _, _ -> true },
+            read = { ch -> if (ch == 1) -2560 else -512 },
+        )
+        assertThat(mismatch).isFalse()
+
+        val unreadable = UacFeatureVolume.applyVerifiedChannelWrites(
+            channels = intArrayOf(0),
+            target = -2560,
+            write = { _, _ -> true },
+            read = { null },
+        )
+        assertThat(unreadable).isFalse()
+    }
+
+    @Test
+    fun verifiedWriteRejectsEmptyChannelList() {
+        val ok = UacFeatureVolume.applyVerifiedChannelWrites(
+            channels = IntArray(0),
+            target = -1024,
+            write = { _, _ -> true },
+            read = { -1024 },
+        )
+        assertThat(ok).isFalse()
+    }
+
+    @Test
+    fun muteSucceedsOnDacWithoutSeparateMuteControlWhenVolumeVerifies() {
+        var volume = 0
+        val conn = mockk<UsbDeviceConnection>()
+        every { conn.rawDescriptors } returns null
+        every { conn.controlTransfer(any(), any(), any(), any(), any(), any(), any()) } answers {
+            val reqType = arg<Int>(0)
+            val req = arg<Int>(1)
+            val wValue = arg<Int>(2)
+            val buf = arg<ByteArray>(4)
+            val unit = (arg<Int>(3) shr 8) and 0xFF
+            val cs = (wValue shr 8) and 0xFF
+            if (unit != 0x02 || (wValue and 0xFF) != 0) return@answers -1
+            when {
+                reqType == 0xA1 && req == 0x01 && cs == 0x02 -> {
+                    shortToLe(volume).copyInto(buf); 2
+                }
+                reqType == 0x21 && req == 0x01 && cs == 0x02 -> {
+                    volume = ((buf[0].toInt() and 0xFF) or ((buf[1].toInt() and 0xFF) shl 8)).toShort().toInt()
+                    2
+                }
+                else -> -1
+            }
+        }
+
+        val fu = UacFeatureVolume(conn, controlInterfaceId = 0)
+        assertThat(fu.attach()).isTrue()
+        assertThat(fu.setNormalized(0f)).isTrue()
+        assertThat(volume).isEqualTo(UacFeatureVolume.MUTE.toShort().toInt())
+    }
+
+    @Test
+    fun safeStartupRawCapsLoudLevelsAndPreservesQuieterOnes() {
+        assertThat(UacFeatureVolume.safeStartupRaw(0, -15872, 0))
+            .isEqualTo(UacFeatureVolume.STARTUP_SAFETY_CAP_RAW)
+        assertThat(UacFeatureVolume.safeStartupRaw(-2560, -15872, 0))
+            .isEqualTo(UacFeatureVolume.STARTUP_SAFETY_CAP_RAW)
+        assertThat(UacFeatureVolume.safeStartupRaw(-12800, -15872, 0))
+            .isEqualTo(-12800)
+        assertThat(UacFeatureVolume.safeStartupRaw(null, -15872, 0))
+            .isEqualTo(UacFeatureVolume.STARTUP_SAFETY_CAP_RAW)
+        assertThat(UacFeatureVolume.safeStartupRaw(0, -6400, 0))
+            .isEqualTo(-6400)
+        // 3 dB step grid [-60 dB..0 dB] cannot represent -40 dB; floors to -42 dB.
+        assertThat(UacFeatureVolume.safeStartupRaw(0, -15360, 0, resRaw = 768))
+            .isEqualTo(-10752)
+    }
+
+    @Test
+    fun attachAlignsSafetyCapDownwardOnCoarseStepDac() {
+        val volumes = mutableMapOf(1 to 0, 2 to 0)
+        val mutes = mutableMapOf(0 to 1)
+        val conn = mockk<UsbDeviceConnection>()
+        every { conn.rawDescriptors } returns cx31993Descriptors
+        every { conn.controlTransfer(any(), any(), any(), any(), any(), any(), any()) } answers {
+            val reqType = arg<Int>(0)
+            val req = arg<Int>(1)
+            val wValue = arg<Int>(2)
+            val wIndex = arg<Int>(3)
+            val buf = arg<ByteArray>(4)
+            val unit = (wIndex shr 8) and 0xFF
+            val cs = (wValue shr 8) and 0xFF
+            val ch = wValue and 0xFF
+            if (unit != 0x02) return@answers -1
+            when {
+                reqType == 0xA1 && req == 0x02 && cs == 0x02 && ch in 1..2 -> {
+                    // Range [-60 dB..0 dB] in 3 dB (768) steps.
+                    rangePayload(-15360, 0, 768).copyInto(buf)
+                    8
+                }
+                reqType == 0xA1 && (req == 0x01 || req == 0x81) && cs == 0x02 && ch in 1..2 -> {
+                    shortToLe(volumes.getValue(ch)).copyInto(buf)
+                    2
+                }
+                reqType == 0x21 && req == 0x01 && cs == 0x02 && ch in 1..2 -> {
+                    val value = ((buf[0].toInt() and 0xFF) or ((buf[1].toInt() and 0xFF) shl 8)).toShort().toInt()
+                    if ((value - (-15360)) % 768 != 0) return@answers -1
+                    volumes[ch] = value
+                    2
+                }
+                reqType == 0x21 && req == 0x01 && cs == 0x01 && ch == 0 -> {
+                    mutes[0] = buf[0].toInt() and 0xFF
+                    1
+                }
+                else -> -1
+            }
+        }
+
+        val fu = UacFeatureVolume(conn, controlInterfaceId = 0)
+        assertThat(fu.attach()).isTrue()
+        assertThat(fu.capFailed).isFalse()
+        assertThat(volumes[1]).isEqualTo(-10752)
+        assertThat(volumes[2]).isEqualTo(-10752)
+        assertThat(mutes[0]).isEqualTo(0)
+    }
+
+    @Test
+    fun attachCapsLoudDacToMinus40DbAndRestoreOriginalVolumesRestoresPriorLevel() {
+        val volumes = mutableMapOf(1 to 0, 2 to 0)
+        val mutes = mutableMapOf(0 to 1)
+        val conn = mockk<UsbDeviceConnection>()
+        every { conn.rawDescriptors } returns cx31993Descriptors
+        every { conn.controlTransfer(any(), any(), any(), any(), any(), any(), any()) } answers {
+            val reqType = arg<Int>(0)
+            val req = arg<Int>(1)
+            val wValue = arg<Int>(2)
+            val wIndex = arg<Int>(3)
+            val buf = arg<ByteArray>(4)
+            val unit = (wIndex shr 8) and 0xFF
+            val cs = (wValue shr 8) and 0xFF
+            val ch = wValue and 0xFF
+            if (unit != 0x02) return@answers -1
+            when {
+                reqType == 0xA1 && req == 0x02 && cs == 0x02 && ch in 1..2 -> {
+                    rangePayload(-12800, 0, 256).copyInto(buf)
+                    8
+                }
+                reqType == 0xA1 && (req == 0x01 || req == 0x81) && cs == 0x02 && ch in 1..2 -> {
+                    shortToLe(volumes.getValue(ch)).copyInto(buf)
+                    2
+                }
+                reqType == 0x21 && req == 0x01 && cs == 0x02 && ch in 1..2 -> {
+                    volumes[ch] = ((buf[0].toInt() and 0xFF) or ((buf[1].toInt() and 0xFF) shl 8)).toShort().toInt()
+                    2
+                }
+                reqType == 0x21 && req == 0x01 && cs == 0x01 && ch == 0 -> {
+                    mutes[0] = buf[0].toInt() and 0xFF
+                    1
+                }
+                else -> -1
+            }
+        }
+
+        val fu = UacFeatureVolume(conn, controlInterfaceId = 0)
+        assertThat(fu.attach()).isTrue()
+        assertThat(volumes[1]).isEqualTo(UacFeatureVolume.STARTUP_SAFETY_CAP_RAW)
+        assertThat(volumes[2]).isEqualTo(UacFeatureVolume.STARTUP_SAFETY_CAP_RAW)
+        assertThat(mutes[0]).isEqualTo(0)
+
+        fu.restoreOriginalVolumes()
+        assertThat(volumes[1]).isEqualTo(0)
+        assertThat(volumes[2]).isEqualTo(0)
+        assertThat(mutes[0]).isEqualTo(0)
+    }
+
+    @Test
+    fun attachFailsClosedWithoutUnmutingWhenSafetyCapIsRejectedOrIgnored() {
+        val volumes = mutableMapOf(1 to 0, 2 to 0)
+        val mutes = mutableMapOf(0 to 1)
+        val conn = mockk<UsbDeviceConnection>()
+        every { conn.rawDescriptors } returns cx31993Descriptors
+        every { conn.controlTransfer(any(), any(), any(), any(), any(), any(), any()) } answers {
+            val reqType = arg<Int>(0)
+            val req = arg<Int>(1)
+            val wValue = arg<Int>(2)
+            val wIndex = arg<Int>(3)
+            val buf = arg<ByteArray>(4)
+            val unit = (wIndex shr 8) and 0xFF
+            val cs = (wValue shr 8) and 0xFF
+            val ch = wValue and 0xFF
+            if (unit != 0x02) return@answers -1
+            when {
+                reqType == 0xA1 && req == 0x02 && cs == 0x02 && ch in 1..2 -> {
+                    rangePayload(-12800, 0, 256).copyInto(buf)
+                    8
+                }
+                reqType == 0xA1 && (req == 0x01 || req == 0x81) && cs == 0x02 && ch in 1..2 -> {
+                    shortToLe(volumes.getValue(ch)).copyInto(buf)
+                    2
+                }
+                reqType == 0x21 && req == 0x01 && cs == 0x02 && ch in 1..2 -> {
+                    val value = ((buf[0].toInt() and 0xFF) or ((buf[1].toInt() and 0xFF) shl 8)).toShort().toInt()
+                    // Accept verification probes, reject the -40 dB startup cap on ch 2.
+                    if (ch == 2 && value == UacFeatureVolume.STARTUP_SAFETY_CAP_RAW) {
+                        -1
+                    } else {
+                        volumes[ch] = value
+                        2
+                    }
+                }
+                reqType == 0x21 && req == 0x01 && cs == 0x01 && ch == 0 -> {
+                    mutes[0] = buf[0].toInt() and 0xFF
+                    1
+                }
+                else -> -1
+            }
+        }
+
+        val fu = UacFeatureVolume(conn, controlInterfaceId = 0)
+        assertThat(fu.attach()).isFalse()
+        assertThat(fu.capFailed).isTrue()
+        assertThat(mutes[0]).isEqualTo(1)
+        assertThat(volumes[1]).isEqualTo(0)
+        assertThat(volumes[2]).isEqualTo(0)
+    }
+
+    @Test
+    fun restoreOriginalVolumesPreservesPreAttachLevelAfterVolumeChanges() {
+        val volumes = mutableMapOf(1 to -2560, 2 to -2560)
+        val mutes = mutableMapOf(0 to 1)
+        val conn = mockk<UsbDeviceConnection>()
+        every { conn.rawDescriptors } returns cx31993Descriptors
+        every { conn.controlTransfer(any(), any(), any(), any(), any(), any(), any()) } answers {
+            val reqType = arg<Int>(0)
+            val req = arg<Int>(1)
+            val wValue = arg<Int>(2)
+            val wIndex = arg<Int>(3)
+            val buf = arg<ByteArray>(4)
+            val unit = (wIndex shr 8) and 0xFF
+            val cs = (wValue shr 8) and 0xFF
+            val ch = wValue and 0xFF
+            if (unit != 0x02) return@answers -1
+            when {
+                reqType == 0xA1 && req == 0x02 && cs == 0x02 && ch in 1..2 -> {
+                    rangePayload(-12800, 0, 256).copyInto(buf)
+                    8
+                }
+                reqType == 0xA1 && (req == 0x01 || req == 0x81) && cs == 0x02 && ch in 1..2 -> {
+                    shortToLe(volumes.getValue(ch)).copyInto(buf)
+                    2
+                }
+                reqType == 0x21 && req == 0x01 && cs == 0x02 && ch in 1..2 -> {
+                    volumes[ch] = ((buf[0].toInt() and 0xFF) or ((buf[1].toInt() and 0xFF) shl 8)).toShort().toInt()
+                    2
+                }
+                reqType == 0x21 && req == 0x01 && cs == 0x01 && ch == 0 -> {
+                    mutes[0] = buf[0].toInt() and 0xFF
+                    1
+                }
+                else -> -1
+            }
+        }
+
+        val fu = UacFeatureVolume(conn, controlInterfaceId = 0)
+        assertThat(fu.attach()).isTrue()
+        // Simulate listening level changes and parking unity for software volume.
+        assertThat(fu.setNormalized(0.5f)).isTrue()
+        assertThat(fu.setNormalized(1f)).isTrue()
+        assertThat(volumes[1]).isEqualTo(0)
+
+        fu.restoreOriginalVolumes()
+        assertThat(volumes[1]).isEqualTo(-2560)
+        assertThat(volumes[2]).isEqualTo(-2560)
+    }
 }

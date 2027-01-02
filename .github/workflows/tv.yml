@@ -24,7 +24,7 @@ jobs:
   screens:
     name: TV tests and screenshots
     timeout-minutes: 15
-    runs-on: ${{ vars.USE_BLACKSMITH != 'false' && 'blacksmith-32vcpu-ubuntu-2404' || 'ubuntu-latest' }}
+    runs-on: ${{ vars.USE_BLACKSMITH != 'false' && 'blacksmith-16vcpu-ubuntu-2404' || 'ubuntu-latest' }}
     permissions:
       contents: read
     steps:
@@ -70,7 +70,7 @@ jobs:
     name: TV APK
     needs: screens
     if: ${{ github.event_name != 'pull_request' }}
-    runs-on: ${{ vars.USE_BLACKSMITH != 'false' && 'blacksmith-32vcpu-ubuntu-2404' || 'ubuntu-latest' }}
+    runs-on: ${{ vars.USE_BLACKSMITH != 'false' && 'blacksmith-16vcpu-ubuntu-2404' || 'ubuntu-latest' }}
     permissions:
       contents: read
     # The same signing and secrets as the TV build in release-assets.yml, so it installs over a released one.
@@ -100,7 +100,9 @@ jobs:
         with:
           key: ${{ runner.os }}-ndk-tv
           max-size: 500M
-          update-package-index: true
+          # The verified static binary takes under a second; installing from apt
+          # first runs apt-get update, which took ~12 s on every run.
+          install: binary
 
       - name: Build TV APK
         run: >-

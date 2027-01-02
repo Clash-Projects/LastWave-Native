@@ -267,7 +267,6 @@
     <string name="player_speed_and_pitch" formatted="false">"Скорость &amp; Pitch"</string>
     <string name="set_spotify_account" formatted="false">"Аккаунт Spotify"</string>
     <string name="set_canvas" formatted="false">"Холст Spotify (Зацикливание фоновых видео)"</string>
-    <string name="set_standard_320_kbps_mp3" formatted="false">"Стандартный (320 кбит/с MP3)"</string>
     <string name="player_standard_definition" formatted="false">"Стандартное определение"</string>
     <string name="set_standard_quality" formatted="false">"Стандартное качество"</string>
     <string name="player_standby_deck_empty" formatted="false">"Резервная колода пуста"</string>
@@ -325,7 +324,6 @@
     <string name="set_import" formatted="false">"Ваши плейлисты Spotify"</string>
     <string name="profile_top_artists_tracks_recaps" formatted="false">"Ваши топ-исполнители, треки &amp; recaps"</string>
     <string name="set_youtube_music_account" formatted="false">"Аккаунт YouTube Music"</string>
-    <string name="set_download_quality_fallback_sub" formatted="false">"Загрузка YouTube Music строго по мере обновления (никогда не обновляется). Dolby Atmos загружает только при выборе — в противном случае он никогда не загружается. Атмос возвращается на Hi-Res → CD → 320 кбит/с → YouTube. Привет шаг вниз к нижним уровням, а затем YouTube последний."</string>
     <string name="set_streaming_quality_fallback_sub" formatted="false">"YouTube Music играет строго по мере обновления (никогда не обновляется). Атмос Dolby играет только при выборе — в противном случае он никогда не проигрывает. Атмос возвращается на Hi-Res → CD → 320 кбит/с → YouTube. Привет шаги вниз до более низких слоев без потерь, а затем YouTube последний."</string>
     <string name="player_youtube_video_link_or_id" formatted="false">"Ссылка на YouTube или ID"</string>
     <string name="pl_value_folders">"Папки %1$s"</string>

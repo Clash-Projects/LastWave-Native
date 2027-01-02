@@ -24,22 +24,207 @@ class ExclusiveUsbSignalPathTest {
     }
 
     @Test
-    fun mixerBitPerfectGrantIsNeverGold() {
+    fun verifiedPlatformBitPerfectGrantIsGold() {
+        val report = evaluateSignalPath(platformBitPerfectInput())
+        assertThat(report.bitPerfect).isTrue()
+        assertThat(report.platformBitPerfectActive).isTrue()
+        assertThat(report.outputEngineName).isEqualTo("Android Bit-Perfect Output")
+        assertThat(report.outputRateHz).isEqualTo(96000)
+        assertThat(report.outputFlags).containsAtLeast("PERFECTBITPERFECT", "EXCLUSIVE")
+        assertThat(report.checks.all { it.passed }).isTrue()
+        val mixerCheck = report.checks.first { it.labelRes == com.lastwave.app.R.string.signal_label_mixer }
+        assertThat(mixerCheck.detailRes).isEqualTo(com.lastwave.app.R.string.signal_detail_bit_perfect_configured)
+        val verifyCheck = report.checks.last { it.labelRes == com.lastwave.app.R.string.signal_label_output }
+        assertThat(verifyCheck.detailRes).isEqualTo(com.lastwave.app.R.string.signal_detail_platform_bitperfect_verified)
+        assertThat(verifyCheck.detailArgs).containsExactly(96000)
+        assertThat(signalMode(report)).isEqualTo(SignalMode.BIT_PERFECT)
+    }
+
+    @Test
+    fun unverifiedPlatformBitPerfectGrantIsNeverGold() {
         val report = evaluateSignalPath(
-            exclusiveInput().copy(
-                usbExclusiveActive = false,
-                exclusiveClockMatched = false,
-                exclusiveHardwareVolume = false,
-                routeVerified = true,
-                platformBitPerfectConfigured = true,
-                systemVolume = 15,
+            platformBitPerfectInput().copy(routeVerified = false),
+        )
+        assertThat(report.bitPerfect).isFalse()
+        assertThat(report.platformBitPerfectActive).isFalse()
+        assertThat(report.checks.any { !it.passed }).isTrue()
+        assertThat(signalMode(report)).isEqualTo(SignalMode.MIXER)
+    }
+
+    @Test
+    fun platformBitPerfectPassesWithHardwareVolumeBelowMax() {
+        val report = evaluateSignalPath(
+            platformBitPerfectInput().copy(
+                exclusiveHardwareVolume = true,
+                appVolume = 1f,
+                systemVolume = 4,
                 systemVolumeMax = 15,
-                systemVolumeFixed = false,
+            ),
+        )
+        assertThat(report.bitPerfect).isTrue()
+        assertThat(report.platformBitPerfectActive).isTrue()
+        assertThat(report.volumeMode).isEqualTo("Hardware Volume")
+    }
+
+    @Test
+    fun platformBitPerfectFailsWhenHardwareVolumeRouteIsDucked() {
+        val report = evaluateSignalPath(
+            platformBitPerfectInput().copy(
+                exclusiveHardwareVolume = true,
+                appVolume = 0.4f,
+                systemVolume = 4,
+                systemVolumeMax = 15,
             ),
         )
         assertThat(report.bitPerfect).isFalse()
-        assertThat(report.checks.any { !it.passed }).isTrue()
+        assertThat(report.platformBitPerfectActive).isTrue()
+        assertThat(signalMode(report)).isEqualTo(SignalMode.DIRECT)
     }
+
+    @Test
+    fun platformBitPerfectFailsWhenFormatConversionLosesPrecision() {
+        val report = evaluateSignalPath(
+            platformBitPerfectInput().copy(platformFormatExact = false),
+        )
+        assertThat(report.bitPerfect).isFalse()
+        assertThat(report.platformBitPerfectActive).isTrue()
+        assertThat(signalMode(report)).isEqualTo(SignalMode.DIRECT)
+        val precisionCheck = report.checks.last { it.labelRes == com.lastwave.app.R.string.signal_label_output }
+        assertThat(precisionCheck.passed).isFalse()
+        assertThat(precisionCheck.detailRes).isEqualTo(com.lastwave.app.R.string.signal_detail_platform_format_lossy)
+    }
+
+    @Test
+    fun directDepthLosslessRulesAndActiveRouteMatchingAreStrict() {
+        val i16 = androidx.media3.common.C.ENCODING_PCM_16BIT
+        val i24 = androidx.media3.common.C.ENCODING_PCM_24BIT
+        val i32 = androidx.media3.common.C.ENCODING_PCM_32BIT
+        val f32 = androidx.media3.common.C.ENCODING_PCM_FLOAT
+        assertThat(NativeProcessingAudioSink.isDirectDepthLossless(i16, i16)).isTrue()
+        assertThat(NativeProcessingAudioSink.isDirectDepthLossless(i16, i24)).isTrue()
+        assertThat(NativeProcessingAudioSink.isDirectDepthLossless(i16, i32)).isTrue()
+        assertThat(NativeProcessingAudioSink.isDirectDepthLossless(i16, f32)).isTrue()
+        assertThat(NativeProcessingAudioSink.isDirectDepthLossless(i24, i32)).isTrue()
+        assertThat(NativeProcessingAudioSink.isDirectDepthLossless(i24, f32)).isTrue()
+        assertThat(NativeProcessingAudioSink.isDirectDepthLossless(i32, i32)).isTrue()
+        assertThat(NativeProcessingAudioSink.isDirectDepthLossless(f32, f32)).isTrue()
+        assertThat(NativeProcessingAudioSink.isDirectDepthLossless(i32, f32)).isFalse()
+        assertThat(NativeProcessingAudioSink.isDirectDepthLossless(i32, i24)).isFalse()
+        assertThat(NativeProcessingAudioSink.isDirectDepthLossless(i24, i16)).isFalse()
+        assertThat(NativeProcessingAudioSink.isDirectDepthLossless(f32, i24)).isFalse()
+        assertThat(NativeProcessingAudioSink.isDirectDepthLossless(0, i16)).isFalse()
+
+        assertThat(UsbBitPerfectOutput.matchesTargetDeviceId(7, 7)).isTrue()
+        assertThat(UsbBitPerfectOutput.matchesTargetDeviceId(7, 99)).isFalse()
+        assertThat(UsbBitPerfectOutput.matchesTargetDeviceId(7, null)).isFalse()
+        assertThat(UsbBitPerfectOutput.matchesTargetDeviceId(null, 7)).isFalse()
+        assertThat(UsbBitPerfectOutput.matchesTargetDeviceId(0, 0)).isFalse()
+    }
+
+    @Test
+    fun platformBitPerfectPassesWithFixedVolumeBelowMax() {
+        val report = evaluateSignalPath(
+            platformBitPerfectInput().copy(
+                exclusiveHardwareVolume = false,
+                systemVolumeFixed = true,
+                appVolume = 1f,
+                systemVolume = 4,
+                systemVolumeMax = 15,
+            ),
+        )
+        assertThat(report.bitPerfect).isTrue()
+        assertThat(report.platformBitPerfectActive).isTrue()
+        assertThat(report.volumeMode).isEqualTo("Hardware Volume")
+    }
+
+    @Test
+    fun platformBitPerfectFailsGoldWhenSoftwareAttenuated() {
+        val sysScaled = evaluateSignalPath(
+            platformBitPerfectInput().copy(
+                systemVolume = 8,
+                systemVolumeMax = 15,
+                appVolume = 0.5f,
+            ),
+        )
+        assertThat(sysScaled.bitPerfect).isFalse()
+        assertThat(sysScaled.platformBitPerfectActive).isTrue()
+        assertThat(signalMode(sysScaled)).isEqualTo(SignalMode.DIRECT)
+
+        val appScaled = evaluateSignalPath(
+            platformBitPerfectInput().copy(
+                systemVolume = 15,
+                systemVolumeMax = 15,
+                appVolume = 0.5f,
+            ),
+        )
+        assertThat(appScaled.bitPerfect).isFalse()
+        assertThat(appScaled.platformBitPerfectActive).isTrue()
+        assertThat(signalMode(appScaled)).isEqualTo(SignalMode.DIRECT)
+    }
+
+    @Test
+    fun platformBitPerfectLossyTrackIsDirectNotBitPerfect() {
+        val report = evaluateSignalPath(
+            platformBitPerfectInput().copy(isLossless = false),
+        )
+        assertThat(report.bitPerfect).isFalse()
+        assertThat(report.platformBitPerfectActive).isTrue()
+        assertThat(signalMode(report)).isEqualTo(SignalMode.DIRECT)
+    }
+
+    @Test
+    fun platformBitPerfectWithUndisclosedDacRatesStillVerifies() {
+        val report = evaluateSignalPath(
+            platformBitPerfectInput().copy(
+                dac = dac.copy(sampleRatesHz = emptyList()),
+            ),
+        )
+        assertThat(report.bitPerfect).isTrue()
+        assertThat(report.outputRateHz).isEqualTo(96000)
+        assertThat(report.checks.all { it.passed }).isTrue()
+    }
+
+    @Test
+    fun platformBitPerfectWithResamplingEqOrFallbackIsNotBitPerfect() {
+        val resampled = evaluateSignalPath(
+            platformBitPerfectInput().copy(appOutputRateHz = 48000),
+        )
+        assertThat(resampled.bitPerfect).isFalse()
+
+        val withEq = evaluateSignalPath(
+            platformBitPerfectInput().copy(parametricEqActive = true),
+        )
+        assertThat(withEq.bitPerfect).isFalse()
+        assertThat(withEq.platformBitPerfectActive).isTrue()
+        assertThat(signalMode(withEq)).isEqualTo(SignalMode.DIRECT_EQ)
+
+        val fallback = evaluateSignalPath(
+            platformBitPerfectInput().copy(clockFallbackResampled = true),
+        )
+        assertThat(fallback.bitPerfect).isFalse()
+        assertThat(fallback.platformBitPerfectActive).isFalse()
+    }
+
+    @Test
+    fun platformBitPerfectReportsGrantedContainerBits() {
+        val report = evaluateSignalPath(
+            platformBitPerfectInput().copy(wireBits = 24),
+        )
+        assertThat(report.bitPerfect).isTrue()
+        assertThat(report.outputBits).isEqualTo(24)
+    }
+
+    private fun platformBitPerfectInput() = exclusiveInput().copy(
+        usbExclusiveActive = false,
+        exclusiveClockMatched = false,
+        exclusiveHardwareVolume = false,
+        routeVerified = true,
+        platformBitPerfectConfigured = true,
+        systemVolume = 15,
+        systemVolumeMax = 15,
+        systemVolumeFixed = false,
+        appVolume = 1f,
+    )
 
     @Test
     fun exclusiveWithoutClockMatchIsNeverGold() {
@@ -53,10 +238,10 @@ class ExclusiveUsbSignalPathTest {
     }
 
     @Test
-    fun exclusiveHardwareVolumeCanPassBelowUnityAppGain() {
+    fun exclusiveHardwareVolumePassesBelowMaxSystemVolumeAtUnityAppGain() {
         val report = evaluateSignalPath(
             exclusiveInput().copy(
-                appVolume = 0.4f,
+                appVolume = 1f,
                 exclusiveHardwareVolume = true,
                 systemVolume = 3,
                 systemVolumeMax = 15,
@@ -66,7 +251,7 @@ class ExclusiveUsbSignalPathTest {
     }
 
     @Test
-    fun exclusiveSoftwareVolumePassesBelowUnityAppGain() {
+    fun exclusiveSoftwareVolumeReportsDirectNotBitPerfect() {
         val report = evaluateSignalPath(
             exclusiveInput().copy(
                 exclusiveHardwareVolume = false,
@@ -76,11 +261,23 @@ class ExclusiveUsbSignalPathTest {
                 appVolume = 8f / 15f,
             ),
         )
-        assertThat(report.bitPerfect).isTrue()
+        assertThat(report.bitPerfect).isFalse()
+        assertThat(report.usbExclusiveActive).isTrue()
+        assertThat(signalMode(report)).isEqualTo(SignalMode.DIRECT)
     }
 
     @Test
-    fun exclusiveSoftwareVolumeGoldAtAnyGain() {
+    fun exclusiveLossyTrackIsDirectNotBitPerfect() {
+        val report = evaluateSignalPath(
+            exclusiveInput().copy(isLossless = false),
+        )
+        assertThat(report.bitPerfect).isFalse()
+        assertThat(report.usbExclusiveActive).isTrue()
+        assertThat(signalMode(report)).isEqualTo(SignalMode.DIRECT)
+    }
+
+    @Test
+    fun exclusiveSoftwareVolumeIsGoldAtUnityGain() {
         val report = evaluateSignalPath(
             exclusiveInput().copy(
                 exclusiveHardwareVolume = false,
@@ -143,6 +340,71 @@ class ExclusiveUsbSignalPathTest {
         val srcCheck = report.checks.first { it.labelRes == com.lastwave.app.R.string.signal_label_source }
         assertThat(srcCheck.passed).isTrue()
         assertThat(srcCheck.detailArgs).containsExactly("16/48kHz", 16, 48000).inOrder()
+    }
+
+    @Test
+    fun highSampleRateDoesNotForceBitDepthInSignalPathOrUsbRequest() {
+        val report16x96 = evaluateSignalPath(
+            exclusiveInput().copy(
+                sourceLabel = "16/96kHz",
+                sourceRateHz = 96_000,
+                sourceBitDepth = 16,
+                appOutputRateHz = 96_000,
+            ),
+        )
+        val src16 = report16x96.checks.first { it.labelRes == com.lastwave.app.R.string.signal_label_source }
+        assertThat(src16.detailArgs).containsExactly("16/96kHz", 16, 96_000).inOrder()
+
+        val report24x352 = evaluateSignalPath(
+            exclusiveInput().copy(
+                sourceLabel = "24/352.8kHz",
+                sourceRateHz = 352_800,
+                sourceBitDepth = 24,
+                appOutputRateHz = 352_800,
+            ),
+        )
+        val src24 = report24x352.checks.first { it.labelRes == com.lastwave.app.R.string.signal_label_source }
+        assertThat(src24.detailArgs).containsExactly("24/352.8kHz", 24, 352_800).inOrder()
+
+        assertThat(ExclusiveUsbOutput.resolveWireBits(sourceBits = 16, bitDepthHint = null, hasRateOverride = false))
+            .isEqualTo(16)
+        assertThat(ExclusiveUsbOutput.resolveWireBits(sourceBits = 24, bitDepthHint = 24, hasRateOverride = false))
+            .isEqualTo(24)
+        assertThat(ExclusiveUsbOutput.resolveWireBits(sourceBits = 0, bitDepthHint = null, hasRateOverride = true))
+            .isEqualTo(24)
+        assertThat(ExclusiveUsbOutput.resolveWireBits(sourceBits = 0, bitDepthHint = null, hasRateOverride = false))
+            .isEqualTo(16)
+    }
+
+    @Test
+    fun handbackHoldWaitsUntilUsbOutputReturnsOrWindowExpires() {
+        assertThat(
+            ExclusiveUsbOutput.shouldHoldHandback(releasedAtMs = 1_000L, nowMs = 1_500L, usbOutputPresent = false),
+        ).isTrue()
+        assertThat(
+            ExclusiveUsbOutput.shouldHoldHandback(releasedAtMs = 1_000L, nowMs = 1_500L, usbOutputPresent = true),
+        ).isFalse()
+        assertThat(
+            ExclusiveUsbOutput.shouldHoldHandback(releasedAtMs = 1_000L, nowMs = 3_500L, usbOutputPresent = false),
+        ).isFalse()
+        assertThat(
+            ExclusiveUsbOutput.shouldHoldHandback(releasedAtMs = 0L, nowMs = 1_500L, usbOutputPresent = false),
+        ).isFalse()
+    }
+
+    @Test
+    fun thirtyTwoBitIntNeverFallsBackToFloat32OnPlatformBitPerfect() {
+        val enc24 = 21
+        val enc32 = 22
+        assertThat(UsbBitPerfectOutput.rankedAndroidEncodingsFor(enc32, enc24, enc32))
+            .asList()
+            .containsExactly(enc32)
+        assertThat(UsbBitPerfectOutput.rankedAndroidEncodingsFor(0, enc24, enc32))
+            .isEmpty()
+        assertThat(
+            UsbBitPerfectOutput.rankedAndroidEncodingsFor(android.media.AudioFormat.ENCODING_PCM_16BIT, enc24, enc32)
+                .toList(),
+        ).containsAtLeast(android.media.AudioFormat.ENCODING_PCM_16BIT, enc24, enc32)
     }
 
     @Test

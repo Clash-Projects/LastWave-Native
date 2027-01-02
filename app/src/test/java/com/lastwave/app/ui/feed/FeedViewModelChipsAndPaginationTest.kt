@@ -486,6 +486,7 @@ class FeedViewModelChipsAndPaginationTest {
         coEvery { innerTube.fetchHomeChip(chip) } throws RuntimeException("Network error")
 
         val vm = createViewModel()
+        waitFor { !vm.uiState.value.isLoading }
         vm.selectChip(chip)
         waitFor { !vm.uiState.value.isChipLoading }
 
@@ -621,6 +622,7 @@ class FeedViewModelChipsAndPaginationTest {
         )
 
         val vm = createViewModel()
+        waitFor { !vm.uiState.value.isLoading }
         vm.selectChip(chip)
         waitFor { !vm.uiState.value.isChipLoading }
 
@@ -672,6 +674,7 @@ class FeedViewModelChipsAndPaginationTest {
         )
 
         val vm = createViewModel()
+        waitFor { !vm.uiState.value.isLoading }
         vm.selectChip(chip)
         waitFor { !vm.uiState.value.isChipLoading }
 
@@ -709,6 +712,7 @@ class FeedViewModelChipsAndPaginationTest {
         )
 
         val vm = createViewModel()
+        waitFor { !vm.uiState.value.isLoading }
         vm.selectChip(chip)
         waitFor { !vm.uiState.value.isChipLoading }
         vm.loadMoreHomeShelves()
@@ -756,6 +760,7 @@ class FeedViewModelChipsAndPaginationTest {
             shelves = listOf(HomeShelf("More", items = listOf(HomeShelfItem.Track(first), HomeShelfItem.Track(fresh)))),
         )
         val vm = createViewModel()
+        waitFor { !vm.uiState.value.isLoading }
         vm.selectChip(chip)
         waitFor { !vm.uiState.value.isChipLoading }
 
@@ -789,6 +794,7 @@ class FeedViewModelChipsAndPaginationTest {
         )
 
         val vm = createViewModel()
+        waitFor { !vm.uiState.value.isLoading }
         vm.selectChip(chip)
         waitFor { !vm.uiState.value.isChipLoading }
 

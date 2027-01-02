@@ -5,13 +5,13 @@ import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
 import android.hardware.usb.UsbManager
-import androidx.core.content.ContextCompat
-import android.hardware.usb.UsbConstants
 import android.media.AudioDeviceCallback
 import android.media.AudioDeviceInfo
 import android.media.AudioManager
 import android.os.Handler
 import android.os.Looper
+import androidx.core.content.ContextCompat
+import com.decent.usbaudio.hasAudioPlayback
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -96,11 +96,7 @@ class UsbExclusiveState @Inject constructor(
         val attached = runCatching {
             val manager = context.getSystemService(Context.USB_SERVICE) as? android.hardware.usb.UsbManager
                 ?: return@runCatching false
-            manager.deviceList.values.any { dev ->
-                (0 until dev.interfaceCount).any {
-                    dev.getInterface(it).interfaceClass == UsbConstants.USB_CLASS_AUDIO
-                }
-            }
+            manager.deviceList.values.any { it.hasAudioPlayback() }
         }.getOrDefault(false)
         _isAvailable.value = attached
     }

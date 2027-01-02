@@ -107,6 +107,7 @@ class InnerTubeMusicApi @Inject constructor(
     internal val failedClientsUntil = ConcurrentHashMap<String, Long>()
     internal val lastResolvedStreams = ConcurrentHashMap<String, YouTubeAudioStream>()
     @Volatile internal var lastSuccessfulClientName: String? = null
+    @Volatile internal var visionOsCooldownUntilMs: Long = 0L
     internal val premiumState = YtPremiumState()
     @Volatile internal var lastVideoClientName: String? = null
     @Volatile internal var cachedVideoCipherContext: PlaybackCipherContext? = null
@@ -215,6 +216,11 @@ class InnerTubeMusicApi @Inject constructor(
             if (stream.clientProfile.startsWith("WEB_REMIX")) cachedVideoCipherContext = null
             failedClientsUntil[clientFailureKey(videoId, stream.clientProfile, stream.authScope)] =
                 System.currentTimeMillis() + CLIENT_COOLDOWN_MS
+            if (stream.clientProfile.startsWith("VISIONOS") ||
+                stream.clientProfile.startsWith("INNERTUBEX:VISIONOS")
+            ) {
+                visionOsCooldownUntilMs = System.currentTimeMillis() + CLIENT_COOLDOWN_MS
+            }
             if (stream.clientProfile.startsWith("INNERTUBEX:")) {
                 innerTubeXExtractor.reportPlaybackFailure(videoId, stream.authScope, stream.clientProfile)
             }

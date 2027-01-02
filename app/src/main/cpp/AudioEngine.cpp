@@ -19,6 +19,7 @@
  */
 
 #include "AudioEngine.h"
+#include "AudioLimiter.h"
 
 #include <soxr.h>
 
@@ -171,6 +172,8 @@ bool AudioEngine::startLocked(std::int32_t preferredOutputSampleRate) {
         std::max(1.0F, static_cast<float>(sampleRate) * 0.005F);
 
     outputSampleRate_.store(sampleRate, std::memory_order_release);
+    flushRequestedGen_.store(0, std::memory_order_release);
+    flushCompletedGen_.store(0, std::memory_order_release);
     activeRingBuffer_.store(ringBuffer_.get(), std::memory_order_release);
     stream_ = std::move(openedStream);
     if (stream_->requestStart() != oboe::Result::OK) {
@@ -191,6 +194,8 @@ void AudioEngine::stop() noexcept {
     playbackEnabled_.store(false, std::memory_order_release);
     restartAllowed_.store(false, std::memory_order_release);
     activeRingBuffer_.store(nullptr, std::memory_order_release);
+    flushRequestedGen_.store(0, std::memory_order_release);
+    flushCompletedGen_.store(0, std::memory_order_release);
     if (stream_ != nullptr) {
         stream_->requestStop();
         stream_->close();
@@ -212,25 +217,12 @@ void AudioEngine::flushOutput() noexcept {
     std::lock_guard<std::mutex> controlLock(controlMutex_);
     auto* ring = activeRingBuffer_.load(std::memory_order_acquire);
     if (ring == nullptr || stream_ == nullptr) return;
-    // Park the consumer on silence first so the callback stops touching the
-    // ring while its contents are dropped. The stream itself stays open:
-    // reopening AAudio per track/seek is what produced pops on OEM stacks.
-    activeRingBuffer_.store(nullptr, std::memory_order_release);
-    {
-        std::lock_guard<std::mutex> producerLock(producerMutex_);
-        ring->clear();
-        resamplerFlushing_ = false;
-    }
-    underrunActive_ = false;
-    recoveryFading_ = false;
-    underrunFadePosition_ = fadeInCurve_.size();
-    recoveryFadePosition_ = 0;
-    prebuffering_ = true;
-    prebufferWaitCallbacks_ = kPrebufferMaxCallbacks;
-    lastOutput_.fill(0.0F);
-    underrunAnchor_.fill(0.0F);
-    cleanFrames_ = 0;
-    activeRingBuffer_.store(ring, std::memory_order_release);
+    // Defer ring->clear() and callback-only fade/prebuffer resets to
+    // onAudioReady() so we never race an in-flight callback that already
+    // loaded the ring pointer. Writers refuse input until the callback clears.
+    std::lock_guard<std::mutex> producerLock(producerMutex_);
+    resamplerFlushing_ = false;
+    flushRequestedGen_.fetch_add(1, std::memory_order_release);
 }
 
 std::size_t AudioEngine::writePcm(
@@ -248,8 +240,9 @@ std::size_t AudioEngine::writePcm(
     std::lock_guard<std::mutex> producerLock(producerMutex_);
     auto* ring = activeRingBuffer_.load(std::memory_order_acquire);
     const std::int32_t destinationRate = outputSampleRate_.load(std::memory_order_acquire);
-    if (ring == nullptr || destinationRate <= 0 ||
-        !configureResamplerLocked(inputSampleRate)) {
+    if (ring == nullptr ||
+        flushCompletedGen_.load(std::memory_order_acquire) != flushRequestedGen_.load(std::memory_order_acquire) ||
+        destinationRate <= 0 || !configureResamplerLocked(inputSampleRate)) {
         return 0;
     }
     inputAlreadyProcessed_.store(false, std::memory_order_release);
@@ -339,7 +332,9 @@ std::size_t AudioEngine::writeProcessedPcm(
     std::lock_guard<std::mutex> producerLock(producerMutex_);
     auto* ring = activeRingBuffer_.load(std::memory_order_acquire);
     const auto destinationRate = outputSampleRate_.load(std::memory_order_acquire);
-    if (ring == nullptr || inputSampleRate != destinationRate) return 0;
+    if (ring == nullptr ||
+        flushCompletedGen_.load(std::memory_order_acquire) != flushRequestedGen_.load(std::memory_order_acquire) ||
+        inputSampleRate != destinationRate) return 0;
     inputAlreadyProcessed_.store(true, std::memory_order_release);
 
     const std::size_t writableFrames = std::min(
@@ -441,7 +436,9 @@ void AudioEngine::setReverb(int type, float amount) noexcept {
 }
 
 bool AudioEngine::setSoundModule(const SoundProgram& program) {
-    return oboeDsp_.soundModule().set(program) && mediaDsp_.soundModule().set(program);
+    const bool oboeOk = oboeDsp_.soundModule().set(program);
+    const bool mediaOk = mediaDsp_.soundModule().set(program);
+    return oboeOk && mediaOk;
 }
 
 void AudioEngine::setSoundBlend(float leaving, float arriving) {
@@ -528,6 +525,7 @@ bool AudioEngine::processMediaPcm(
             return false;
         }
         std::size_t chunkConsumed = 0;
+        bool stalled = false;
         while (chunkConsumed < chunkFrames) {
             std::size_t inputDone = 0;
             std::size_t outputDone = 0;
@@ -551,12 +549,13 @@ bool AudioEngine::processMediaPcm(
             }
             if (inputDone == 0 && outputDone == 0) {
                 // Soxr completed buffering for this pass
+                stalled = true;
                 break;
             }
             chunkConsumed += inputDone;
             consumedFrames += inputDone;
         }
-        if (chunkConsumed < chunkFrames && outputCapacityFrames == outputFrameCount) {
+        if (stalled || (chunkConsumed < chunkFrames && outputCapacityFrames == outputFrameCount)) {
             break;
         }
     }
@@ -656,6 +655,22 @@ oboe::DataCallbackResult AudioEngine::onAudioReady(
         return oboe::DataCallbackResult::Continue;
     }
 
+    const auto targetFlush = flushRequestedGen_.load(std::memory_order_acquire);
+    if (flushCompletedGen_.load(std::memory_order_relaxed) != targetFlush) {
+        ring->clear();
+        underrunActive_ = false;
+        recoveryFading_ = false;
+        underrunFadePosition_ = fadeInCurve_.size();
+        recoveryFadePosition_ = 0;
+        prebuffering_ = true;
+        prebufferWaitCallbacks_ = kPrebufferMaxCallbacks;
+        lastOutput_.fill(0.0F);
+        underrunAnchor_.fill(0.0F);
+        cleanFrames_ = 0;
+        // Publish completion only after ring->clear(), preserving any newer flush gen.
+        flushCompletedGen_.store(targetFlush, std::memory_order_release);
+    }
+
     const bool playingNow = playbackEnabled_.load(std::memory_order_acquire);
     // While paused, keep draining any queued tail under the 5 ms output
     // volume ramp instead of hard-cutting to silence â€” a mid-sample gate is
@@ -729,13 +744,8 @@ oboe::DataCallbackResult AudioEngine::onAudioReady(
             output[offset + 1U] *= gain;
 
             if (!outputBitPerfect) {
-                float s0 = output[offset];
-                if (std::abs(s0) > 0.85F) s0 = std::tanh(s0);
-                output[offset] = std::clamp(s0, -0.98F, 0.98F);
-
-                float s1 = output[offset + 1U];
-                if (std::abs(s1) > 0.85F) s1 = std::tanh(s1);
-                output[offset + 1U] = std::clamp(s1, -0.98F, 0.98F);
+                output[offset] = softLimitOboe(output[offset]);
+                output[offset + 1U] = softLimitOboe(output[offset + 1U]);
             }
         }
         lastOutput_[0] = output[(validFrames - 1U) * kOutputChannels];

@@ -165,6 +165,7 @@ class NativeProcessingAudioSink(
     // (see handleDirectPassthrough). Renderer thread only.
     private var lastGainBuffer: ByteBuffer? = null
     @Volatile private var lastDirectGain = 1f
+    private val directGainDither = TriangularDither()
     private var depthCopySource: ByteBuffer? = null
     private var depthCopy: ByteBuffer? = null
     private var pendingPresentationTimeUs = 0L
@@ -187,6 +188,19 @@ class NativeProcessingAudioSink(
     @Volatile private var internalActive = false
     @Volatile private var internalStartFailed = false
     @Volatile private var internalEnded = false
+    @Volatile private var platformTrack: DirectTrackStream? = null
+    @Volatile private var platformTrackActive = false
+    @Volatile private var platformTrackEnded = false
+    @Volatile private var platformTrackStartUs = 0L
+    @Volatile private var platformTrackStartNeedsInit = true
+    @Volatile private var platformTrackBaseFrames = 0L
+    @Volatile private var platformTrackSourceEncoding = 0
+    @Volatile private var pendingPlatformReconfigure = false
+    @Volatile private var platformDrainDeadlineMs = 0L
+    private var platformGainSource: ByteBuffer? = null
+    private var platformGainCopy: ByteBuffer? = null
+    @Volatile private var preferredPlatformDevice: AudioDeviceInfo? = null
+    @Volatile private var platformAudioAttributes: android.media.AudioAttributes? = null
     private val internalStall = OutputStallWatch(INTERNAL_STALL_MS)
     /** soxr output waiting for room in the exclusive ring (resampled mode). */
     private var pendingInternalFloat: ByteBuffer? = null
@@ -272,15 +286,17 @@ class NativeProcessingAudioSink(
             exclusiveUsb?.getCurrentPositionUs() ?: AudioSink.CURRENT_POSITION_NOT_SET
         } else if (internalActive) {
             internalDirect?.getCurrentPositionUs() ?: AudioSink.CURRENT_POSITION_NOT_SET
+        } else if (platformTrackActive) {
+            getPlatformTrackPositionUs()
         } else {
             activeDelegate.getCurrentPositionUs(sourceEnded)
         }
 
     override fun getAudioTrackBufferSizeUs(): Long =
-        if (usbExclusive || internalActive) C.TIME_UNSET else activeDelegate.audioTrackBufferSizeUs
+        if (usbExclusive || internalActive || platformTrackActive) C.TIME_UNSET else activeDelegate.audioTrackBufferSizeUs
 
     private fun canReuseNativeProcessing(format: Format, outputChannels: IntArray?): Boolean {
-        if (downmixToStereo || !processingActive || nativePathDisabled || !processor.isAvailable || bitPerfectRequested || exclusiveWanted || internalWanted) {
+        if (downmixToStereo || !processingActive || platformTrackActive || nativePathDisabled || !processor.isAvailable || bitPerfectRequested || exclusiveWanted || internalWanted) {
             return false
         }
         val current = configuredFormat ?: return false
@@ -388,6 +404,7 @@ class NativeProcessingAudioSink(
         // snd-usb-audio), defer opening any Android AudioTrack / InternalDirect until
         // handleBuffer() observes teardown completion.
         if (!exclusiveWanted && exclusiveUsb?.isAwaitingTeardown(2_500L) == true) {
+            if (platformTrackActive) releasePlatformTrack(clearUsbFormat = true)
             internalActive = false
             pendingAndroidReconfigure = true
             bitPerfectAtConfigure = false
@@ -401,6 +418,16 @@ class NativeProcessingAudioSink(
                 internalActive = false
                 runCatching { internalDirect?.reset() }
             }
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE &&
+                tryConfigurePlatformBitPerfectTrack(format, outputChannels)
+            ) {
+                internalActive = false
+                bitPerfectAtConfigure = true
+                return
+            }
+            if (deferPlatformTrackDrainIfBusy()) {
+                return
+            }
             if (tryConfigureBitPerfectDirect(format, specifiedBufferSize, outputChannels)) {
                 if (usbOutput.isConfigured()) {
                     internalActive = false
@@ -412,6 +439,8 @@ class NativeProcessingAudioSink(
                 mixerIgnoresVolume = false
                 usbOutput.setFormat(null)
             }
+        } else if (!exclusiveWanted && deferPlatformTrackDrainIfBusy()) {
+            return
         }
         // A previous item may have run direct; this one renegotiates below.
         internalActive = false
@@ -457,6 +486,151 @@ class NativeProcessingAudioSink(
      * the caller then falls through to the DSP-bypassed compatibility path,
      * which the signal-path verdict must NOT report as bit-perfect.
      */
+    private fun tryConfigurePlatformBitPerfectTrack(
+        format: Format,
+        outputChannels: IntArray?,
+    ): Boolean {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.UPSIDE_DOWN_CAKE) return false
+        val output = usbOutput ?: return false
+        val target = preferredPlatformDevice ?: return false
+        if (target.type != AudioDeviceInfo.TYPE_USB_DEVICE && target.type != AudioDeviceInfo.TYPE_USB_HEADSET) {
+            return false
+        }
+        if (format.sampleMimeType != MimeTypes.AUDIO_RAW ||
+            format.sampleRate <= 0 ||
+            format.channelCount !in 1..2 ||
+            format.pcmEncoding !in SUPPORTED_ENCODINGS
+        ) {
+            return false
+        }
+        // DefaultAudioSink trims encoder delay/padding; keep trimmed streams there for gapless playback.
+        if (format.encoderDelay != 0 || format.encoderPadding != 0) {
+            return false
+        }
+        if (outputChannels != null &&
+            (outputChannels.size != format.channelCount || outputChannels.withIndex().any { (i, ch) -> i != ch })
+        ) {
+            return false
+        }
+        val routedRates = preferredDeviceSupportedRates
+        if (routedRates.isNotEmpty() && format.sampleRate !in routedRates) {
+            return false
+        }
+        // Tempo/pitch lives inside DefaultAudioSink's Sonic stage, which DirectTrackStream bypasses.
+        if (runCatching { activeDelegate.getPlaybackParameters() }.getOrNull()
+                ?.let { it.speed != 1f || it.pitch != 1f } == true
+        ) {
+            return false
+        }
+        // Reuse the live track on same-format transitions so queued frames at the end of the previous song finish playing.
+        val existing = platformTrack
+        if (platformTrackActive && existing != null && existing.isAlive() &&
+            existing.isBitPerfectMixerActive &&
+            platformTrackSourceEncoding == format.pcmEncoding &&
+            existing.sampleRateHz == format.sampleRate &&
+            existing.channelCount == format.channelCount &&
+            output.isConfigured() &&
+            output.isActualRouteMatched(target.id) &&
+            existing.routedDeviceId().let { it == null || it == target.id }
+        ) {
+            platformTrackEnded = false
+            pendingPlatformReconfigure = false
+            platformDrainDeadlineMs = 0L
+            platformGainSource = null
+            lastMixerVerifyMs = 0L
+            lastGainBuffer = null
+            mixerIgnoresVolume = true
+            processingActive = false
+            processedFormat = null
+            syncDelegateVolume()
+            notifyPlatformEffectsRequired(false)
+            if (playing) existing.play()
+            return true
+        }
+        // Leave a draining track alone on format changes; caller defers switching until queued frames finish.
+        if (platformTrackActive && playing && isPlatformTrackAlive() && hasPlatformTrackPendingData()) {
+            return false
+        }
+        if (platformTrackActive) {
+            releasePlatformTrack(clearUsbFormat = false)
+        }
+        directOutputEncoding = 0
+        depthCopySource = null
+        return try {
+            safeResetProcessor()
+            configureUsbOutput(format, format.pcmEncoding, outputChannels)
+            if (!output.isConfigured()) {
+                return false
+            }
+            val targetEncoding = media3EncodingFor(output.activeAndroidEncoding)
+                .takeIf { it in SUPPORTED_ENCODINGS }
+                ?: format.pcmEncoding
+            val wireEncoding = wireEncodingForMedia3(targetEncoding)
+            if (wireEncoding == null) {
+                output.setFormat(null)
+                return false
+            }
+            val attrs = platformAudioAttributes ?: android.media.AudioAttributes.Builder()
+                .setUsage(android.media.AudioAttributes.USAGE_MEDIA)
+                .setContentType(android.media.AudioAttributes.CONTENT_TYPE_MUSIC)
+                .build()
+            val candidate = DirectTrackStream(attrs, output)
+            val opened = candidate.open(
+                rateHz = format.sampleRate,
+                channels = format.channelCount,
+                wireEncoding = wireEncoding,
+                preferredUsbDevice = target,
+                requestBitPerfectMixer = true,
+            )
+            if (!opened || !candidate.isBitPerfectMixerActive) {
+                candidate.release(clearUsbFormat = true)
+                output.setFormat(null)
+                return false
+            }
+            releaseMixerTracks()
+            platformTrack = candidate
+            platformTrackActive = true
+            platformTrackEnded = false
+            platformTrackStartUs = 0L
+            platformTrackStartNeedsInit = true
+            platformTrackBaseFrames = candidate.playedFrames()
+            platformTrackSourceEncoding = format.pcmEncoding
+            pendingPlatformReconfigure = false
+            platformDrainDeadlineMs = 0L
+            platformGainSource = null
+            mixerIgnoresVolume = true
+            directOutputEncoding = targetEncoding
+            lastMixerVerifyMs = 0L
+            processingActive = false
+            processedFormat = null
+            lastGainBuffer = null
+            lastDirectGain = 1f
+            syncDelegateVolume()
+            notifyPlatformEffectsRequired(false)
+            if (playing) candidate.play()
+            Log.i(
+                TAG,
+                "BIT-PERFECT PLATFORM TRACK rate=${format.sampleRate} srcEnc=${format.pcmEncoding} " +
+                    "wireEnc=$targetEncoding ch=${format.channelCount} target=${target.id}",
+            )
+            true
+        } catch (error: Exception) {
+            releasePlatformTrack(clearUsbFormat = true)
+            directOutputEncoding = 0
+            depthCopySource = null
+            mixerIgnoresVolume = false
+            Log.w(TAG, "Bit-Perfect platform AudioTrack configure failed", error)
+            false
+        } catch (error: LinkageError) {
+            releasePlatformTrack(clearUsbFormat = true)
+            directOutputEncoding = 0
+            depthCopySource = null
+            mixerIgnoresVolume = false
+            Log.w(TAG, "Bit-Perfect platform AudioTrack linkage failed", error)
+            false
+        }
+    }
+
     private fun tryConfigureBitPerfectDirect(
         format: Format,
         specifiedBufferSize: Int,
@@ -472,6 +646,9 @@ class NativeProcessingAudioSink(
         val routedRates = preferredDeviceSupportedRates
         if (!usbExclusive && routedRates.isNotEmpty() && format.sampleRate !in routedRates) {
             return false
+        }
+        if (platformTrackActive) {
+            releasePlatformTrack(clearUsbFormat = false)
         }
         directOutputEncoding = 0
         depthCopySource = null
@@ -561,6 +738,7 @@ class NativeProcessingAudioSink(
 
     private fun tryConfigureNativePath(format: Format, outputChannels: IntArray?): Boolean {
         val outputFormat = try {
+            if (platformTrackActive) releasePlatformTrack(clearUsbFormat = true)
             processor.reset()
             processor.setTrimFrameCount(format.encoderDelay, format.encoderPadding)
             processor.configure(AudioProcessor.AudioFormat(format))
@@ -649,6 +827,7 @@ class NativeProcessingAudioSink(
         specifiedBufferSize: Int,
         outputChannels: IntArray?,
     ) {
+        if (platformTrackActive) releasePlatformTrack(clearUsbFormat = true)
         processingActive = false
         directOutputEncoding = 0
         depthCopySource = null
@@ -758,6 +937,10 @@ class NativeProcessingAudioSink(
             internalStartFailed = true
             leaveInternalDirect(configureAndroid = hasConfigured && configuredFormat != null)
         }
+        if (platformTrackActive) {
+            playPlatformTrack()
+            return
+        }
         // When USB Exclusive is wanted (e.g. resuming after a pause-release), do NOT
         // start an Android AudioTrack on the USB ALSA HAL before USB Exclusive is
         // re-claimed: detaching snd-usb-audio while AudioTrack is starting/releasing
@@ -814,6 +997,9 @@ class NativeProcessingAudioSink(
         }
         if (internalActive) {
             // Segment boundary, not a seek: the exclusive clock keeps running.
+            return
+        }
+        if (platformTrackActive) {
             return
         }
         try {
@@ -881,6 +1067,9 @@ class NativeProcessingAudioSink(
             if (pendingAndroidReconfigure && !playing) {
                 return false
             }
+        }
+        if (pendingPlatformReconfigure && !maybeCompletePendingPlatformReconfigure()) {
+            return false
         }
         maybeAdoptInternalDirect()
         maybeReconfigureAndroidOutput()
@@ -950,6 +1139,7 @@ class NativeProcessingAudioSink(
             downmixCopySource = null
             depthCopySource = null
             lastGainBuffer = null
+            platformGainSource = null
             hapticsBuffer = null
             skipCheckedBuffer = null
         }
@@ -987,6 +1177,8 @@ class NativeProcessingAudioSink(
 
     private fun mirrorConsumedPosition(source: ByteBuffer, routed: ByteBuffer) {
         if (routed === source) return
+        // A mid-call fallback clears depthCopySource; keep source position untouched so Media3 retries cleanly.
+        if (routed === depthCopy && depthCopySource == null) return
         val fmt = configuredFormat
         val dstEncoding = if (directOutputEncoding != 0 && !processingActive) directOutputEncoding else (fmt?.pcmEncoding ?: 0)
         val channelsChanged = downmixToStereo && fmt != null && fmt.channelCount > 2
@@ -1043,6 +1235,7 @@ class NativeProcessingAudioSink(
     private fun isDirectEqRoute(): Boolean = when {
         usbExclusive -> !isExclusiveConverting()
         internalActive -> internalDirect?.requiresResampling() != true
+        platformTrackActive -> true
         else -> !processingActive
     }
 
@@ -1104,6 +1297,9 @@ class NativeProcessingAudioSink(
             if (internalActive) return false
             // The stream died (route change): the rest of this buffer goes
             // to the Android path that leaveInternalDirect() just configured.
+        }
+        if (platformTrackActive) {
+            return handlePlatformBitPerfectBuffer(buffer, presentationTimeUs)
         }
         if (!processingActive) {
             return handleDirectPassthrough(buffer, presentationTimeUs, encodedAccessUnitCount)
@@ -1288,9 +1484,9 @@ class NativeProcessingAudioSink(
                 C.ENCODING_PCM_16BIT -> {
                     var pos = startPos
                     while (pos + 1 < endPos) {
-                        // Linear like the other encodings: the old tanh "soft clip"
-                        // cost ~0.4 dB everywhere and up to 2.2 dB on peaks.
-                        val scaled = kotlin.math.round(buffer.getShort(pos) * gain).toInt()
+                        val scaled = kotlin.math.round(
+                            buffer.getShort(pos) * gain.toDouble() + directGainDither.nextLsb(),
+                        ).toInt()
                         buffer.putShort(pos, scaled.coerceIn(-32768, 32767).toShort())
                         pos += 2
                     }
@@ -1302,8 +1498,9 @@ class NativeProcessingAudioSink(
                         val b2 = buffer.get(pos + 1).toInt() and 0xFF
                         val b3 = buffer.get(pos + 2).toInt()
                         val sample = (b1 or (b2 shl 8) or (b3 shl 16))
-                        val scaled = (sample * gain.toDouble()).toLong()
-                            .coerceIn(-8388608L, 8388607L).toInt()
+                        val scaled = kotlin.math.round(
+                            sample * gain.toDouble() + directGainDither.nextLsb(),
+                        ).toLong().coerceIn(-8388608L, 8388607L).toInt()
                         buffer.put(pos, scaled.toByte())
                         buffer.put(pos + 1, (scaled shr 8).toByte())
                         buffer.put(pos + 2, (scaled shr 16).toByte())
@@ -1314,8 +1511,9 @@ class NativeProcessingAudioSink(
                     var pos = startPos
                     while (pos + 3 < endPos) {
                         val sample = buffer.getInt(pos)
-                        val scaled = (sample * gain.toDouble()).toLong()
-                            .coerceIn(Int.MIN_VALUE.toLong(), Int.MAX_VALUE.toLong())
+                        val scaled = kotlin.math.round(
+                            sample * gain.toDouble() + directGainDither.nextLsb(),
+                        ).toLong().coerceIn(Int.MIN_VALUE.toLong(), Int.MAX_VALUE.toLong())
                         buffer.putInt(pos, scaled.toInt())
                         pos += 4
                     }
@@ -1382,12 +1580,17 @@ class NativeProcessingAudioSink(
     override fun playToEndOfStream() {
         if (usbExclusive) {
             if (exclusiveConvertSourceHz > 0) drainExclusiveConverterTail()
+            exclusiveUsb?.drainEndOfStream()
             exclusiveEnded = true
             return
         }
         if (internalActive) {
             if (exclusiveConvertSourceHz > 0) drainInternalConverterTail()
             internalEnded = true
+            return
+        }
+        if (platformTrackActive) {
+            platformTrackEnded = true
             return
         }
         if (!processingActive) {
@@ -1417,10 +1620,13 @@ class NativeProcessingAudioSink(
 
     override fun isEnded(): Boolean =
         if (usbExclusive) {
-            exclusiveEnded
+            exclusiveEnded && pendingUsbFloat?.hasRemaining() != true &&
+                exclusiveUsb?.hasQueuedAudio() != true
         } else if (internalActive) {
             internalEnded && pendingInternalFloat?.hasRemaining() != true &&
                 internalDirect?.hasPendingData() != true
+        } else if (platformTrackActive) {
+            platformTrackEnded && !hasPlatformTrackPendingData()
         } else {
             activeDelegate.isEnded() &&
                 pendingOutput?.hasRemaining() != true &&
@@ -1429,10 +1635,13 @@ class NativeProcessingAudioSink(
 
     override fun hasPendingData(): Boolean =
         if (usbExclusive) {
-            !exclusiveEnded && (exclusiveUsb?.hasPendingData() == true ||
-                pendingUsbFloat?.hasRemaining() == true)
+            exclusiveUsb?.hasQueuedAudio() == true ||
+                pendingUsbFloat?.hasRemaining() == true ||
+                (!exclusiveEnded && exclusiveUsb?.hasPendingData() == true)
         } else if (internalActive) {
             pendingInternalFloat?.hasRemaining() == true || internalDirect?.hasPendingData() == true
+        } else if (platformTrackActive) {
+            hasPlatformTrackPendingData()
         } else {
             pendingOutput?.hasRemaining() == true ||
                 endOfStreamOutput?.hasRemaining() == true ||
@@ -1464,7 +1673,9 @@ class NativeProcessingAudioSink(
         activeDelegate.getSkipSilenceEnabled()
 
     override fun setAudioAttributes(audioAttributes: AudioAttributes) {
-        usbOutput?.setAttributes(audioAttributes.audioAttributesV21.audioAttributes)
+        val platformAttrs = audioAttributes.audioAttributesV21.audioAttributes
+        platformAudioAttributes = platformAttrs
+        usbOutput?.setAttributes(platformAttrs)
         enhancedDelegate.setAudioAttributes(audioAttributes)
         fallbackDelegate.setAudioAttributes(audioAttributes)
     }
@@ -1487,6 +1698,7 @@ class NativeProcessingAudioSink(
     }
 
     override fun setPreferredDevice(audioDeviceInfo: AudioDeviceInfo?) {
+        preferredPlatformDevice = audioDeviceInfo
         usbOutput?.setDevice(audioDeviceInfo)
         enhancedDelegate.setPreferredDevice(audioDeviceInfo)
         fallbackDelegate.setPreferredDevice(audioDeviceInfo)
@@ -1524,6 +1736,8 @@ class NativeProcessingAudioSink(
             exclusiveUsb?.currentRateHz() ?: 0
         } else if (internalActive) {
             internalDirect?.deviceRateHz() ?: 0
+        } else if (platformTrackActive) {
+            platformTrackRateHz()
         } else if (processingActive) {
             processedFormat?.sampleRate ?: 0
         } else {
@@ -1559,7 +1773,40 @@ class NativeProcessingAudioSink(
         Log.i(TAG, "BIT-PERFECT requested=$enabled (takes effect on next configure)")
     }
 
-    fun isPlatformBitPerfectConfigured(): Boolean = usbOutput?.isConfigured() == true
+    fun isPlatformBitPerfectConfigured(): Boolean =
+        !usbExclusive && !internalActive && hasConfigured && bitPerfectAtConfigure &&
+            mixerIgnoresVolume && !processingActive && usbOutput?.isConfigured() == true
+
+    /** True when the playing AudioTrack reports routing directly to the USB DAC holding BIT_PERFECT attributes. */
+    fun isPlatformBitPerfectRouted(): Boolean {
+        if (!platformTrackActive || !isPlatformBitPerfectConfigured()) return false
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) return false
+        val track = platformTrack ?: return false
+        return track.isAlive() && usbOutput?.isActualRouteMatched(track.routedDeviceId()) == true
+    }
+
+    /** True when converting source PCM into the granted BIT_PERFECT container preserves every sample bit. */
+    fun isPlatformFormatLossless(): Boolean {
+        if (!isPlatformBitPerfectConfigured()) return false
+        val srcEncoding = configuredFormat?.pcmEncoding ?: 0
+        val dstEncoding = if (directOutputEncoding != 0) directOutputEncoding else srcEncoding
+        return isDirectDepthLossless(srcEncoding, dstEncoding)
+    }
+
+    /** Container bit depth granted by Android 14+ BIT_PERFECT mixer attributes (0 when inactive). */
+    fun platformBitPerfectBits(): Int {
+        if (!isPlatformBitPerfectConfigured()) return 0
+        val encoding = usbOutput?.activeAndroidEncoding ?: 0
+        if (encoding == 0) return 0
+        val enc24 = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) AudioFormat.ENCODING_PCM_24BIT_PACKED else 0
+        val enc32 = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) AudioFormat.ENCODING_PCM_32BIT else 0
+        return when (encoding) {
+            AudioFormat.ENCODING_PCM_16BIT -> 16
+            enc24 -> 24
+            enc32, AudioFormat.ENCODING_PCM_FLOAT -> 32
+            else -> 0
+        }
+    }
 
     fun setUsbVolumeMode(forceSoftware: Boolean, fixed: Boolean) {
         usbOutput?.setForceSoftwareVolume(forceSoftware)
@@ -1690,6 +1937,9 @@ class NativeProcessingAudioSink(
 
     /** Flushing is what makes DefaultAudioSink release its AudioTrack; the next buffer reopens it. */
     private fun releaseMixerTracks() {
+        if (platformTrackActive) {
+            releasePlatformTrack(clearUsbFormat = true)
+        }
         runCatching { enhancedDelegate.pause() }
         runCatching { fallbackDelegate.pause() }
         runCatching { enhancedDelegate.flush() }
@@ -1704,7 +1954,7 @@ class NativeProcessingAudioSink(
      * What the AudioTrack had queued is dropped — a short skip, once.
      */
     private fun maybeAdoptInternalDirect() {
-        if (!internalWanted || internalActive || internalStartFailed || usbExclusive || !hasConfigured) return
+        if (!internalWanted || internalActive || platformTrackActive || internalStartFailed || usbExclusive || !hasConfigured) return
         if (exclusiveUsb?.isAwaitingTeardown(2_500L) == true) return
         if (pendingAndroidReconfigure && !playing) return
         if (bitPerfectRequested && !exclusiveWanted && usbOutput?.isConfigured() == true) return
@@ -1732,7 +1982,7 @@ class NativeProcessingAudioSink(
     }
 
     private fun maybeReconfigureAndroidOutput() {
-        if (!pendingAndroidReconfigure || usbExclusive || internalActive) return
+        if (!pendingAndroidReconfigure || usbExclusive || internalActive || platformTrackActive) return
         if (exclusiveUsb?.isAwaitingTeardown(2_500L) == true) return
         // Do not open an Android AudioTrack on a paused player just because USB Exclusive
         // handed the DAC back to Android during pause. Reconfigure only once playback resumes.
@@ -1743,6 +1993,13 @@ class NativeProcessingAudioSink(
 
     private fun reconfigureAndroidOutput() {
         val format = configuredFormat ?: return
+        if (bitPerfectRequested && !exclusiveWanted && usbOutput?.isUsbTargetAttached() == true &&
+            Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE &&
+            tryConfigurePlatformBitPerfectTrack(format, configuredOutputChannels)
+        ) {
+            bitPerfectAtConfigure = true
+            return
+        }
         if (bitPerfectRequested &&
             tryConfigureBitPerfectDirect(format, configuredBufferSize, configuredOutputChannels)
         ) {
@@ -1757,6 +2014,218 @@ class NativeProcessingAudioSink(
         }
         configureFallback(format, configuredBufferSize, configuredOutputChannels)
         bitPerfectAtConfigure = false
+    }
+
+    private fun handlePlatformBitPerfectBuffer(
+        buffer: ByteBuffer,
+        presentationTimeUs: Long,
+    ): Boolean {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) return false
+        val track = platformTrack
+        if (track == null || !track.isAlive()) {
+            Log.w(TAG, "Platform BIT-PERFECT AudioTrack lost; falling back")
+            leavePlatformTrack(clearUsbFormat = true)
+            return false
+        }
+        val params = runCatching { activeDelegate.getPlaybackParameters() }.getOrNull()
+        if (params != null && (params.speed != 1f || params.pitch != 1f)) {
+            Log.i(TAG, "Playback speed/pitch changed during BIT-PERFECT AudioTrack; falling back")
+            leavePlatformTrack(clearUsbFormat = true)
+            return false
+        }
+        val nowMs = SystemClock.elapsedRealtime()
+        if (nowMs - lastMixerVerifyMs >= MIXER_VERIFY_INTERVAL_MS) {
+            lastMixerVerifyMs = nowMs
+            if (usbOutput?.verifyActive() == false) {
+                Log.w(TAG, "Platform BIT-PERFECT mixer attributes lost; falling back")
+                leavePlatformTrack(clearUsbFormat = false)
+                return false
+            }
+        }
+        val fmt = configuredFormat ?: return false
+        val gain = (usbOutput?.softwareGain(requestedVolume) ?: requestedVolume) * focusGain
+        val effectiveEncoding = if (directOutputEncoding != 0) directOutputEncoding else fmt.pcmEncoding
+        val fromGain = lastDirectGain
+        val needsGain = hasConfigured && buffer.hasRemaining() &&
+            gain >= 0f && (gain < 1f - 1e-6f || fromGain < 1f - 1e-6f)
+        val ownsBuffer = buffer === depthCopy && depthCopySource != null
+        val useGainCopy = platformGainSource === buffer ||
+            (needsGain && !ownsBuffer && fmt.sampleMimeType == MimeTypes.AUDIO_RAW)
+        val targetBuffer = if (useGainCopy) {
+            if (platformGainSource !== buffer) {
+                val needed = buffer.remaining()
+                val copy = platformGainCopy?.takeIf { it.capacity() >= needed }
+                    ?: ByteBuffer.allocateDirect(needed).order(ByteOrder.LITTLE_ENDIAN).also { platformGainCopy = it }
+                copy.clear()
+                copy.order(buffer.order())
+                copy.put(buffer.duplicate())
+                copy.flip()
+                if (needsGain) {
+                    scaleDirectPcmWithRamp(
+                        buffer = copy,
+                        startPos = copy.position(),
+                        endPos = copy.limit(),
+                        media3Encoding = effectiveEncoding,
+                        channels = fmt.channelCount.coerceAtLeast(1),
+                        fromGain = fromGain,
+                        toGain = gain,
+                    )
+                    lastDirectGain = gain
+                }
+                platformGainSource = buffer
+                copy
+            } else {
+                platformGainCopy ?: buffer
+            }
+        } else {
+            if (needsGain && lastGainBuffer !== buffer && fmt.sampleMimeType == MimeTypes.AUDIO_RAW) {
+                scaleDirectPcmWithRamp(
+                    buffer = buffer,
+                    startPos = buffer.position(),
+                    endPos = buffer.limit(),
+                    media3Encoding = effectiveEncoding,
+                    channels = fmt.channelCount.coerceAtLeast(1),
+                    fromGain = fromGain,
+                    toGain = gain,
+                )
+                lastDirectGain = gain
+                lastGainBuffer = buffer
+            } else if (!needsGain && lastGainBuffer !== buffer) {
+                lastDirectGain = 1f
+            }
+            buffer
+        }
+        val wireEnc = wireEncodingForMedia3(effectiveEncoding) ?: return false
+        if (platformTrackStartNeedsInit && targetBuffer.hasRemaining()) {
+            platformTrackStartUs = presentationTimeUs
+            platformTrackStartNeedsInit = false
+        }
+        val beforeRemaining = targetBuffer.remaining()
+        val written = track.write(targetBuffer, wireEnc, fmt.channelCount)
+        if (targetBuffer !== buffer) {
+            val consumedBytes = beforeRemaining - targetBuffer.remaining()
+            if (consumedBytes > 0) {
+                buffer.position((buffer.position() + consumedBytes).coerceIn(buffer.position(), buffer.limit()))
+            }
+        }
+        if (written) {
+            platformTrackEnded = false
+            platformGainSource = null
+            return true
+        }
+        if (!track.isAlive()) {
+            Log.w(TAG, "Platform BIT-PERFECT AudioTrack died during write; falling back")
+            leavePlatformTrack(clearUsbFormat = true)
+        }
+        return false
+    }
+
+    private fun deferPlatformTrackDrainIfBusy(): Boolean {
+        if (!platformTrackActive || !playing) return false
+        if (!isPlatformTrackAlive() || !hasPlatformTrackPendingData()) return false
+        pendingPlatformReconfigure = true
+        platformTrackEnded = true
+        platformDrainDeadlineMs = SystemClock.elapsedRealtime() + PLATFORM_DRAIN_TIMEOUT_MS
+        return true
+    }
+
+    private fun maybeCompletePendingPlatformReconfigure(): Boolean {
+        if (!pendingPlatformReconfigure) return true
+        val nowMs = SystemClock.elapsedRealtime()
+        val stillDraining = playing && isPlatformTrackAlive() &&
+            hasPlatformTrackPendingData() && nowMs < platformDrainDeadlineMs
+        if (stillDraining) return false
+        pendingPlatformReconfigure = false
+        platformDrainDeadlineMs = 0L
+        val format = configuredFormat
+        releasePlatformTrack(clearUsbFormat = true)
+        directOutputEncoding = 0
+        depthCopySource = null
+        lastGainBuffer = null
+        mixerIgnoresVolume = false
+        if (format != null && !usbExclusive && !internalActive) {
+            reconfigureAndroidOutput()
+        }
+        return true
+    }
+
+    private fun isPlatformTrackAlive(): Boolean =
+        Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && platformTrack?.isAlive() == true
+
+    private fun leavePlatformTrack(clearUsbFormat: Boolean) {
+        releasePlatformTrack(clearUsbFormat = clearUsbFormat)
+        directOutputEncoding = 0
+        depthCopySource = null
+        lastGainBuffer = null
+        lastDirectGain = 1f
+        mixerIgnoresVolume = false
+        bitPerfectAtConfigure = false
+        onPlatformBitPerfectLost?.invoke()
+        val format = configuredFormat ?: return
+        if (!nativePathDisabled && processor.isAvailable && canProcess(format) &&
+            tryConfigureNativePath(format, configuredOutputChannels)
+        ) {
+            return
+        }
+        configureFallback(format, configuredBufferSize, configuredOutputChannels)
+    }
+
+    private fun releasePlatformTrack(clearUsbFormat: Boolean) {
+        val track = platformTrack
+        platformTrack = null
+        platformTrackActive = false
+        platformTrackEnded = false
+        platformTrackStartUs = 0L
+        platformTrackStartNeedsInit = true
+        platformTrackBaseFrames = 0L
+        platformTrackSourceEncoding = 0
+        pendingPlatformReconfigure = false
+        platformDrainDeadlineMs = 0L
+        platformGainSource = null
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && track != null) {
+            runCatching { track.release(clearUsbFormat = clearUsbFormat) }
+        } else if (clearUsbFormat) {
+            usbOutput?.setFormat(null)
+        }
+    }
+
+    private fun playPlatformTrack() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            platformTrack?.play()
+        }
+    }
+
+    private fun pausePlatformTrack() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            platformTrack?.pause()
+        }
+    }
+
+    private fun flushPlatformTrack() {
+        platformTrackEnded = false
+        platformTrackStartNeedsInit = true
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            val track = platformTrack
+            track?.flush()
+            platformTrackBaseFrames = track?.playedFrames() ?: 0L
+        } else {
+            platformTrackBaseFrames = 0L
+        }
+    }
+
+    private fun hasPlatformTrackPendingData(): Boolean =
+        Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && platformTrack?.hasPendingData() == true
+
+    private fun platformTrackRateHz(): Int =
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) platformTrack?.sampleRateHz ?: 0 else 0
+
+    private fun getPlatformTrackPositionUs(): Long {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) return AudioSink.CURRENT_POSITION_NOT_SET
+        val track = platformTrack ?: return AudioSink.CURRENT_POSITION_NOT_SET
+        val rate = track.sampleRateHz
+        if (platformTrackStartNeedsInit || rate <= 0) return AudioSink.CURRENT_POSITION_NOT_SET
+        val played = (track.playedFrames() - platformTrackBaseFrames).coerceAtLeast(0L)
+        return platformTrackStartUs + played * MICROS_PER_SECOND / rate
     }
 
     private fun handleInternalDirectBuffer(buffer: ByteBuffer, presentationTimeUs: Long): Boolean {
@@ -1870,7 +2339,7 @@ class NativeProcessingAudioSink(
         // Media3 DefaultAudioSink.flush() releases AudioTrack asynchronously on
         // ExoPlayer:AudioTrackReleaseThread. Detaching snd-usb-audio (USBDEVFS_DISCONNECT)
         // while AudioTrack/ALSA is still closing can deadlock the kernel USB audio driver.
-        val hadActiveAndroidTrack = androidDelegateActive
+        val hadActiveAndroidTrack = androidDelegateActive || platformTrackActive
         releaseMixerTracks()
         if (hadActiveAndroidTrack) {
             runCatching { Thread.sleep(AUDIO_TRACK_RELEASE_SETTLE_MS) }
@@ -2175,6 +2644,14 @@ class NativeProcessingAudioSink(
         }
     }
 
+    private fun wireEncodingForMedia3(media3Encoding: Int): Int? = when (media3Encoding) {
+        C.ENCODING_PCM_16BIT -> InternalDirectStream.ENC_I16
+        C.ENCODING_PCM_24BIT -> InternalDirectStream.ENC_I24
+        C.ENCODING_PCM_32BIT -> InternalDirectStream.ENC_I32
+        C.ENCODING_PCM_FLOAT -> InternalDirectStream.ENC_FLOAT
+        else -> null
+    }
+
     private fun prepareDirectDepthBuffer(
         source: ByteBuffer,
         srcEncoding: Int,
@@ -2294,6 +2771,10 @@ class NativeProcessingAudioSink(
             internalDirect?.pause()
             return
         }
+        if (platformTrackActive) {
+            pausePlatformTrack()
+            return
+        }
         activeDelegate.pause()
     }
 
@@ -2334,6 +2815,18 @@ class NativeProcessingAudioSink(
             }
             return
         }
+        if (platformTrackActive) {
+            platformGainSource = null
+            if (pendingPlatformReconfigure) {
+                pendingPlatformReconfigure = false
+                platformDrainDeadlineMs = 0L
+                releasePlatformTrack(clearUsbFormat = true)
+                pendingAndroidReconfigure = true
+                return
+            }
+            flushPlatformTrack()
+            return
+        }
         if (processingActive) {
             try {
                 processor.flush()
@@ -2369,6 +2862,7 @@ class NativeProcessingAudioSink(
         hapticsBuffer = null
         runCatching { hapticsAnalyzer?.reset() }
         runCatching { rhythmAnalyzer.reset() }
+        releasePlatformTrack(clearUsbFormat = false)
         usbOutput?.setFormat(null)
         if (usbExclusive && exclusiveWanted) {
             exclusiveUsb?.prepareForNextItem()
@@ -2408,6 +2902,7 @@ class NativeProcessingAudioSink(
     }
 
     override fun release() {
+        releasePlatformTrack(clearUsbFormat = false)
         usbOutput?.release()
         if (usbExclusive) runCatching { exclusiveUsb?.reset() }
         usbExclusive = false
@@ -2677,7 +3172,7 @@ class NativeProcessingAudioSink(
         nextOutputPresentationTimeUs = 0L
     }
 
-    private companion object {
+    internal companion object {
         const val TAG = "NativeAudioSink"
         const val MICROS_PER_SECOND = 1_000_000L
         const val HI_RES_96K_SAMPLE_RATE_HZ = 96_000
@@ -2689,8 +3184,28 @@ class NativeProcessingAudioSink(
          *  only when a live Android AudioTrack was actually configured on this sink. */
         const val AUDIO_TRACK_RELEASE_SETTLE_MS = 120L
         const val MIXER_VERIFY_INTERVAL_MS = 500L
+        const val PLATFORM_DRAIN_TIMEOUT_MS = 750L
         const val DIRECT_RAMP_FRAMES = 64
         const val DIRECT_RAMP_BLOCK_FRAMES = 32
+
+        internal fun isDirectDepthLossless(srcEncoding: Int, dstEncoding: Int): Boolean {
+            if (srcEncoding == 0 || dstEncoding == 0) return false
+            if (srcEncoding == dstEncoding) return true
+            return when (srcEncoding) {
+                C.ENCODING_PCM_16BIT -> dstEncoding in setOf(
+                    C.ENCODING_PCM_24BIT,
+                    C.ENCODING_PCM_32BIT,
+                    C.ENCODING_PCM_FLOAT,
+                )
+                C.ENCODING_PCM_24BIT -> dstEncoding in setOf(
+                    C.ENCODING_PCM_32BIT,
+                    C.ENCODING_PCM_FLOAT,
+                )
+                // 32-bit int -> Float32 loses low bits (float32 has a 24-bit mantissa),
+                // and Float32 -> int is not proven lossless without a per-sample check.
+                else -> false
+            }
+        }
         val SUPPORTED_ENCODINGS = setOf(
             C.ENCODING_PCM_16BIT,
             C.ENCODING_PCM_24BIT,

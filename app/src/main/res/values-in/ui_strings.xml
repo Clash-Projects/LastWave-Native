@@ -267,7 +267,6 @@
     <string name="player_speed_and_pitch" formatted="false">"Kecepatan Pitch &amp;"</string>
     <string name="set_spotify_account" formatted="false">"Akun Spotify"</string>
     <string name="set_canvas" formatted="false">"Kanvas Spotify (Perulangan video latar belakang)"</string>
-    <string name="set_standard_320_kbps_mp3" formatted="false">"Standar (MP3 320 kbps)"</string>
     <string name="player_standard_definition" formatted="false">"Definisi Standar"</string>
     <string name="set_standard_quality" formatted="false">"Kualitas Standar"</string>
     <string name="player_standby_deck_empty" formatted="false">"Dek Siaga Kosong"</string>
@@ -325,7 +324,6 @@
     <string name="set_import" formatted="false">"Daftar Putar Spotify Anda"</string>
     <string name="profile_top_artists_tracks_recaps" formatted="false">"Artis top Anda, trek rekap &amp;"</string>
     <string name="set_youtube_music_account" formatted="false">"Akun YouTube Music"</string>
-    <string name="set_download_quality_fallback_sub" formatted="false">"YouTube Music diunduh apa adanya (tidak pernah ditingkatkan). Dolby Atmos hanya diunduh jika dipilih — jika tidak, Dolby Atmos tidak akan pernah diunduh. Atmos kembali ke Hi-Res → CD → 320 kbps → YouTube. Hi-Res turun ke tingkat yang lebih rendah, lalu YouTube terakhir."</string>
     <string name="set_streaming_quality_fallback_sub" formatted="false">"YouTube Music dimainkan apa adanya (tidak pernah ditingkatkan). Dolby Atmos hanya diputar saat dipilih — jika tidak, Dolby Atmos tidak akan pernah diputar. Atmos kembali ke Hi-Res → CD → 320 kbps → YouTube. Hi-Res turun ke tingkat lossless yang lebih rendah, lalu YouTube terakhir."</string>
     <string name="player_youtube_video_link_or_id" formatted="false">"Tautan atau ID video YouTube"</string>
     <string name="pl_value_folders">"folder %1$s"</string>

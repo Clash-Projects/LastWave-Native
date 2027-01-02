@@ -118,7 +118,7 @@
     <string name="app_icon_black">Obsidian Black</string>
     <string name="app_icon_black_sub">Black logo with white strip lines</string>
     <string name="settings_ios_theme">iOS theme</string>
-    <string name="settings_ios_theme_sub">Cupertino icons, glass switches and grouped controls</string>
+    <string name="settings_ios_theme_sub">Glass switches and grouped controls</string>
     <string name="settings_lastwave_theme">LastWave Signature Theme</string>
     <string name="settings_lastwave_theme_sub">Bespoke logo palette • Electric Lime &amp; Obsidian Teal</string>
     <string name="settings_amoled">AMOLED Mode</string>
@@ -231,6 +231,9 @@
     <string name="settings_section_audio">Audio &amp; Streaming</string>
     <string name="settings_streaming_quality">Streaming Quality</string>
     <string name="settings_download_quality">Download Quality</string>
+    <string name="settings_download_quality_standard_sub">Up to 320 kbps. File format depends on the source.</string>
+    <string name="set_standard_320_kbps_mp3" formatted="false">@string/menu_quality_standard</string>
+    <string name="set_download_quality_fallback_sub" formatted="false">"Download Quality selects source quality, not a file format. Downloads do not convert audio to MP3. Standard tries up to 320 kbps, then lower quality, then YouTube. YouTube can save Opus as .opus or AAC as .m4a. Hi-Res falls back through lower tiers. Dolby Atmos is tried only when selected."</string>
     <string name="settings_download_quality_select">Select at Download Time</string>
     <string name="settings_auto_save_liked">Auto-save Liked Songs on play</string>
     <string name="settings_auto_save_liked_on">Automatically download played songs in Liked Songs</string>
@@ -354,6 +357,8 @@
     <string name="home_section_greeting_sub">Daily greeting and current date</string>
     <string name="home_section_infinite_radio_title">Infinite radio</string>
     <string name="home_section_infinite_radio_sub">Instant radio based on your taste</string>
+    <string name="home_section_other_shelves_title">Other recommendations</string>
+    <string name="home_section_other_shelves_sub">Show recommendations without a separate section toggle</string>
     <string name="home_section_chips_title">Genre and mood chips</string>
     <string name="home_section_chips_sub">The row above the greeting</string>
     <string name="feed_quick_dial">Quick Dial</string>
@@ -466,6 +471,7 @@
     <string name="signal_shared_track">Shared AudioTrack</string>
     <string name="signal_direct_track">Direct USB output</string>
     <string name="signal_verdict_ok">Bit-perfect path verified — PCM untouched to the DAC</string>
+    <string name="signal_verdict_direct_lossy">Android mixer bypassed — lossy source decoded directly to the DAC</string>
     <string name="signal_label_source">Source</string>
     <string name="signal_label_resampler">App resampler</string>
     <string name="signal_label_dsp">DSP chain</string>
@@ -496,6 +502,8 @@
     <string name="signal_detail_mixer_ok">No platform SRC — mixer at %1$d Hz</string>
     <string name="signal_detail_bit_perfect_unavailable">Nominal mixer rate %1$d Hz — bit-perfect mode not configured</string>
     <string name="signal_detail_bit_perfect_configured">Android accepted the bit-perfect USB output configuration</string>
+    <string name="signal_detail_platform_bitperfect_verified">Verified active BIT_PERFECT mixer attributes at %1$d Hz</string>
+    <string name="signal_detail_platform_format_lossy">Output format conversion loses source precision</string>
     <string name="signal_detail_usb_exclusive">USB exclusive — mixer bypassed, DAC owns the clock</string>
     <string name="signal_detail_mixer_not_exclusive">Android mixer path — not exclusive usbdevfs</string>
     <string name="signal_detail_usb_exclusive_route">Exclusive usbdevfs — %1$s</string>
@@ -1125,7 +1133,7 @@
     <string name="set_usb_driver_title">Bit-Perfect USB Driver</string>
     <string name="usb_driver_dialog_hint">Choose how USB DACs stream in Bit-Perfect Mode</string>
     <string name="toast_usb_android_mixer_old">Android Bit-Perfect Mixer requires Android 14 or newer</string>
-    <string name="set_usb_old">Requires Android 10 or newer</string>
+    <string name="set_usb_old">Requires Android 7 or newer</string>
     <string name="set_yt_hist_on">On • songs you listen to in LastWave, including lossless &amp; downloads, appear in your YouTube Music history</string>
     <string name="set_yt_hist_off">Off • listening in LastWave stays out of your YouTube Music history</string>
     <string name="set_discord_title">Discord Rich Presence</string>
@@ -1170,7 +1178,7 @@
     <string name="toast_yt_channels_fail">Couldn\'t load YouTube channels. Please try again.</string>
     <string name="toast_yt_switched">Switched to %1$s — refreshing library…</string>
     <string name="toast_usb_on">Direct USB (usbdevfs) selected</string>
-    <string name="toast_usb_old">USB exclusive needs Android 10 or newer</string>
+    <string name="toast_usb_old">USB exclusive needs Android 7 or newer</string>
     <string name="toast_backup_ok">Backup saved successfully (%1$d KB)</string>
     <string name="toast_backup_fail">Backup failed: %1$s</string>
     <string name="toast_backup_empty">Backup creation failed: empty data</string>

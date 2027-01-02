@@ -132,8 +132,8 @@ class LocalStatsRepository @Inject constructor(
     )
 
     /** Dated ranges need neither lifetime GROUP BY scans nor years of imported listens. */
-    suspend fun loadStatsScreenData(sinceMillis: Long, source: String? = null): StatsScreenData = withContext(Dispatchers.Default) {
-        val history = historyDao.getTimelineEvents(sinceMillis, source)
+    suspend fun loadStatsScreenData(sinceMillis: Long, source: String? = null, account: String? = null): StatsScreenData = withContext(Dispatchers.Default) {
+        val history = historyDao.getTimelineEvents(sinceMillis, source, account)
         val artwork = if (history.isEmpty()) emptyMap() else {
             val keys = history.map { it.trackKey }.distinct()
             // Stay below SQLite's bind-parameter limit on older Android releases.
@@ -176,16 +176,22 @@ class LocalStatsRepository @Inject constructor(
     }
 
     /** SQL summary for a single scrobble source (e.g. 'listenbrainz') enriched with local metadata. */
-    suspend fun loadSourceSummary(source: String, historyLimit: Int = 2000): LocalStats = withContext(Dispatchers.Default) {
+    suspend fun loadSourceSummary(source: String, historyLimit: Int = 2000, account: String? = null): LocalStats = withContext(Dispatchers.Default) {
         val (legacyArt, listens, albumSummaries, recentRaw) = coroutineScope {
             val artDef = async { songPlayStatsDao.getSummaries() }
-            val listensDef = async { historyDao.getTrackSummariesForSource(source) }
-            val albumsDef = async { historyDao.getAlbumSummariesForSource(source) }
-            val recentDef = async { historyDao.getRecentForSource(source, historyLimit.coerceAtLeast(1)) }
+            val listensDef = async { historyDao.getTrackSummariesForSource(source, account) }
+            val albumsDef = async { historyDao.getAlbumSummariesForSource(source, account) }
+            val recentDef = async { historyDao.getRecentForSource(source, historyLimit.coerceAtLeast(1), account) }
             Quad4(artDef.await(), listensDef.await(), albumsDef.await(), recentDef.await())
         }
         val legacyArtOnly = legacyArt.map { it.copy(playCount = 0L, totalPlayTimeMs = 0L, lastPlayedAtMillis = 0L) }
-        buildStatsFromSummaries(legacyArtOnly, listens, albumSummaries, recentRaw, maxRankings = 50)
+        buildStatsFromSummaries(
+            legacyArtOnly,
+            listens,
+            albumSummaries,
+            distinctListeningHistory(recentRaw, singleAccount = account != null),
+            maxRankings = 50,
+        )
     }
 
     private fun buildStatsFromSummaries(
@@ -363,7 +369,10 @@ private fun cleanMemoized(
 }
 
 /** ListenBrainz may contain the exact same listen that LastWave recorded locally. */
-internal fun distinctListeningHistory(events: List<ListeningHistoryEntity>): List<ListeningHistoryEntity> {
+internal fun distinctListeningHistory(
+    events: List<ListeningHistoryEntity>,
+    singleAccount: Boolean = false,
+): List<ListeningHistoryEntity> {
     if (events.isEmpty()) return emptyList()
     val cleanMemo = HashMap<String, Triple<String, String, String>>(minOf(events.size, 2048))
     val seenIds = HashSet<String>(events.size)
@@ -386,7 +395,7 @@ internal fun distinctListeningHistory(events: List<ListeningHistoryEntity>): Lis
         }
         val local = sameListen.firstOrNull { it.source == "local" }
         if (local == null) {
-            deduped.addAll(sameListen.distinctBy { it.source to it.sourceAccount })
+            deduped.addAll(sameListen.distinctBy { if (singleAccount) it.source else it.source to it.sourceAccount })
         } else {
             deduped.add(
                 local.copy(

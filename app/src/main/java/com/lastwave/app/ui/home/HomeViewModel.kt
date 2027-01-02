@@ -16,6 +16,7 @@ import com.lastwave.app.data.repository.HomeArtistItem
 import com.lastwave.app.data.repository.ThemeRepository
 import com.lastwave.app.data.scrobbler.ExtraScrobblerPreferences
 import com.lastwave.app.data.scrobbler.ExtraScrobblers
+import com.lastwave.app.data.scrobbler.listenBrainzSourceAccount
 import com.lastwave.app.data.scrobbler.ExtraService
 import com.lastwave.app.data.scrobbler.ExtraStatsRepository
 import com.lastwave.app.data.scrobbler.ScrobblerAccount
@@ -842,9 +843,17 @@ class HomeViewModel @Inject constructor(
                         if (initial) extraStatsRepository.fetch(service, account) else extraStatsRepository.fetchFresh(service, account)
                     }
                     val localDef = if (service == ExtraService.LISTENBRAINZ) {
-                        async { runCatching { localStatsRepository.loadSourceSummary("listenbrainz", historyLimit = 80) }.getOrNull() }
+                        async {
+                            runCatching {
+                                localStatsRepository.loadSourceSummary("listenbrainz", historyLimit = 80, account = listenBrainzSourceAccount(account))
+                            }.getOrNull()
+                        }
                     } else null
-                    remoteDef.await() to localDef?.await()
+                    val local = localDef?.await()
+                    val remote = remoteDef.await()
+                    // With nothing cached, the listens saved on this device still make a usable page.
+                    (if (local == null || local.history.isEmpty()) remote
+                    else remote.recoverCatching { savedListenBrainzStats(local) }) to local
                 }
                 currentCoroutineContext().ensureActive()
                 if (activeExtra != (service to account)) return@launch
@@ -1285,6 +1294,21 @@ class HomeViewModel @Inject constructor(
 
     fun dismissError() = _uiState.update { it.copy(error = null) }
 
+    private fun savedListenBrainzStats(local: com.lastwave.app.data.repository.LocalStatsRepository.LocalStats) =
+        buildLocalUiLists(local, previousNowPlaying = null, includeNowPlaying = false).let { lists ->
+            com.lastwave.app.data.scrobbler.ExtraStatsData(
+                stats = local.stats,
+                recent = lists.recent.filter { it.timestampMillis != null },
+                nowPlaying = null,
+                topTracks = local.topTracks,
+                topTracks7Days = lists.week,
+                topTracks30Days = lists.month,
+                topArtists = local.topArtists,
+                topAlbums = local.topAlbums,
+                warning = "ListenBrainz can't be reached. Showing the listens saved on this device.",
+            )
+        }
+
     private fun mergeListenBrainzWithLocal(
         remote: com.lastwave.app.data.scrobbler.ExtraStatsData,
         localBrainz: com.lastwave.app.data.repository.LocalStatsRepository.LocalStats?,
@@ -1309,11 +1333,27 @@ class HomeViewModel @Inject constructor(
                 localBrainz.stats.knownListeningSeconds ?: 0L,
             ).takeIf { it > 0L },
         )
+        val saved = buildLocalUiLists(localBrainz, previousNowPlaying = null, includeNowPlaying = false).recent
         return remote.copy(
             stats = mergedStats,
+            recent = mergeRecentListens(remote.recent, saved),
             topTracks = mergedTopTracks,
             topArtists = mergedTopArtists,
             topAlbums = mergedTopAlbums,
         )
     }
+}
+
+/**
+ * Adds saved listens the server does not show yet. Matched by start second, not by name: ListenBrainz can
+ * return a corrected title for the same play. Older than [remote]'s page is left to paging.
+ */
+internal fun mergeRecentListens(remote: List<HomeTrack>, saved: List<HomeTrack>): List<HomeTrack> {
+    val known = remote.mapNotNullTo(HashSet()) { it.timestampMillis?.div(1_000L) }
+    val oldest = known.minOrNull() ?: 0L
+    val missing = saved.filter { track ->
+        val second = track.timestampMillis?.div(1_000L) ?: return@filter false
+        second >= oldest && second !in known
+    }
+    return if (missing.isEmpty()) remote else (remote + missing).sortedByDescending { it.timestampMillis ?: 0L }
 }

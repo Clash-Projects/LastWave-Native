@@ -1,5 +1,6 @@
 package com.lastwave.app.data.wrapped
 
+import android.app.Application
 import android.graphics.drawable.ColorDrawable
 import coil.ImageLoader
 import coil.decode.DataSource
@@ -17,7 +18,7 @@ import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
 
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [33])
+@Config(sdk = [33], application = Application::class)
 class WrappedCharacterArtworkResolverTest {
 
     private fun testChar(

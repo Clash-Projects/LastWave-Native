@@ -267,7 +267,6 @@
     <string name="player_speed_and_pitch" formatted="false">"السرعة &amp; طبقة الصوت"</string>
     <string name="set_spotify_account" formatted="false">"حساب سبوتيفاي"</string>
     <string name="set_canvas" formatted="false">"Canvas من سبوتيفاي (فيديوهات خلفية متكررة)"</string>
-    <string name="set_standard_320_kbps_mp3" formatted="false">"قياسي (320 kbps MP3)"</string>
     <string name="player_standard_definition" formatted="false">"دقة قياسية"</string>
     <string name="set_standard_quality" formatted="false">"جودة قياسية"</string>
     <string name="player_standby_deck_empty" formatted="false">"مشغّل الاحتياط فارغ"</string>
@@ -325,7 +324,6 @@
     <string name="set_import" formatted="false">"قوائم تشغيل سبوتيفاي الخاصة بك"</string>
     <string name="profile_top_artists_tracks_recaps" formatted="false">"أبرز فنانيك ومقاطعك &amp; الملخصات"</string>
     <string name="set_youtube_music_account" formatted="false">"حساب يوتيوب ميوزك"</string>
-    <string name="set_download_quality_fallback_sub" formatted="false">"تُنزَّل أغاني يوتيوب ميوزك كما هي تمامًا (دون ترقية أبدًا). يُنزَّل Dolby Atmos فقط عند اختياره — وإلا فلن يُنزَّل أبدًا. يرجع Atmos إلى الدقة العالية → CD → 320 kbps → يوتيوب. تنخفض الدقة العالية إلى المستويات الأدنى، ثم يوتيوب أخيرًا."</string>
     <string name="set_streaming_quality_fallback_sub" formatted="false">"تُشغَّل أغاني يوتيوب ميوزك كما هي تمامًا (دون ترقية أبدًا). يُشغَّل Dolby Atmos فقط عند اختياره — وإلا فلن يُشغَّل أبدًا. يرجع Atmos إلى الدقة العالية → CD → 320 kbps → يوتيوب. تنخفض الدقة العالية إلى مستويات أدنى بلا فقدان، ثم يوتيوب أخيرًا."</string>
     <string name="player_youtube_video_link_or_id" formatted="false">"رابط فيديو يوتيوب أو معرّفه"</string>
     <string name="pl_value_folders">"%1$s مجلد"</string>

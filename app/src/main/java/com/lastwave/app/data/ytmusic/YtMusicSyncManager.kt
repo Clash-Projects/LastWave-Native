@@ -1,6 +1,7 @@
 package com.lastwave.app.data.ytmusic
 
 import android.util.Log
+import com.lastwave.app.data.generate.GeneratedTrack
 import com.lastwave.app.data.generate.distinctSongs
 import com.lastwave.app.data.generate.youtubeVideoIdOrNull
 import com.lastwave.app.data.generate.isLocalFile
@@ -417,7 +418,7 @@ class YtMusicSyncManager @Inject constructor(
             val resolvedKeys = localByVideoId
                 .filterKeys { it in finalSet }
                 .values.mapTo(mutableSetOf()) { it.key }
-            val mergedTracks = buildList {
+            val localTracks = buildList {
                 val seenVideoIds = mutableSetOf<String>()
                 playlist.tracks.forEachIndexed { index, track ->
                     val videoId = resolvedVideoIds[index]
@@ -436,11 +437,28 @@ class YtMusicSyncManager @Inject constructor(
                         )
                     }
                 }
-                val represented = resolvedVideoIds.filterNotNull().toSet()
-                finalVideoIds.filterNot { it in represented }.forEach { videoId ->
-                    val track = localByVideoId[videoId]
-                        ?: remoteMetadata[videoId]?.toGeneratedTrack()
-                    add(checkNotNull(track) { "Missing YouTube Music track metadata" })
+            }
+            // Appending every remote addition made old songs look newer than
+            // the latest local add. Keep each beside its preceding remote row.
+            val additionsAfter = mutableMapOf<String?, MutableList<GeneratedTrack>>()
+            var previousVideoId: String? = null
+            remoteVideoIds.distinct().filter { it in finalSet }.forEach { videoId ->
+                if (videoId in localByVideoId) {
+                    previousVideoId = videoId
+                } else {
+                    additionsAfter.getOrPut(previousVideoId) { mutableListOf() }
+                        .add(checkNotNull(remoteMetadata[videoId]?.toGeneratedTrack()) { "Missing YouTube Music track metadata" })
+                }
+            }
+            // An earlier insertion must not let a remote duplicate displace
+            // an existing local song or device file.
+            val keptTracks = (localTracks + additionsAfter.values.flatten()).distinctSongs().toSet()
+            additionsAfter.values.forEach { it.retainAll(keptTracks) }
+            val mergedTracks = buildList {
+                addAll(additionsAfter[null].orEmpty())
+                localTracks.forEach { track ->
+                    add(track)
+                    track.youtubeVideoIdOrNull()?.let { addAll(additionsAfter[it].orEmpty()) }
                 }
             }.distinctSongs()
             checkNotNull(playlistRepository.replaceTracksForSync(playlist.id, mergedTracks, playlist.tracks)) {

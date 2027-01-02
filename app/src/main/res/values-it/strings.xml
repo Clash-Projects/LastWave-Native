@@ -1481,7 +1481,7 @@
     <string name="wave_widget_lyrics_preview_now">Ogni luce canta adesso</string>
     <string name="wave_widget_lyrics_preview_next">E la città canticchia</string>
     <string name="settings_ios_theme">Tema iOS</string>
-    <string name="settings_ios_theme_sub">Icone Cupertino, interruttori in vetro e controlli raggruppati</string>
+    <string name="settings_ios_theme_sub">Interruttori in vetro e controlli raggruppati</string>
     <string name="settings_predictive_back">Gesti di ritorno predittivi</string>
     <string name="settings_predictive_back_sub">Scorri le schermate in modo interattivo mentre torni indietro; disattiva per le transizioni classiche</string>
     <string name="settings_liquid_tabs_nav_bar">Barra di navigazione Liquid Tabs</string>

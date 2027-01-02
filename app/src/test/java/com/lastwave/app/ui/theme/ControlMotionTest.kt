@@ -1,5 +1,7 @@
 package com.lastwave.app.ui.theme
 
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.unit.LayoutDirection
 import com.lastwave.app.ui.settings.HapticFeedbackSetting
 import com.lastwave.app.data.local.SeekbarStyle
 import com.lastwave.app.ui.player.SeekBar
@@ -173,6 +175,44 @@ class ControlMotionTest {
             val current = playingRowColors(surface, surface.copy(alpha = 0.28f), surface, Color.White, surface)
             assertTrue(contrast(surface, current.fill) >= 1.47f)
             assertTrue(contrast(current.fill, current.ink) >= 4.49f)
+        }
+    }
+
+    @Test fun lensStaysLiftedThroughCrossingAndSettlesAfterTravel() {
+        assertEquals(0f, switchLift(0f, 0f, 0f), 0f)
+        assertEquals(1f, switchLift(0f, 0f, 1f), 0f)
+        assertEquals(1f, switchLift(0.8f, 0.4f, 0f), 0f)
+        assertTrue(switchLift(1f, 0.7f, 0f) > 0.8f)
+        assertEquals(0f, switchLift(1f, 1f, 0f), 0f)
+        assertTrue(switchStretch(0.51f, 0.4f) > 0f)
+        assertTrue(switchStretch(0.49f, 0.4f) > 0f)
+        assertTrue(switchStretch(0.51f, 0.6f) < 0f)
+        for (i in 0..100) {
+            val p = i / 100f
+            assertEquals(switchLift(p, p * 0.6f, 0.3f), switchLift(1f - p, 1f - p * 0.6f, 0.3f), 0.0001f)
+        }
+    }
+
+    @Test fun reversingFromBeyondTheEndStopDoesNotStickInEitherDirection() {
+        val checked = mutableStateOf(false)
+        val layout = mutableStateOf(LayoutDirection.Ltr)
+        val changes = mutableListOf<Boolean>()
+        compose.setContent {
+            CompositionLocalProvider(LocalIosTheme provides true, LocalLayoutDirection provides layout.value) {
+                ThemedSwitch(checked.value, { changes.add(it); checked.value = it }, Modifier.testTag("switch"))
+            }
+        }
+        val toggle = compose.onNodeWithTag("switch")
+        for (direction in listOf(LayoutDirection.Ltr, LayoutDirection.Rtl)) {
+            compose.runOnIdle { layout.value = direction }
+            val sign = if (direction == LayoutDirection.Ltr) 1f else -1f
+            toggle.performTouchInput {
+                down(center)
+                moveBy(Offset(sign * 48.dp.toPx(), 0f))
+                moveBy(Offset(-sign * 16.dp.toPx(), 0f))
+                up()
+            }.assertIsOff()
+            compose.runOnIdle { assertTrue(changes.isEmpty()) }
         }
     }
 

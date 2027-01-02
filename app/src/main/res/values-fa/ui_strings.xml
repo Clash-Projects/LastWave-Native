@@ -267,7 +267,6 @@
     <string name="player_speed_and_pitch" formatted="false">"سرعت &amp; Pitch"</string>
     <string name="set_spotify_account" formatted="false">"حساب Spotify"</string>
     <string name="set_canvas" formatted="false">"Spotify Canvas (ویدئوهای پس زمینه حلقه زدن)"</string>
-    <string name="set_standard_320_kbps_mp3" formatted="false">"استاندارد (320 کیلوبیت بر ثانیه MP3)"</string>
     <string name="player_standard_definition" formatted="false">"تعریف استاندارد"</string>
     <string name="set_standard_quality" formatted="false">"کیفیت استاندارد"</string>
     <string name="player_standby_deck_empty" formatted="false">"عرشه آماده به کار خالی است"</string>
@@ -325,7 +324,6 @@
     <string name="set_import" formatted="false">"لیست های پخش Spotify شما"</string>
     <string name="profile_top_artists_tracks_recaps" formatted="false">"هنرمندان برتر شما، خلاصه‌های &amp; را دنبال می‌کنند"</string>
     <string name="set_youtube_music_account" formatted="false">"حساب YouTube Music"</string>
-    <string name="set_download_quality_fallback_sub" formatted="false">"YouTube Music کاملاً همانطور که هست دانلود می شود (هرگز ارتقا نمی یابد). Dolby Atmos فقط در صورت انتخاب دانلود می شود — در غیر این صورت هرگز دانلود نمی شود. Atmos به Hi-Res → CD → 320 kbps → YouTube برمی گردد. Hi-Res به سطوح پایین تر می رسد، سپس YouTube آخرین."</string>
     <string name="set_streaming_quality_fallback_sub" formatted="false">"YouTube Music دقیقاً همانطور که هست بازی می کند (هرگز ارتقا نمی یابد). Dolby Atmos فقط در صورت انتخاب پخش می شود - در غیر این صورت هرگز پخش نمی شود. Atmos به Hi-Res → CD → 320 kbps → YouTube برمی گردد. Hi-Res پایین می آید تا سطوح بدون ضرر را پایین بیاورد، سپس YouTube آخرین."</string>
     <string name="player_youtube_video_link_or_id" formatted="false">"پیوند ویدیوی یوتیوب یا شناسه"</string>
     <string name="pl_value_folders">"پوشه های %1$s"</string>

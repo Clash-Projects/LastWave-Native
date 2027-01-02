@@ -35,6 +35,7 @@ import androidx.media3.common.Format
 import androidx.media3.common.MimeTypes
 import com.decent.usbaudio.UsbAudioDevice
 import com.decent.usbaudio.UsbAudioStream
+import com.decent.usbaudio.hasAudioPlayback
 import com.lastwave.app.playback.usb.UsbExclusivePrefs
 import dagger.hilt.android.qualifiers.ApplicationContext
 import java.nio.ByteBuffer
@@ -60,6 +61,7 @@ class ExclusiveUsbOutput @Inject constructor(
     private val lifecycleGen = java.util.concurrent.atomic.AtomicLong(0L)
     private val teardownPendingCount = java.util.concurrent.atomic.AtomicInteger(0)
     @Volatile private var teardownQueuedAtMs = 0L
+    @Volatile private var lastReleasedAtMs = 0L
     private val lifecycleExecutor = java.util.concurrent.Executors.newSingleThreadExecutor { runnable ->
         Thread(runnable, "ExclusiveUsbLifecycle").apply { isDaemon = true }
     }
@@ -85,6 +87,7 @@ class ExclusiveUsbOutput @Inject constructor(
     private val spareBytes = ArrayDeque<ByteArray>()
     @Volatile private var queuedBytes = 0
     @Volatile private var flushRequested = false
+    @Volatile private var eosQueued = false
     @Volatile private var writerStop = false
     private var writer: Thread? = null
     private var connection: UsbDeviceConnection? = null
@@ -93,6 +96,8 @@ class ExclusiveUsbOutput @Inject constructor(
     private var activeChannels = 2
     /** Gain applied to the previous chunk; volume changes ramp from it. */
     @Volatile private var lastPcmGain = 1f
+    private val swDither = TriangularDither()
+    private val signalMeter = PcmSignalMeter()
     private var useFloatWrite = false
     @Volatile private var startMediaTimeUs = 0L
     @Volatile private var startMediaTimeNeedsInit = true
@@ -107,6 +112,7 @@ class ExclusiveUsbOutput @Inject constructor(
         private set
     @Volatile private var lastFailureDefinitive = false
     @Volatile private var lastClockWatchdogMs = 0L
+    private var clockMismatchTicks = 0
 
     private val sessionBlockedDevices = java.util.concurrent.ConcurrentHashMap<String, String>()
     @Volatile private var currentDeviceKey: String? = null
@@ -179,6 +185,14 @@ class ExclusiveUsbOutput @Inject constructor(
         return elapsed in 0L until maxWaitMs
     }
 
+    /** True briefly after releasing USB until Android re-enumerates the DAC output device. */
+    fun isAwaitingHandback(usbOutputPresent: Boolean): Boolean {
+        val releasedAt = lastReleasedAtMs
+        val hold = shouldHoldHandback(releasedAt, SystemClock.elapsedRealtime(), usbOutputPresent)
+        if (!hold && releasedAt != 0L) lastReleasedAtMs = 0L
+        return hold
+    }
+
     fun setBufferDuration(durationMs: Int) {
         bufferDurationMs = durationMs
     }
@@ -187,11 +201,7 @@ class ExclusiveUsbOutput @Inject constructor(
 
     fun canOpen(): Boolean {
         val manager = appContext.getSystemService(Context.USB_SERVICE) as? UsbManager ?: return false
-        val device = manager.deviceList.values.firstOrNull { dev ->
-            (0 until dev.interfaceCount).any {
-                dev.getInterface(it).interfaceClass == UsbConstants.USB_CLASS_AUDIO
-            }
-        } ?: return false
+        val device = manager.deviceList.values.firstOrNull { it.hasAudioPlayback() } ?: return false
         if (!manager.hasPermission(device)) return false
         return blockReasonFor(device.vendorId, device.productId) == null
     }
@@ -270,6 +280,7 @@ class ExclusiveUsbOutput @Inject constructor(
     fun setPaused(value: Boolean) {
         val wasPaused = paused
         paused = value
+        stream?.setPaused(value)
         if (value) {
             lastWriteElapsedMs = 0L
         } else if (wasPaused && active) {
@@ -340,14 +351,7 @@ class ExclusiveUsbOutput @Inject constructor(
         val floatSource = format.pcmEncoding == C.ENCODING_PCM_FLOAT || rateOverrideHz != null
         val sourceBits = sourceBitDepth(format.pcmEncoding)
         if (!floatSource && sourceBits == 0) return false
-        val resolvedBits = when {
-            targetRate > 192_000 -> 32
-            targetRate > 48_000 -> 24
-            bitDepthHint != null && bitDepthHint > 0 -> bitDepthHint
-            sourceBits > 0 -> sourceBits
-            rateOverrideHz != null -> 24
-            else -> 16
-        }
+        val resolvedBits = resolveWireBits(sourceBits, bitDepthHint, rateOverrideHz != null)
         synchronized(configLock) {
             if (!wanted) return false
             return runCatching {
@@ -441,11 +445,31 @@ class ExclusiveUsbOutput @Inject constructor(
     fun hasPendingData(): Boolean =
         active && (queuedBytes > 0 || (!paused && stream?.isAlive == true))
 
+    /** True while unplayed PCM still sits in the Kotlin queue, native FIFO, or in-flight URBs. */
+    /** Queues an end-of-stream marker so the worker pads and drains the final partial URB. */
+    fun drainEndOfStream() {
+        if (!active || stream?.isAlive != true) return
+        synchronized(pcmLock) {
+            if (writerStop) return
+            eosQueued = true
+            pcmQueue.addLast(EOS_MARKER)
+            pcmLock.notifyAll()
+        }
+    }
+
+    fun hasQueuedAudio(): Boolean {
+        if (!active) return false
+        val running = stream ?: return false
+        if (!running.isAlive) return false
+        return queuedBytes > 0 || writingInProgress || eosQueued || running.hasQueuedData
+    }
+
     fun flush() {
         synchronized(pcmLock) {
             pcmQueue.clear()
             queuedBytes = 0
             flushRequested = true
+            eosQueued = false
             lastWriteElapsedMs = 0L
             mediaTimeBaseFrames = stream?.framesWritten ?: 0L
             startMediaTimeNeedsInit = true
@@ -453,22 +477,33 @@ class ExclusiveUsbOutput @Inject constructor(
             // again, so a pause flag left set here means every later buffer
             // is refused and the DAC stays silent while the bar moves on.
             paused = false
+            stream?.setPaused(false)
             pcmLock.notifyAll()
         }
     }
 
     /**
-     * The stream stopped without the device being closed. [flush] discards
-     * leftover URBs and marks it running again. [start] would zero the DAC
-     * clock and make the sink position jump back to the beginning.
+     * Restarts a stopped stream without losing the current media position.
+     * [UsbAudioStream.start] resets the native frame counter to 0, so preserve
+     * elapsed playback inside [startMediaTimeUs] before rebasing.
      */
     fun restartIfStopped(): Boolean {
         val running = stream ?: return false
         if (!active) return false
         if (running.isAlive) return false
+        val rate = configuredRateHz
+        val framesBeforeStart = running.framesWritten
         if (!running.start()) return false
-        synchronized(stateLock) {
+        synchronized(pcmLock) {
             paused = false
+            running.setPaused(false)
+            startMediaTimeUs = restartClockStartUs(
+                startMediaTimeUs = startMediaTimeUs,
+                startMediaTimeNeedsInit = startMediaTimeNeedsInit,
+                rateHz = rate,
+                framesBeforeStart = framesBeforeStart,
+                mediaTimeBaseFrames = mediaTimeBaseFrames,
+            )
             mediaTimeBaseFrames = running.framesWritten
         }
         Log.i(TAG, "seek rearmed clock=${running.framesWritten} startUs=$startMediaTimeUs")
@@ -491,7 +526,9 @@ class ExclusiveUsbOutput @Inject constructor(
             pcmQueue.clear()
             queuedBytes = 0
             flushRequested = true
+            eosQueued = false
             paused = false
+            stream?.setPaused(false)
             pcmLock.notifyAll()
         }
         startMediaTimeNeedsInit = true
@@ -535,11 +572,7 @@ class ExclusiveUsbOutput @Inject constructor(
     ): Boolean {
         val manager = appContext.getSystemService(Context.USB_SERVICE) as? UsbManager
             ?: return failLocked("USB host service unavailable")
-        val usbDevice = manager.deviceList.values.firstOrNull { dev ->
-            (0 until dev.interfaceCount).any {
-                dev.getInterface(it).interfaceClass == UsbConstants.USB_CLASS_AUDIO
-            }
-        } ?: return failLocked("no USB audio device")
+        val usbDevice = manager.deviceList.values.firstOrNull { it.hasAudioPlayback() } ?: return failLocked("no USB audio device")
         if (!manager.hasPermission(usbDevice)) return failLocked("USB permission missing")
         blockReasonFor(usbDevice.vendorId, usbDevice.productId)?.let { reason ->
             return failLocked(
@@ -570,6 +603,7 @@ class ExclusiveUsbOutput @Inject constructor(
                 currentFallbackNegotiated = rateOverrideHz != null
                 isDsdStream = isDsd
                 lastClockWatchdogMs = SystemClock.elapsedRealtime()
+                clockMismatchTicks = 0
                 synchronized(stateLock) {
                     paused = false
                     startMediaTimeNeedsInit = true
@@ -591,6 +625,7 @@ class ExclusiveUsbOutput @Inject constructor(
         if (reusingConnection) {
             runCatching { usbAudio.setAltSetting(0) }
         } else {
+            volumeController.clearFeatureVolume(parkUnity = true)
             usbAudio.closeDevice()
             cachedHwRatesHz = emptyList()
             connection = null
@@ -839,15 +874,30 @@ class ExclusiveUsbOutput @Inject constructor(
             (0 until iface.endpointCount).map { iface.getEndpoint(it) }
                 .firstOrNull {
                     it.type == UsbConstants.USB_ENDPOINT_XFER_ISOC &&
-                        it.direction == UsbConstants.USB_DIR_IN
+                        it.direction == UsbConstants.USB_DIR_IN &&
+                        isoPacketBytes(it.maxPacketSize) in 3..4
                 }
         }
         val feedbackPacketSize = selectedFeedback?.maxPacketSize?.let { isoPacketBytes(it) }
             ?: info.feedbackPacketSize
         val feedbackInterval = selectedFeedback?.interval?.coerceAtLeast(1) ?: dataInterval
         val pollFeedback = selectedFeedback != null &&
-            UsbAudioDevice.needsContinuousFeedback(usbDevice.vendorId, usbDevice.productId)
-        if (pollFeedback) waitForClockValid()
+            UsbAudioDevice.shouldPollExplicitFeedback(
+                vendorId = usbDevice.vendorId,
+                productId = usbDevice.productId,
+                outAttributes = selectedOut.attributes,
+                fbAttributes = selectedFeedback.attributes,
+                fbMaxPacketSize = selectedFeedback.maxPacketSize,
+            )
+        val implicitFeedback = if (!pollFeedback && selectedFeedback == null &&
+            UsbAudioDevice.shouldUseImplicitFeedback(selectedOut.attributes, hasExplicitFeedback = false)
+        ) {
+            runCatching { usbAudio.prepareImplicitFeedback(effectiveRate) }.getOrNull()
+        } else {
+            runCatching { usbAudio.releaseImplicitFeedback() }
+            null
+        }
+        if (!isUac1) waitForClockValid()
         val initialBufferMs = bufferDurationMs
         val created = UsbAudioStream(
             info.fd,
@@ -863,6 +913,11 @@ class ExclusiveUsbOutput @Inject constructor(
             feedbackInterval,
             pollFeedback,
             bufferMs = initialBufferMs,
+            implicitCaptureEp = implicitFeedback?.endpointInAddress ?: 0,
+            implicitCaptureMaxPacket = implicitFeedback?.maxPacketSize ?: 0,
+            implicitCaptureInterval = implicitFeedback?.interval ?: 1,
+            implicitCaptureBytesPerFrame = implicitFeedback?.bytesPerFrame ?: 0,
+            isDop = isDsd,
         )
         if (!created.isReady) {
             created.release(usbAudio::closeDevice)
@@ -898,11 +953,13 @@ class ExclusiveUsbOutput @Inject constructor(
         }
         lastPcmGain = softwareGain()
         if (!created.start()) {
+            volumeController.clearFeatureVolume(parkUnity = true)
             created.release(usbAudio::closeDevice)
             return failLocked("decent USB start failed")
         }
         stream = created
         lastClockWatchdogMs = SystemClock.elapsedRealtime()
+        clockMismatchTicks = 0
         Log.i(
             TAG,
             "decent USB started ${usbDevice.productName} ${sampleRate}Hz " +
@@ -915,7 +972,9 @@ class ExclusiveUsbOutput @Inject constructor(
         )
         sessionSummary = "started rate=${effectiveRate}Hz alt=$alt wireBits=$wireBits reported=$reported " +
             "clockMatched=$clockMatched fallback=$autoNegotiatedFallback hardwareVolume=$hardwareVolume " +
-            "maxPacket=$maxPacket interval=$dataInterval feedback=${selectedFeedback != null} feedbackPolled=$pollFeedback"
+            "maxPacket=$maxPacket interval=$dataInterval feedback=${selectedFeedback != null} feedbackPolled=$pollFeedback " +
+            "implicitFb=${implicitFeedback != null}"
+        signalMeter.reset()
         startWriterLocked(created, initialBufferMs)
         return true
     }
@@ -940,11 +999,15 @@ class ExclusiveUsbOutput @Inject constructor(
         }
     }
 
-    /** Bounded: a DAC that never reports a valid clock still gets the stream. */
+    /** Bounded: waits up to 300 ms when the DAC exposes CLOCK_VALID, or briefly settles otherwise. */
     private fun waitForClockValid() {
+        Thread.sleep(CLOCK_VALID_INITIAL_SETTLE_MS)
         repeat(CLOCK_VALID_TRIES) {
-            if (usbAudio.readClockValid()) return
-            Thread.sleep(CLOCK_VALID_STEP_MS)
+            when (usbAudio.readClockValidState()) {
+                true -> return
+                null -> return
+                false -> Thread.sleep(CLOCK_VALID_STEP_MS)
+            }
         }
         Log.w(TAG, "DAC clock not reported valid; starting stream anyway")
     }
@@ -987,6 +1050,13 @@ class ExclusiveUsbOutput @Inject constructor(
         append("active=$active wanted=$wanted rate=$configuredRateHz clockMatched=$clockMatched ")
         append("hardwareVolume=${volumeController.hardwareVolume} forceSoftwareVolume=${volumeController.forceSoftwareVolume}\n")
         if (sessionSummary.isNotEmpty()) append(sessionSummary).append('\n')
+        val packetStats = synchronized(configLock) {
+            stream?.let { runCatching { it.packetStats().summary() }.getOrDefault("unavailable") }
+        }
+        packetStats?.let { append("packetStats=").append(it).append('\n') }
+        signalMeter.snapshot().takeIf { it.totalSamples > 0L }?.let {
+            append("signalMeter=").append(it.summary()).append('\n')
+        }
         lastFailureReason?.let { append("lastFailure=").append(it).append('\n') }
         append(runCatching { usbAudio.diagnosticReport() }.getOrDefault(""))
     }
@@ -1027,6 +1097,8 @@ class ExclusiveUsbOutput @Inject constructor(
         synchronized(pcmLock) {
             pcmQueue.clear()
             queuedBytes = 0
+            eosQueued = false
+            writingInProgress = false
             pcmLock.notifyAll()
         }
         writer?.join()
@@ -1054,6 +1126,10 @@ class ExclusiveUsbOutput @Inject constructor(
                 if (paused || pcmQueue.isEmpty()) return@synchronized IDLE_MARKER
                 val chunk = pcmQueue.removeFirst()
                 queuedBytes = (queuedBytes - chunk.byteSize).coerceAtLeast(0)
+                if (chunk !== FLUSH_MARKER && chunk !== IDLE_MARKER && chunk !== EOS_MARKER) {
+                    // Mark in-flight under pcmLock before queuedBytes=0 is visible to isEnded().
+                    writingInProgress = true
+                }
                 chunk
             } ?: break
             if (next === FLUSH_MARKER) {
@@ -1061,13 +1137,23 @@ class ExclusiveUsbOutput @Inject constructor(
                 mediaTimeBaseFrames = target.framesWritten
                 continue
             }
+            if (next === EOS_MARKER) {
+                runCatching { target.drainTail() }
+                eosQueued = false
+                continue
+            }
             if (next === IDLE_MARKER) {
                 runCatching { target.pump() }
                 continue
             }
-            if (!target.isAlive) break
-            if (!verifyClockWatchdog(force = false)) break
-            writingInProgress = true
+            if (!target.isAlive) {
+                writingInProgress = false
+                break
+            }
+            if (!verifyClockWatchdog(force = false)) {
+                writingInProgress = false
+                break
+            }
             lastWriteElapsedMs = SystemClock.elapsedRealtime()
             try {
                 writeScaled(target, next)
@@ -1082,9 +1168,19 @@ class ExclusiveUsbOutput @Inject constructor(
         }
     }
 
-    /** Writer thread only: applies the current software gain, then hands the chunk to USB. */
+    /** Writer thread only: meters unscaled source PCM, applies software gain, then queues to USB. */
     private fun writeScaled(target: UsbAudioStream, chunk: QueuedPcm) {
         val rawBytes = chunk.raw
+        if (!isDsdStream) {
+            if (rawBytes != null) {
+                signalMeter.observeRaw(rawBytes, chunk.encoding, channels = activeChannels)
+            } else {
+                chunk.floats?.let { floats ->
+                    val expectedBits = activeWireBits.takeIf { it == 16 || it == 24 } ?: 24
+                    signalMeter.observeFloat(floats, expectedBits = expectedBits, channels = activeChannels)
+                }
+            }
+        }
         if ((isDsdStream || (volumeController.fixedBitPerfectVolume && focusGain == 1f && lastPcmGain == 1f)) && rawBytes != null) {
             target.writeRaw(rawBytes, chunk.encoding)
             return
@@ -1107,10 +1203,10 @@ class ExclusiveUsbOutput @Inject constructor(
             // Scale into 24 bits instead of back into 16: same level, no
             // added quantization noise. The native layer passes 24-bit
             // through (or pads it to a 32-bit alt) losslessly.
-            target.writeRaw(scalePcm16To24(bytes, fromGain, gain, channels, rampFrames), RAW_PCM24)
+            target.writeRaw(scalePcm16To24(bytes, fromGain, gain, channels, rampFrames, swDither), RAW_PCM24)
             return
         }
-        if (attenuate) scalePcmRamped(bytes, chunk.encoding, fromGain, gain, channels, rampFrames)
+        if (attenuate) scalePcmRamped(bytes, chunk.encoding, fromGain, gain, channels, rampFrames, swDither)
         target.writeRaw(bytes, chunk.encoding)
     }
 
@@ -1125,7 +1221,10 @@ class ExclusiveUsbOutput @Inject constructor(
         stopWriterLocked()
         // The writer thread is now guaranteed dead, so releasing native state is
         // safe. Releasing it while the writer was still alive was a use-after-free.
-        running?.release(usbAudio::closeDevice)
+        running?.release {
+            volumeController.clearFeatureVolume(parkUnity = true)
+            usbAudio.closeDevice()
+        }
         if (running != null) cachedHwRatesHz = emptyList()
         stream = null
         isDsdStream = false
@@ -1135,12 +1234,14 @@ class ExclusiveUsbOutput @Inject constructor(
     }
 
     private fun teardownLocked(closeDevice: Boolean) {
+        val hadDevice = stream != null || connection != null
         stopStreamLocked()
         if (closeDevice) {
             volumeController.clearFeatureVolume(parkUnity = true)
             runCatching { usbAudio.closeDevice() }
             cachedHwRatesHz = emptyList()
             connection = null
+            if (hadDevice) lastReleasedAtMs = SystemClock.elapsedRealtime()
         } else {
             volumeController.clearFeatureVolume(parkUnity = false)
         }
@@ -1172,6 +1273,11 @@ class ExclusiveUsbOutput @Inject constructor(
         lastClockWatchdogMs = now
         val reported = runCatching { usbAudio.readSampleRate() }.getOrDefault(-1)
         if (reported > 0 && reported != expected) {
+            // Ignore a single transient control-transfer glitch before dropping the DAC.
+            if (++clockMismatchTicks < CLOCK_WATCHDOG_MISMATCH_TICKS) {
+                Log.w(TAG, "DAC clock readback mismatch ($clockMismatchTicks/$CLOCK_WATCHDOG_MISMATCH_TICKS): expected=${expected}Hz reported=${reported}Hz")
+                return true
+            }
             Log.w(TAG, "DAC clock drifted: expected=${expected}Hz reported=${reported}Hz; stopping exclusive stream")
             lastFailureReason = "DAC clock drifted to ${reported}Hz"
             lastFailureDefinitive = true
@@ -1181,6 +1287,7 @@ class ExclusiveUsbOutput @Inject constructor(
             runCatching { stream?.stop() }
             return false
         }
+        clockMismatchTicks = 0
         return true
     }
 
@@ -1196,14 +1303,17 @@ class ExclusiveUsbOutput @Inject constructor(
         const val TAG = "ExclusiveUsb"
         const val KEY_BLOCK_PREFIX = "blocked_dac_"
         const val PLL_SETTLE_MS = 50L
-        const val CLOCK_VALID_TRIES = 40
+        const val CLOCK_VALID_INITIAL_SETTLE_MS = 15L
+        const val CLOCK_VALID_TRIES = 60
         const val CLOCK_VALID_STEP_MS = 5L
         const val CLOCK_WATCHDOG_MS = 5_000L
+        const val CLOCK_WATCHDOG_MISMATCH_TICKS = 2
         const val CLOCK_SETTLE_TRIES = 10
         const val CLOCK_SETTLE_STEP_MS = 20L
         const val ANDROID_AUDIO_IDLE_WAIT_MS = 350L
         const val ANDROID_AUDIO_IDLE_STEP_MS = 25L
         const val ANDROID_AUDIO_SETTLE_MS = 50L
+        const val USB_HANDBACK_WAIT_MS = 2_500L
         const val RAW_PCM16 = 2
         const val RAW_PCM24 = 0x15
         const val RAW_PCM32 = 0x16
@@ -1212,6 +1322,7 @@ class ExclusiveUsbOutput @Inject constructor(
         const val MAX_SPARE_CHUNKS = 4
         private val FLUSH_MARKER = QueuedPcm(null, null, -1, 0)
         private val IDLE_MARKER = QueuedPcm(null, null, -2, 0)
+        private val EOS_MARKER = QueuedPcm(null, null, -3, 0)
 
         fun isoPacketBytes(raw: Int): Int {
             if (raw <= 0) return 0
@@ -1253,6 +1364,27 @@ class ExclusiveUsbOutput @Inject constructor(
             return frames * bpf
         }
 
+        internal fun shouldHoldHandback(
+            releasedAtMs: Long,
+            nowMs: Long,
+            usbOutputPresent: Boolean,
+            maxWaitMs: Long = USB_HANDBACK_WAIT_MS,
+        ): Boolean {
+            if (releasedAtMs <= 0L || usbOutputPresent) return false
+            return (nowMs - releasedAtMs) in 0L until maxWaitMs
+        }
+
+        internal fun resolveWireBits(
+            sourceBits: Int,
+            bitDepthHint: Int?,
+            hasRateOverride: Boolean,
+        ): Int = when {
+            bitDepthHint != null && bitDepthHint > 0 -> bitDepthHint
+            sourceBits > 0 -> sourceBits
+            hasRateOverride -> 24
+            else -> 16
+        }
+
         fun sourceBitDepth(encoding: Int): Int = when (encoding) {
             C.ENCODING_PCM_16BIT, RAW_PCM16 -> 16
             C.ENCODING_PCM_24BIT, RAW_PCM24 -> 24
@@ -1278,6 +1410,7 @@ class ExclusiveUsbOutput @Inject constructor(
             toGain: Float,
             channels: Int,
             rampFrames: Int,
+            dither: TriangularDither? = null,
         ): ByteArray {
             val samples = src.size / 2
             val out = ByteArray(samples * 3)
@@ -1292,7 +1425,8 @@ class ExclusiveUsbOutput @Inject constructor(
                 val g = if (a == b || frame >= rampFrames) b else a + (b - a) * frame / rampFrames
                 sampleIndex++
                 val sample = ((src[i].toInt() and 0xFF) or (src[i + 1].toInt() shl 8)).toShort().toInt()
-                val scaled = kotlin.math.round(sample * g).toInt().coerceIn(-0x800000, 0x7FFFFF)
+                val scaled = kotlin.math.round(sample * g + (dither?.nextLsb() ?: 0.0))
+                    .toInt().coerceIn(-0x800000, 0x7FFFFF)
                 out[o] = (scaled and 0xFF).toByte()
                 out[o + 1] = ((scaled shr 8) and 0xFF).toByte()
                 out[o + 2] = ((scaled shr 16) and 0xFF).toByte()
@@ -1308,13 +1442,14 @@ class ExclusiveUsbOutput @Inject constructor(
          * (~0.7ms at 44.1k, far below audibility). Equal gains take the
          * plain constant path.
          */
-        private fun scalePcmRamped(
+        internal fun scalePcmRamped(
             bytes: ByteArray,
             rawEncoding: Int,
             fromGain: Float,
             toGain: Float,
             channels: Int,
             rampFrames: Int,
+            dither: TriangularDither? = null,
         ) {
             val bytesPerSample = when (rawEncoding) {
                 RAW_PCM16 -> 2
@@ -1325,7 +1460,7 @@ class ExclusiveUsbOutput @Inject constructor(
             val frameBytes = bytesPerSample * channels.coerceAtLeast(1)
             val totalFrames = bytes.size / frameBytes
             if (fromGain == toGain || totalFrames == 0) {
-                if (toGain < 1f - 1e-6f) scalePcmBytes(bytes, rawEncoding, toGain)
+                if (toGain < 1f - 1e-6f) scalePcmBytes(bytes, rawEncoding, toGain, dither)
                 return
             }
             val rampEnd = minOf(totalFrames, rampFrames)
@@ -1342,7 +1477,7 @@ class ExclusiveUsbOutput @Inject constructor(
                     val start = frame * frameBytes
                     val end = (frame + n) * frameBytes
                     val segment = bytes.copyOfRange(start, end)
-                    scalePcmBytes(segment, rawEncoding, g)
+                    scalePcmBytes(segment, rawEncoding, g, dither)
                     segment.copyInto(bytes, start)
                 }
                 frame += n
@@ -1351,18 +1486,24 @@ class ExclusiveUsbOutput @Inject constructor(
 
         private const val RAMP_BLOCK_FRAMES = 32
 
-        private fun scalePcmBytes(bytes: ByteArray, rawEncoding: Int, gain: Float) {
+        private fun scalePcmBytes(
+            bytes: ByteArray,
+            rawEncoding: Int,
+            gain: Float,
+            dither: TriangularDither? = null,
+        ) {
             if (gain <= 0f) {
                 bytes.fill(0)
                 return
             }
+            val g = gain.toDouble()
             when (rawEncoding) {
                 RAW_PCM16 -> {
                     var i = 0
                     while (i + 1 < bytes.size) {
                         val sample = ((bytes[i].toInt() and 0xFF) or (bytes[i + 1].toInt() shl 8))
                             .toShort().toInt()
-                        val scaled = (sample * gain + if (sample >= 0) 0.5f else -0.5f).toInt()
+                        val scaled = kotlin.math.round(sample * g + (dither?.nextLsb() ?: 0.0)).toInt()
                             .coerceIn(Short.MIN_VALUE.toInt(), Short.MAX_VALUE.toInt())
                         bytes[i] = (scaled and 0xFF).toByte()
                         bytes[i + 1] = ((scaled shr 8) and 0xFF).toByte()
@@ -1379,7 +1520,7 @@ class ExclusiveUsbOutput @Inject constructor(
                         if ((sample and 0x800000) != 0) {
                             sample = (sample shl 8) shr 8
                         }
-                        val scaled = (sample * gain.toDouble() + if (sample >= 0) 0.5 else -0.5).toInt()
+                        val scaled = kotlin.math.round(sample * g + (dither?.nextLsb() ?: 0.0)).toInt()
                             .coerceIn(-0x800000, 0x7FFFFF)
                         bytes[i] = (scaled and 0xFF).toByte()
                         bytes[i + 1] = ((scaled shr 8) and 0xFF).toByte()
@@ -1395,7 +1536,7 @@ class ExclusiveUsbOutput @Inject constructor(
                         val b2 = bytes[i + 2].toInt() and 0xFF
                         val b3 = bytes[i + 3].toInt() and 0xFF
                         val sample = (b3 shl 24) or (b2 shl 16) or (b1 shl 8) or b0
-                        val scaled = (sample.toDouble() * gain.toDouble()).toLong()
+                        val scaled = kotlin.math.round(sample.toDouble() * g + (dither?.nextLsb() ?: 0.0)).toLong()
                             .coerceIn(Int.MIN_VALUE.toLong(), Int.MAX_VALUE.toLong()).toInt()
                         bytes[i] = (scaled and 0xFF).toByte()
                         bytes[i + 1] = ((scaled shr 8) and 0xFF).toByte()
@@ -1407,4 +1548,16 @@ class ExclusiveUsbOutput @Inject constructor(
             }
         }
     }
+}
+
+internal fun restartClockStartUs(
+    startMediaTimeUs: Long,
+    startMediaTimeNeedsInit: Boolean,
+    rateHz: Int,
+    framesBeforeStart: Long,
+    mediaTimeBaseFrames: Long,
+): Long {
+    if (startMediaTimeNeedsInit || rateHz <= 0) return startMediaTimeUs
+    val elapsedFrames = (framesBeforeStart - mediaTimeBaseFrames).coerceAtLeast(0L)
+    return startMediaTimeUs + elapsedFrames * C.MICROS_PER_SECOND / rateHz
 }

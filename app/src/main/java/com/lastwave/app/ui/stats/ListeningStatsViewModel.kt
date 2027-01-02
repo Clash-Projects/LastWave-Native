@@ -15,6 +15,7 @@ import com.lastwave.app.data.scrobbler.ExtraScrobblerPreferences
 import com.lastwave.app.data.scrobbler.ExtraService
 import com.lastwave.app.data.scrobbler.ExtraStatsRepository
 import com.lastwave.app.data.scrobbler.ListenBrainzHistoryImport
+import com.lastwave.app.data.scrobbler.listenBrainzSourceAccount
 import com.lastwave.app.data.scrobbler.listenBrainzHistoryRows
 import com.lastwave.app.ui.home.HomeStatsOption
 import com.lastwave.app.ui.home.HomeStatsSource
@@ -220,7 +221,7 @@ class ListeningStatsViewModel @Inject constructor(
                                 extraStats.fetchRecent(service, account)
                             }
                             val local = if (service == ExtraService.LISTENBRAINZ) {
-                                runCatching { localStatsRepository.loadStatsScreenData(statsHistoryCutoff(), "listenbrainz") }
+                                runCatching { localStatsRepository.loadStatsScreenData(statsHistoryCutoff(), "listenbrainz", listenBrainzSourceAccount(account)) }
                                     .getOrElse { currentCoroutineContext().ensureActive(); null }
                             } else null
                             fun merged(tracks: List<HomeTrack>, artworkTracks: List<HomeTrack> = tracks, hasMore: Boolean = true): StatsSnapshot {

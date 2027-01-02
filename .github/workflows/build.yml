@@ -19,8 +19,8 @@ on:
         default: false
 
 env:
-  CMAKE_BUILD_PARALLEL_LEVEL: ${{ vars.USE_BLACKSMITH != 'false' && '32' || '4' }}
-  GRADLE_MAX_WORKERS: ${{ vars.USE_BLACKSMITH != 'false' && '32' || '4' }}
+  CMAKE_BUILD_PARALLEL_LEVEL: ${{ vars.USE_BLACKSMITH != 'false' && '16' || '4' }}
+  GRADLE_MAX_WORKERS: ${{ vars.USE_BLACKSMITH != 'false' && '16' || '4' }}
   GRADLE_HEAP: ${{ vars.USE_BLACKSMITH != 'false' && '-Xmx10g' || '-Xmx6g' }}
   KOTLIN_HEAP: ${{ vars.USE_BLACKSMITH != 'false' && '-Xmx4g' || '-Xmx3g' }}
   NINJA_STATUS: "[%f/%t %es] "
@@ -68,184 +68,14 @@ jobs:
           done
           echo "covered=$covered" >> "$GITHUB_OUTPUT"
 
-  regression-tests:
-    name: Regression Unit Tests
-    needs: pr-covered
-    if: ${{ !cancelled() && needs.pr-covered.outputs.covered != 'true' && !inputs.build_only && github.ref_name != 'feature/android-tv' && github.head_ref != 'feature/android-tv' && !startsWith(github.ref_name, 'feature/wear-os') && !startsWith(github.head_ref, 'feature/wear-os') }}
-    runs-on: ${{ vars.USE_BLACKSMITH != 'false' && 'blacksmith-32vcpu-ubuntu-2404' || 'ubuntu-latest' }}
-    steps:
-      - name: Checkout code
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          fetch-depth: 1
-
-      - name: Set up JDK 17
-        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
-        with:
-          java-version: '17'
-          distribution: 'temurin'
-
-      - name: Setup Gradle
-        uses: gradle/actions/setup-gradle@v6
-        with:
-          cache-read-only: ${{ github.event_name == 'pull_request' }}
-
-      - name: Cache Android build cache
-        uses: actions/cache@v4
-        with:
-          path: ~/.android/build-cache
-          key: ${{ runner.os }}-android-build-cache-${{ hashFiles('gradle/libs.versions.toml', '**/build.gradle.kts') }}
-          restore-keys: ${{ runner.os }}-android-build-cache-
-
-      - name: Grant Gradle execute permission
-        run: chmod +x gradlew
-
-      - name: Test the reverb
-        run: |
-          g++ -std=c++20 -O2 -Wall -Wextra -Wconversion -Wshadow -Iapp/src/main/cpp \
-            app/src/test/cpp/ReverbTest.cpp app/src/main/cpp/DspProcessor.cpp app/src/main/cpp/ParametricEq.cpp \
-            app/src/main/cpp/SoundGraph.cpp -o "$RUNNER_TEMP/reverb"
-          "$RUNNER_TEMP/reverb"
-
-      - name: Test the sound module engine
-        run: |
-          g++ -std=c++20 -O1 -g -fsanitize=address,undefined -fno-sanitize-recover=all -Wall -Wextra -Wconversion -Wshadow -Iapp/src/main/cpp \
-            app/src/test/cpp/SoundGraphTest.cpp app/src/main/cpp/DspProcessor.cpp app/src/main/cpp/ParametricEq.cpp \
-            app/src/main/cpp/SoundGraph.cpp -o "$RUNNER_TEMP/sound"
-          "$RUNNER_TEMP/sound"
-
-      # The modules live in their own repository. This says how they do in this app; it never fails the build.
-      - name: Fetch the sound modules
-        continue-on-error: true
-        run: |
-          git clone -q --depth 1 -b "${{ github.head_ref || github.ref_name }}" https://github.com/Clash-Projects/LastWaveNative-Plugins.git "$RUNNER_TEMP/market" 2>/dev/null ||
-            git clone -q --depth 1 https://github.com/Clash-Projects/LastWaveNative-Plugins.git "$RUNNER_TEMP/market"
-          echo "SOUND_MODULES=$RUNNER_TEMP/market/sounds" >> "$GITHUB_ENV"
-          echo "SOUND_MODULES_REVISION=$(git -C "$RUNNER_TEMP/market" rev-parse HEAD)" >> "$GITHUB_ENV"
-
-      - name: Verify download, playback and scrobbler regressions
-        run: >-
-          ./gradlew :app:testDebugUnitTest
-          --tests 'com.lastwave.app.data.download.YouTubeDownloadResolverTest'
-          --tests 'com.lastwave.app.data.download.TrackDownloadTransferTest'
-          --tests 'com.lastwave.app.data.download.DownloadPayloadValidationTest'
-          --tests 'com.lastwave.app.data.music.AwaitSharedStreamTest'
-          --tests 'com.lastwave.app.data.music.YtMusicRecommendationsTest'
-          --tests 'com.lastwave.app.data.discover.*'
-          --tests 'com.lastwave.app.data.canvas.*'
-          --tests 'com.lastwave.app.data.newreleases.*'
-          --tests 'com.lastwave.app.ui.feed.*'
-          --tests 'com.lastwave.app.ui.home.*'
-          --tests 'com.lastwave.app.data.repository.LocalStatsRepositoryTest'
-          --tests 'com.lastwave.app.data.repository.ArtworkAccentPickTest'
-          --tests 'com.lastwave.app.ui.search.*'
-          --tests 'com.lastwave.app.ui.theme.*'
-          --tests 'com.lastwave.app.data.local.*'
-          --tests 'com.lastwave.app.data.localmusic.LocalMusicSearchTest'
-          --tests 'com.lastwave.app.data.queue.*'
-          --tests 'com.lastwave.app.ui.stats.*'
-          --tests 'com.lastwave.app.data.generate.*'
-          --tests 'com.lastwave.app.ui.genres.*'
-          --tests 'com.lastwave.app.data.sdui.*'
-          --tests 'com.lastwave.app.ui.sdui.*'
-          --tests 'com.lastwave.app.data.skin.*'
-          --tests 'com.lastwave.app.data.sound.*'
-          --tests 'com.lastwave.app.ui.skin.*'
-          --tests 'com.lastwave.app.skincode.*'
-          --tests 'com.lastwave.app.playback.rhythm.SpectrumBandsTest'
-          --tests 'com.lastwave.app.ui.player.QueueFeaturesTest'
-          --tests 'com.lastwave.app.playback.QueueDisplayNumbersTest'
-          --tests 'com.lastwave.app.playback.PlayNextOrderTest'
-          --tests 'com.lastwave.app.data.playlist.TrackLikeControllerTest'
-          --tests 'com.lastwave.app.data.recommend.*'
-          --tests 'com.lastwave.app.data.download.ClearAllDownloadsTest'
-          --tests 'com.lastwave.app.data.download.AudioRestoreScanTest'
-          --tests 'com.lastwave.app.data.download.Mp4FlacRemuxerTest'
-          --tests 'com.lastwave.app.playback.AudioHeaderInspectorTest'
-          --tests 'com.lastwave.app.data.download.Fmp4IndexBuilderTest'
-          --tests 'com.lastwave.app.playback.ChunkedRangeDataSourceTest'
-          --tests 'com.lastwave.app.playback.QualifiedListenTest'
-          --tests 'com.lastwave.app.data.music.PlaybackCandidateRaceTest'
-          --tests 'com.lastwave.app.playback.automix.*'
-          --tests 'com.lastwave.app.playback.PlaybackPauseFadeTest'
-          --tests 'com.lastwave.app.playback.PlaybackDiagnosticsTest'
-          --tests 'com.lastwave.app.playback.DirectOpenRetryTest'
-          --tests 'com.lastwave.app.playback.SpatialisationProcessorTest'
-          --tests 'com.lastwave.app.playback.NativeProcessingAudioSinkFallbackTest'
-          --tests 'com.lastwave.app.playback.ZeroVolumePlaybackObserverTest'
-          --tests 'com.lastwave.app.playback.haptics.*'
-          --tests 'com.lastwave.app.diagnostics.*'
-          --tests 'com.lastwave.app.data.scrobbler.*'
-          --tests 'com.lastwave.app.data.history.*'
-          --tests 'com.lastwave.app.data.wrapped.WrappedProviderAdapterTest'
-          --tests 'com.lastwave.app.data.network.*'
-          --tests 'com.lastwave.app.data.lyrics.LyricsTranslationTest'
-          --tests 'com.lastwave.app.data.repository.ScrobbleRepositoryTest'
-          --tests 'com.lastwave.app.data.backup.BackupScrobblerCredentialsTest'
-          --tests 'com.lastwave.app.ui.settings.SettingsClearAllDataTest'
-          --tests 'com.lastwave.app.ui.wrapped.components.WrappedPaletteHueTest'
-          --tests 'com.lastwave.app.util.*'
-          :core:testDebugUnitTest --tests 'com.lastwave.core.*'
-          -Dorg.gradle.jvmargs="${GRADLE_HEAP} -XX:+UseParallelGC -XX:MaxMetaspaceSize=1g"
-          -Dkotlin.daemon.jvmargs="${KOTLIN_HEAP} -XX:+UseParallelGC"
-          --parallel --build-cache --max-workers="${GRADLE_MAX_WORKERS}" --profile --stacktrace
-
-      - name: Try out the sound modules
-        continue-on-error: true
-        run: |
-          cd "$RUNNER_TEMP/market/programs" || exit 0
-          cat ./*.problem 2>/dev/null || true
-          cd "$GITHUB_WORKSPACE"
-          g++ -std=c++20 -O2 -Iapp/src/main/cpp app/src/test/cpp/SoundGraphTest.cpp app/src/main/cpp/DspProcessor.cpp \
-            app/src/main/cpp/ParametricEq.cpp app/src/main/cpp/SoundGraph.cpp -o "$RUNNER_TEMP/try-sounds"
-          "$RUNNER_TEMP/try-sounds" "$RUNNER_TEMP"/market/programs/*.program
-
-      - name: Print slowest Gradle tasks
-        if: always()
-        run: |
-          python3 - <<'PY'
-          import glob, os, re
-          reports = sorted(glob.glob("build/reports/profile/profile-*.html"))
-          if not reports:
-              raise SystemExit(0)
-          html = open(reports[-1], encoding="utf-8", errors="ignore").read()
-          m = re.search(r"<h2>Task Execution</h2>.*?<table>(.*?)</table>", html, re.S)
-          if not m:
-              raise SystemExit(0)
-          rows = re.findall(r"<tr>\s*<td[^>]*>(.*?)</td>\s*<td class=\"numeric\">(.*?)</td>", m.group(1), re.S)
-          tasks = []
-          for t, d in rows:
-              name = re.sub(r"<[^>]+>", "", t).strip()
-              if name.count(":") >= 2:
-                  tasks.append((name, d.strip()))
-          lines = ["### Top 10 Slowest Gradle Tasks (Tests)", ""] + [f"- `{t}`: **{d}**" for t, d in tasks[:10]]
-          print("\n".join(lines))
-          summary = os.environ.get("GITHUB_STEP_SUMMARY")
-          if summary:
-              with open(summary, "a", encoding="utf-8") as f:
-                  f.write("\n".join(lines) + "\n")
-          PY
-
-      - name: Upload regression test results
-        if: failure()
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: Download-regression-test-results
-          path: |
-            app/build/reports/tests/testDebugUnitTest/
-            app/build/test-results/testDebugUnitTest/
-            app/build/automix-renders/
-          if-no-files-found: ignore
-
   full-unit-tests:
     name: Full Unit Test Sweep
     needs: pr-covered
     if: ${{ !cancelled() && needs.pr-covered.outputs.covered != 'true' && !inputs.build_only }}
-    # regression-tests only runs a fixed --tests list, so a regression in any
-    # other unit test class stays invisible until a release build or a user
-    # hits it. This job runs every unit test in :app, :core and :wear and
-    # blocks the PR on any failure.
-    runs-on: ${{ vars.USE_BLACKSMITH != 'false' && 'blacksmith-32vcpu-ubuntu-2404' || 'ubuntu-latest' }}
+    # Runs every unit test in :app, :core and :wear and blocks the PR on any
+    # failure. The former regression and Wear test jobs only ran subsets of
+    # these tests and each recompiled :app for ~1m 45s.
+    runs-on: ${{ vars.USE_BLACKSMITH != 'false' && 'blacksmith-16vcpu-ubuntu-2404' || 'ubuntu-latest' }}
     steps:
       - name: Checkout code
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -267,6 +97,36 @@ jobs:
       - name: Grant Gradle execute permission
         run: chmod +x gradlew
 
+      - name: Test the reverb
+        run: |
+          g++ -std=c++20 -O2 -Wall -Wextra -Wconversion -Wshadow -Iapp/src/main/cpp \
+            app/src/test/cpp/ReverbTest.cpp app/src/main/cpp/DspProcessor.cpp app/src/main/cpp/ParametricEq.cpp \
+            app/src/main/cpp/SoundGraph.cpp -o "$RUNNER_TEMP/reverb"
+          "$RUNNER_TEMP/reverb"
+
+      - name: Test the sound module engine
+        run: |
+          g++ -std=c++20 -O1 -g -fsanitize=address,undefined -fno-sanitize-recover=all -Wall -Wextra -Wconversion -Wshadow -Iapp/src/main/cpp \
+            app/src/test/cpp/SoundGraphTest.cpp app/src/main/cpp/DspProcessor.cpp app/src/main/cpp/ParametricEq.cpp \
+            app/src/main/cpp/SoundGraph.cpp -o "$RUNNER_TEMP/sound"
+          "$RUNNER_TEMP/sound"
+
+      - name: Test the audio pipeline
+        run: |
+          g++ -std=c++20 -O1 -g -fsanitize=address,undefined -fno-sanitize-recover=all -pthread -Wall -Wextra -Wconversion -Wshadow -Iapp/src/main/cpp \
+            app/src/test/cpp/AudioPipelineTest.cpp app/src/main/cpp/DspProcessor.cpp app/src/main/cpp/ParametricEq.cpp \
+            app/src/main/cpp/SoundGraph.cpp app/src/main/cpp/dsd/DsdDecimator.cpp -o "$RUNNER_TEMP/audio-pipeline"
+          "$RUNNER_TEMP/audio-pipeline"
+
+      # The modules live in their own repository. This says how they do in this app; it never fails the build.
+      - name: Fetch the sound modules
+        continue-on-error: true
+        run: |
+          git clone -q --depth 1 -b "${{ github.head_ref || github.ref_name }}" https://github.com/Clash-Projects/LastWaveNative-Plugins.git "$RUNNER_TEMP/market" 2>/dev/null ||
+            git clone -q --depth 1 https://github.com/Clash-Projects/LastWaveNative-Plugins.git "$RUNNER_TEMP/market"
+          echo "SOUND_MODULES=$RUNNER_TEMP/market/sounds" >> "$GITHUB_ENV"
+          echo "SOUND_MODULES_REVISION=$(git -C "$RUNNER_TEMP/market" rev-parse HEAD)" >> "$GITHUB_ENV"
+
       - name: Run every unit test
         id: unit-tests
         env:
@@ -276,6 +136,16 @@ jobs:
           -Dorg.gradle.jvmargs="${GRADLE_HEAP} -XX:+UseParallelGC -XX:MaxMetaspaceSize=1g"
           -Dkotlin.daemon.jvmargs="${KOTLIN_HEAP} -XX:+UseParallelGC"
           --parallel --build-cache --max-workers="${GRADLE_MAX_WORKERS}" --continue --stacktrace
+
+      - name: Try out the sound modules
+        continue-on-error: true
+        run: |
+          cd "$RUNNER_TEMP/market/programs" || exit 0
+          cat ./*.problem 2>/dev/null || true
+          cd "$GITHUB_WORKSPACE"
+          g++ -std=c++20 -O2 -Iapp/src/main/cpp app/src/test/cpp/SoundGraphTest.cpp app/src/main/cpp/DspProcessor.cpp \
+            app/src/main/cpp/ParametricEq.cpp app/src/main/cpp/SoundGraph.cpp -o "$RUNNER_TEMP/try-sounds"
+          "$RUNNER_TEMP/try-sounds" "$RUNNER_TEMP"/market/programs/*.program
 
       - name: Summarise failures
         if: always()
@@ -338,11 +208,19 @@ jobs:
             wear/build/test-results/testDebugUnitTest/
           if-no-files-found: ignore
 
+      - name: Upload automix renders
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: automix-renders
+          path: app/build/automix-renders/
+          if-no-files-found: ignore
+
   build:
     name: Build Release APK
     needs: pr-covered
     if: ${{ !cancelled() && needs.pr-covered.outputs.covered != 'true' }}
-    runs-on: ${{ vars.USE_BLACKSMITH != 'false' && 'blacksmith-32vcpu-ubuntu-2404' || 'ubuntu-latest' }}
+    runs-on: ${{ vars.USE_BLACKSMITH != 'false' && 'blacksmith-16vcpu-ubuntu-2404' || 'ubuntu-latest' }}
     env:
       SIGNING_KEY: ${{ secrets.SIGNING_KEY }}
       SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
@@ -471,38 +349,3 @@ jobs:
           name: LastWave-v${{ steps.prep_apk.outputs.version }}-APK
           path: final_apk/*.apk
           if-no-files-found: error
-
-  wear-tests:
-    name: Wear OS & Sync Unit Tests
-    needs: pr-covered
-    if: ${{ !cancelled() && needs.pr-covered.outputs.covered != 'true' && !inputs.build_only }}
-    runs-on: ${{ vars.USE_BLACKSMITH != 'false' && 'blacksmith-32vcpu-ubuntu-2404' || 'ubuntu-latest' }}
-    steps:
-      - name: Checkout code
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          fetch-depth: 1
-
-      - name: Set up JDK 17
-        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
-        with:
-          java-version: '17'
-          distribution: 'temurin'
-
-      - name: Setup Gradle
-        uses: gradle/actions/setup-gradle@v6
-        with:
-          cache-read-only: ${{ github.event_name == 'pull_request' }}
-
-      - name: Grant Gradle execute permission
-        run: chmod +x gradlew
-
-      - name: Run targeted Wear OS, core sync, and phone sync unit tests
-        run: >-
-          ./gradlew
-          :core:testDebugUnitTest --tests 'com.lastwave.core.sync.*'
-          :wear:testDebugUnitTest
-          :app:testDebugUnitTest --tests 'com.lastwave.app.sync.*'
-          -Dorg.gradle.jvmargs="${GRADLE_HEAP} -XX:+UseParallelGC -XX:MaxMetaspaceSize=1g"
-          -Dkotlin.daemon.jvmargs="${KOTLIN_HEAP} -XX:+UseParallelGC"
-          --parallel --build-cache --max-workers="${GRADLE_MAX_WORKERS}" --stacktrace

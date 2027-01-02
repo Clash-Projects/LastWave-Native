@@ -107,7 +107,9 @@ internal fun MusicPlaybackService.detectTransition(state: MusicPlayerState) {
             track.artist.equals("Podcast", ignoreCase = true)
         val (cleanTitle, cleanArtist) = cleanTrackMetadata(track.title, track.artist)
         val key = if (isEpisode) "podcast:${track.videoId.orEmpty()}" else "${cleanArtist.lowercase()}|${cleanTitle.lowercase()}"
-        if (key == detectedKey) {
+        // Corrected tags on the song already playing are not a new play.
+        val sameVideo = !isEpisode && !track.videoId.isNullOrBlank() && track.videoId == pendingPreviousTrack?.videoId
+        if (key == detectedKey || sameVideo) {
             if (state.isPlaying && key != nowPlayingAnnouncedKey) {
                 announceNowPlaying(state)
             }
@@ -116,12 +118,10 @@ internal fun MusicPlaybackService.detectTransition(state: MusicPlayerState) {
 
         // If previous track reached threshold before transition but wasn't submitted yet, submit now
         val prev = pendingPreviousTrack
-        // Use the duration the player resolved for the window, not the one the
-        // track was queued with: online tracks leave that unset.
-        val prevDurationMs = windowDurationMs.takeIf { it > 0L } ?: prev?.durationMs
-        if (prev != null && !submissionAttempted && accumulatedMs >= qualifiedListenMs(prevDurationMs)) {
+        val prevDurationMs = listenWindow.durationMs.takeIf { it > 0L } ?: prev?.durationMs
+        if (prev != null && !listenWindow.submitted && listenWindow.listenedMs >= qualifiedListenMs(prevDurationMs)) {
             val (prevTitle, prevArtist) = cleanTrackMetadata(prev.title, prev.artist)
-            val prevStartedAt = pendingPreviousStartedAt
+            val prevStartedAt = listenWindow.startedAtSec
             scope.launch(Dispatchers.IO) {
                 runCatching {
                     scrobbleRepository.scrobble(
@@ -129,7 +129,7 @@ internal fun MusicPlaybackService.detectTransition(state: MusicPlayerState) {
                         track = prevTitle,
                         album = prev.album,
                         timestampSec = prevStartedAt,
-                        durationMs = prev.durationMs ?: 0L,
+                        durationMs = prevDurationMs ?: 0L,
                     )
                 }.onFailure { error ->
                     android.util.Log.e("MusicPlaybackService", "Deferred scrobble failed", error)
@@ -139,15 +139,10 @@ internal fun MusicPlaybackService.detectTransition(state: MusicPlayerState) {
 
         detectedKey = key
         pendingPreviousTrack = if (isEpisode) null else track
-        pendingPreviousStartedAt = System.currentTimeMillis() / 1000
         nowPlayingAnnouncedKey = ""
         scrobbleRepository.resetNowPlaying()
-        accumulatedMs = 0
-        windowDurationMs = 0
-        lastPositionMs = 0
+        listenWindow.reset()
         retryCount = 0
-        startedAtEpochSec = System.currentTimeMillis() / 1000
-        submissionAttempted = false
 
         if (state.isPlaying) {
             announceNowPlaying(state)
@@ -201,9 +196,13 @@ internal fun MusicPlaybackService.startDetector() {
         detectorJob?.cancel()
         detectorJob = scope.launch {
             var wasPlaying = false
+            var lastTickMs = SystemClock.elapsedRealtime()
             while (true) {
                 delay(1_000)
                 val state = musicPlayer.state.value
+                val tickMs = SystemClock.elapsedRealtime()
+                val elapsedMs = tickMs - lastTickMs
+                lastTickMs = tickMs
                 val track = state.current
 
                 // Nothing to count while paused or idle: wait for playback
@@ -212,6 +211,7 @@ internal fun MusicPlaybackService.startDetector() {
                 if (track == null || !state.isPlaying || state.isDesktopSync) {
                     wasPlaying = false
                     musicPlayer.state.first { it.isPlaying && it.current != null && !it.isDesktopSync }
+                    lastTickMs = SystemClock.elapsedRealtime()
                     continue
                 }
 
@@ -225,10 +225,13 @@ internal fun MusicPlaybackService.startDetector() {
                     // latch stays untouched: the next song must be able to
                     // scrobble normally.
                     wasPlaying = true
-                    lastPositionMs = state.positionMs
-                    accumulatedMs = 0L
+                    listenWindow.skipTo(state.positionMs)
                     continue
                 }
+
+                // This tick can see a new song before the state collector does. Close the old window
+                // first, or the new song's position is counted against it.
+                detectTransition(state)
 
                 val (cleanTitle, cleanArtist) = cleanTrackMetadata(track.title, track.artist)
                 val key = "${cleanArtist.lowercase()}|${cleanTitle.lowercase()}"
@@ -239,27 +242,21 @@ internal fun MusicPlaybackService.startDetector() {
                 }
                 wasPlaying = true
 
-                // Check for track replay / restart
-                if (state.positionMs in 1..4_000 && lastPositionMs > 20_000L && accumulatedMs > 15_000L) {
-                    accumulatedMs = 0L
-                    startedAtEpochSec = System.currentTimeMillis() / 1000
-                    submissionAttempted = false
+                if (listenWindow.advance(state.positionMs, elapsedMs, System.currentTimeMillis(), state.speed)) {
                     retryCount = 0
                     nowPlayingAnnouncedKey = ""
                     scrobbleRepository.resetNowPlaying()
                     announceNowPlaying(state)
                 }
-                accumulatedMs += listeningProgressIncrement(lastPositionMs, state.positionMs)
-                if (state.durationMs > 0L) windowDurationMs = state.durationMs
-                lastPositionMs = state.positionMs
+                if (state.durationMs > 0L) listenWindow.durationMs = state.durationMs
 
-                if (submissionAttempted) continue
+                if (listenWindow.submitted) continue
 
-                val listenGateMs = qualifiedListenMs(state.durationMs.takeIf { it > 0L } ?: track.durationMs ?: windowDurationMs)
-                if (accumulatedMs < listenGateMs) continue
+                val listenGateMs = qualifiedListenMs(state.durationMs.takeIf { it > 0L } ?: track.durationMs ?: listenWindow.durationMs)
+                if (listenWindow.listenedMs < listenGateMs) continue
 
-                submissionAttempted = true
-                val submittedStartedAt = startedAtEpochSec
+                listenWindow.submitted = true
+                val submittedStartedAt = listenWindow.startedAtSec
                 scope.launch(Dispatchers.IO) {
                     runCatching {
                         when (val result = scrobbleRepository.scrobble(
@@ -272,16 +269,16 @@ internal fun MusicPlaybackService.startDetector() {
                             ScrobbleRepository.Result.Success -> {
                                 val current = musicPlayer.state.value
                                 if (settings.submitNowPlaying && current.isPlaying &&
-                                    current.current == track && startedAtEpochSec == submittedStartedAt
+                                    current.current == track && listenWindow.startedAtSec == submittedStartedAt
                                 ) {
                                     scrobbleRepository.updateNowPlaying(cleanArtist, cleanTitle, track.album)
                                 }
                             }
                             ScrobbleRepository.Result.NoSessionKey -> Unit
                             is ScrobbleRepository.Result.Failed -> {
-                                if (result.retryable && retryCount < 3 && startedAtEpochSec == submittedStartedAt) {
+                                if (result.retryable && retryCount < 3 && listenWindow.startedAtSec == submittedStartedAt) {
                                     retryCount++
-                                    submissionAttempted = false
+                                    listenWindow.submitted = false
                                 }
                             }
                         }

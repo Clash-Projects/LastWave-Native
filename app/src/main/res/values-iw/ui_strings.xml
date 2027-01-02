@@ -267,7 +267,6 @@
     <string name="player_speed_and_pitch" formatted="false">"מהירות &amp; Pitch"</string>
     <string name="set_spotify_account" formatted="false">"חשבון Spotify"</string>
     <string name="set_canvas" formatted="false">"Spotify Canvas (סרטוני רקע בלולאה)"</string>
-    <string name="set_standard_320_kbps_mp3" formatted="false">"סטנדרטי (320 kbps MP3)"</string>
     <string name="player_standard_definition" formatted="false">"הגדרה סטנדרטית"</string>
     <string name="set_standard_quality" formatted="false">"איכות סטנדרטית"</string>
     <string name="player_standby_deck_empty" formatted="false">"סיפון המתנה ריק"</string>
@@ -325,7 +324,6 @@
     <string name="set_import" formatted="false">"רשימות ההשמעה שלך Spotify"</string>
     <string name="profile_top_artists_tracks_recaps" formatted="false">"האמנים המובילים שלך, עוקבים אחר תקצירי &amp;"</string>
     <string name="set_youtube_music_account" formatted="false">"חשבון YouTube Music"</string>
-    <string name="set_download_quality_fallback_sub" formatted="false">"הורדות YouTube Music רק כפי שהן (לעולם לא משדרגות). Dolby Atmos מוריד רק כאשר נבחר - אחרת הוא אף פעם לא מוריד. Atmos נופל בחזרה ל-Hi-Res → CD → 320 kbps → YouTube. Hi-Res יורד לשכבות נמוכות יותר, ואז YouTube האחרון."</string>
     <string name="set_streaming_quality_fallback_sub" formatted="false">"YouTube Music מנגן אך ורק כפי שהוא (לעולם לא משדרג). Dolby Atmos פועל רק כאשר נבחר - אחרת הוא אף פעם לא מופעל. Atmos נופל בחזרה ל-Hi-Res → CD → 320 kbps → YouTube. Hi-Res יורד לרמות נמוכות יותר ללא הפסדים, ואז YouTube האחרון."</string>
     <string name="player_youtube_video_link_or_id" formatted="false">"קישור לסרטון YouTube או מזהה"</string>
     <string name="pl_value_folders">"תיקיות %1$s"</string>

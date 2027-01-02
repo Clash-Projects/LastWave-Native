@@ -195,6 +195,18 @@ private val ThumbTravel = TrackWidth - ThumbWidth - ThumbInset * 2
 internal fun liquidAmount(position: Float, contact: Float): Float =
     maxOf(contact, 4f * position * (1f - position)).coerceIn(0f, 1f)
 
+// The shell trails the centre. Its displacement gives continuous, signed
+// stretch even when a tap or a drag reverses before the spring has settled.
+internal fun switchStretch(position: Float, shell: Float): Float =
+    ((position - shell) * 1.65f).coerceIn(-0.55f, 0.65f)
+
+internal fun switchLift(position: Float, shell: Float, contact: Float): Float {
+    // Stay clear while either edge of the moving lens is crossing the midpoint.
+    val crossing = 0.5f.coerceIn(minOf(position, shell), maxOf(position, shell))
+    val travel = liquidAmount(crossing, 0f)
+    return travel + (1f - travel) * contact.coerceIn(0f, 1f)
+}
+
 private fun DrawScope.drawSwitchTrack(position: Float, off: Color, on: Color, left: Float = 0f) {
     val height = TrackHeight.toPx()
     val width = TrackWidth.toPx()
@@ -275,6 +287,32 @@ internal fun GlassSwitch(
     // A clickable inside a scrolling row delays its PressInteraction. Observe
     // physical down immediately, without taking vertical scroll or consuming taps.
     var touching by remember(enabled, direction) { mutableStateOf(false) }
+    val motion = enabled && LocalRenderingPolicy.current.decorativeMotion && !rememberPlayerReduceMotion()
+    val target = drag ?: rest
+    // Read these states in placement and drawing, not in composition. Each
+    // spring keeps its velocity on a new target, including a second quick tap.
+    val position = animateFloatAsState(
+        target, when {
+            !motion -> snap()
+            drag != null -> spring(1f, 4800f)
+            else -> spring(0.73f, 490f)
+        }, visibilityThreshold = 0.001f, label = "switchPosition",
+    )
+    val shell = animateFloatAsState(
+        target, if (motion) spring(0.82f, 165f) else snap(),
+        visibilityThreshold = 0.001f, label = "switchShell",
+    )
+    val tint = animateFloatAsState(
+        target, if (motion) spring(0.9f, 1150f) else snap(), label = "switchTint",
+    )
+    val contact = animateFloatAsState(
+        if (motion && touching) 1f else 0f,
+        when {
+            !motion -> snap()
+            touching -> spring(0.8f, 850f)
+            else -> spring(0.85f, 310f)
+        }, label = "switchContact",
+    )
     val interactive = enabled && onCheckedChange != null
     val gesture = Modifier.pointerInput(interactive, direction) {
         if (!interactive) return@pointerInput
@@ -282,7 +320,7 @@ internal fun GlassSwitch(
         awaitEachGesture {
             val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
             touching = true
-            val start = rest
+            var previousX = down.position.x
             try {
                 while (true) {
                     val point = awaitPointerEvent().changes.firstOrNull { it.id == down.id } ?: break
@@ -301,9 +339,14 @@ internal fun GlassSwitch(
                         if (kotlin.math.abs(delta.y) > viewConfiguration.touchSlop &&
                             kotlin.math.abs(delta.y) >= kotlin.math.abs(delta.x)) break
                         if (kotlin.math.abs(delta.x) <= viewConfiguration.touchSlop) continue
+                        // Pick up the visible thumb, discounting the distance used
+                        // to disambiguate scrolling. Discard overshoot at each end.
+                        previousX += kotlin.math.sign(delta.x) * viewConfiguration.touchSlop
                     }
                     point.consume()
-                    drag = (start + delta.x / range).coerceIn(0f, 1f)
+                    val step = (point.position.x - previousX) / range
+                    drag = ((drag ?: position.value) + step).coerceIn(0f, 1f)
+                    previousX = point.position.x
                 }
             } finally {
                 drag = null
@@ -312,18 +355,6 @@ internal fun GlassSwitch(
         }
     }
     val focused by source.collectIsFocusedAsState()
-    val motion = enabled && LocalRenderingPolicy.current.decorativeMotion && !rememberPlayerReduceMotion()
-    // Drive the lens from physical contact and travel only. A delayed clickable
-    // press in a scroll container must never re-inflate it after release.
-    val position by animateFloatAsState(
-        targetValue = drag ?: rest,
-        animationSpec = if (drag != null || !motion) snap() else spring(dampingRatio = 0.69f, stiffness = 460f),
-        label = "switchPosition"
-    )
-    val contact = rememberLensContact(motion, touching)
-    val liquid by remember(motion) {
-        derivedStateOf { if (motion) liquidAmount(position, contact.value) else 0f }
-    }
     val colors = MaterialTheme.colorScheme
     val off = colors.onSurface.copy(alpha = 0.2f)
     val on = if (colors.surface.luminance() < 0.5f) Color(0xFF30D158) else Color(0xFF34C759)
@@ -332,21 +363,18 @@ internal fun GlassSwitch(
         contentAlignment = Alignment.CenterStart
     ) {
         Box(
-            Modifier.size(TrackWidth, TrackHeight).drawBehind { drawSwitchTrack(position, off, on) }
+            Modifier.size(TrackWidth, TrackHeight).drawBehind { drawSwitchTrack(tint.value, off, on) }
                 .then(if (focused) Modifier.border(2.dp, colors.primary, CircleShape) else Modifier)
         )
         ControlLens(
-            modifier = Modifier.offset { IntOffset((ThumbInset.toPx() + ThumbTravel.toPx() * position).roundToInt(), 0) },
+            modifier = Modifier.offset { IntOffset((ThumbInset.toPx() + ThumbTravel.toPx() * position.value).roundToInt(), 0) },
             width = ThumbWidth,
             height = TrackHeight - ThumbInset * 2,
-            amount = { liquid },
-            stretch = {
-                val travel = 4f * position * (1f - position)
-                if (motion) travel * (if ((drag ?: rest) >= 0.5f) 1f else -0.55f) else 0f
-            },
+            amount = { if (motion) switchLift(position.value, shell.value, contact.value) else 0f },
+            stretch = { if (motion) switchStretch(position.value, shell.value) else 0f },
         ) {
-            val progress = if (direction == LayoutDirection.Rtl) 1f - position else position
-            drawSwitchTrack(position, off, on, -(ThumbInset.toPx() + ThumbTravel.toPx() * progress))
+            val progress = if (direction == LayoutDirection.Rtl) 1f - position.value else position.value
+            drawSwitchTrack(tint.value, off, on, -(ThumbInset.toPx() + ThumbTravel.toPx() * progress))
         }
     }
 }

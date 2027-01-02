@@ -578,7 +578,7 @@ fun SettingsScreen(
     val bitPerfectDriver by viewModel.bitPerfectDriver.collectAsStateWithLifecycle()
     val showUsbBuffer = misc.isBitPerfectEnabled &&
         bitPerfectDriver == com.lastwave.app.playback.usb.UsbBitPerfectDriver.USB_DEVFS &&
-        android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.Q
+        android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.N
     val usbBufferDurationMs by viewModel.usbBufferDurationMs.collectAsStateWithLifecycle()
     val internalDirectEnabled by viewModel.internalDirectEnabled.collectAsStateWithLifecycle()
     val qualcommDirectEnabled by viewModel.qualcommDirectEnabled.collectAsStateWithLifecycle()
@@ -1472,7 +1472,7 @@ fun SettingsScreen(
                                 },
                                 checked = misc.isBitPerfectEnabled,
                                 onCheckedChange = { enabled ->
-                                    if (enabled && android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.Q) {
+                                    if (enabled && android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.N) {
                                         pendingEnableBitPerfect = true
                                         showBitPerfectDriverDialog = true
                                     } else {
@@ -1487,13 +1487,13 @@ fun SettingsScreen(
                                 iconContainer = MaterialTheme.colorScheme.primaryContainer,
                                 iconTint = MaterialTheme.colorScheme.onPrimaryContainer,
                                 title = stringResource(R.string.set_usb_driver_title),
-                                subtitle = if (android.os.Build.VERSION.SDK_INT < android.os.Build.VERSION_CODES.Q) {
+                                subtitle = if (android.os.Build.VERSION.SDK_INT < android.os.Build.VERSION_CODES.N) {
                                     stringResource(R.string.set_usb_old)
                                 } else {
                                     textContext.getString(R.string.set_clarity_row, bitPerfectDriver.title, bitPerfectDriver.subtitle)
                                 },
                                 onClick = {
-                                    if (android.os.Build.VERSION.SDK_INT < android.os.Build.VERSION_CODES.Q) {
+                                    if (android.os.Build.VERSION.SDK_INT < android.os.Build.VERSION_CODES.N) {
                                         viewModel.showToast(textContext.getString(R.string.toast_usb_old))
                                     } else {
                                         pendingEnableBitPerfect = false
@@ -1892,7 +1892,7 @@ fun SettingsScreen(
                         item {
                 Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     SectionLabel(textContext.getString(R.string.set_lyrics_and_sync))
-                    SettingsGroup(rowCount = 9) { index, position ->
+                    SettingsGroup(rowCount = 10) { index, position ->
                         when (index) {
                             0 -> SettingsActionCard(
                                 icon = Icons.Rounded.Article,
@@ -1994,7 +1994,7 @@ fun SettingsScreen(
                                 position = position,
                                 isHighlighted = (highlightedSettingId == "appearance.translation_language"),
                             )
-                            7 -> SettingsToggleCard(
+                            8 -> SettingsToggleCard(
                                 icon = Icons.Rounded.Abc,
                                 iconContainer = MaterialTheme.colorScheme.primaryContainer,
                                 iconTint = MaterialTheme.colorScheme.onPrimaryContainer,
@@ -3831,7 +3831,7 @@ fun SettingsScreen(
             Triple(27, textContext.getString(R.string.set_hi_res_audio_max), textContext.getString(R.string.dl_studio_quality_sub) to "24-BIT / 192k"),
             Triple(7, textContext.getString(R.string.set_hi_res_audio), "24-bit / 96 kHz • Studio FLAC" to "24-BIT / 96k"),
             Triple(6, textContext.getString(R.string.menu_quality_cd), "16-bit / 44.1 kHz • Bit-Exact CD FLAC" to "16-BIT / 44.1k"),
-            Triple(5, textContext.getString(R.string.set_standard_quality), "320 kbps • High-Bitrate MP3 / AAC" to "320 kbps"),
+            Triple(5, textContext.getString(R.string.set_standard_quality), textContext.getString(R.string.settings_download_quality_standard_sub) to "320 kbps"),
             Triple(4, textContext.getString(R.string.menu_quality_saver), "96 kbps • High Efficiency AAC" to "96 kbps"),
             Triple(-1, textContext.getString(R.string.settings_section_youtube), "128-256 kbps • YouTube Music AAC / Opus stream" to "YOUTUBE"),
         )

@@ -267,7 +267,6 @@
     <string name="player_speed_and_pitch" formatted="false">"Hastighet &amp; Pitch"</string>
     <string name="set_spotify_account" formatted="false">"Spotify konto"</string>
     <string name="set_canvas" formatted="false">"Spotify Canvas (Looping bakgrundsvideor)"</string>
-    <string name="set_standard_320_kbps_mp3" formatted="false">"Standard (320 kbps MP3)"</string>
     <string name="player_standard_definition" formatted="false">"Standard Definition"</string>
     <string name="set_standard_quality" formatted="false">"Standard kvalitet"</string>
     <string name="player_standby_deck_empty" formatted="false">"Standby däck tomt"</string>
@@ -325,7 +324,6 @@
     <string name="set_import" formatted="false">"Dina Spotify-spellistor"</string>
     <string name="profile_top_artists_tracks_recaps" formatted="false">"Dina toppartister, spår &amp; återkallar"</string>
     <string name="set_youtube_music_account" formatted="false">"YouTube musikkonto"</string>
-    <string name="set_download_quality_fallback_sub" formatted="false">"YouTube Musik laddar ner strikt som är (aldrig uppgraderingar). Dolby Atmos laddar ner endast när den är vald — annars laddas den aldrig ner. Atmos faller tillbaka till Hi-Res → CD → 320 kbps → YouTube. Hi-Res kliver ner till lägre nivåer, sedan YouTube sist."</string>
     <string name="set_streaming_quality_fallback_sub" formatted="false">"YouTube Music spelar strikt as-is (aldrig uppgraderingar). Dolby Atmos spelar bara när den är vald — annars spelar den aldrig. Atmos faller tillbaka till Hi-Res → CD → 320 kbps → YouTube. Hi-Res kliver ner till lägre förlustfria nivåer, sedan YouTube sist."</string>
     <string name="player_youtube_video_link_or_id" formatted="false">"YouTube videolänk eller ID"</string>
     <string name="pl_value_folders">"%1$s mappar"</string>

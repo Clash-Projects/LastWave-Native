@@ -1,5 +1,12 @@
 package com.lastwave.app.ui.player
 
+import androidx.compose.material3.lightColorScheme
+import com.lastwave.app.ui.feed.FeedMediaCard
+import com.lastwave.app.ui.feed.FeedMediaRow
+import com.lastwave.app.ui.feed.FeedSectionHeader
+import androidx.compose.material.icons.rounded.NewReleases
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.rememberPagerState
 import com.lastwave.app.ui.playlist.PlaylistScreen
 import com.lastwave.app.data.music.YouTubeMusicTrack
 import androidx.compose.ui.platform.LocalDensity
@@ -610,10 +617,7 @@ class QueueHeaderScreenshotTest {
         }
     }
 
-    @Test fun glassControlsUnderFinger() {
-        val checked = mutableStateOf(false)
-        val value = mutableStateOf(0.35f)
-        var commits = 0
+    private fun withMotion(block: () -> Unit) {
         val instrumentation = InstrumentationRegistry.getInstrumentation()
         val resolver = instrumentation.targetContext.contentResolver
         val key = android.provider.Settings.Global.ANIMATOR_DURATION_SCALE
@@ -627,6 +631,87 @@ class QueueHeaderScreenshotTest {
         }
         try {
             if (emulate) scale(1f)
+            block()
+        } finally {
+            compose.mainClock.autoAdvance = true
+            if (emulate) scale(original)
+        }
+    }
+
+    @Test fun newReleasesMovesIndependentlyInsideTabs() = withMotion {
+        awaitLaunchHandoff()
+        for (ios in listOf(false, true)) {
+            compose.runOnUiThread {
+                compose.activity.setContent {
+                    MaterialTheme(colorScheme = if (ios) lightColorScheme() else darkColorScheme()) {
+                        CompositionLocalProvider(LocalIosTheme provides ios) {
+                            androidx.compose.runtime.key(ios) {
+                                HorizontalPager(rememberPagerState { 2 }, Modifier.fillMaxSize()) { page ->
+                                    if (page == 0) HomeContainerSection(Modifier.testTag("releases")) {
+                                        FeedSectionHeader("New releases")
+                                        Box(Modifier.fillMaxWidth().testTag("covers")) {
+                                            FeedMediaRow {
+                                                items(4) { index ->
+                                                    FeedMediaCard("Release $index", "Album", null, Icons.Rounded.NewReleases,
+                                                        onClick = {}, badgeText = "NEW", cardWidth = 130.dp)
+                                                }
+                                            }
+                                        }
+                                        FeedSectionHeader("Albums for you")
+                                    } else Text("Statistics")
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+            awaitWindowFrame()
+            val row = compose.onNodeWithTag("covers").assertIsDisplayed()
+            fun x(text: String) = compose.onNodeWithText(text).fetchSemanticsNode().boundsInRoot.left
+            val header = x("New releases")
+            val rest = x("Release 0")
+            fun frame(name: String) {
+                awaitWindowFrame()
+                saveFrame("shelf_${ios}_$name.png", tag = "releases")
+                check(abs(header - x("New releases")) < 1f)
+            }
+            frame("0_start")
+            compose.mainClock.autoAdvance = false
+            row.performTouchInput {
+                down(Offset(width * 0.12f, center.y))
+                moveBy(Offset(width * 0.7f, 0f), 128)
+            }
+            compose.mainClock.advanceTimeBy(48)
+            frame("1_pull")
+            val peak = x("Release 0")
+            check(peak > rest + 30f)
+            row.performTouchInput { advanceEventTime(150); up() }
+            compose.mainClock.advanceTimeBy(224)
+            frame("2_return")
+            check(x("Release 0") in (rest + 1f)..(peak - 1f))
+            compose.mainClock.advanceTimeBy(1800)
+            frame("3_settled")
+            check(abs(rest - x("Release 0")) < 1f)
+            row.performTouchInput {
+                down(Offset(width * 0.9f, center.y))
+                moveBy(Offset(-width * 0.8f, 0f), 120)
+            }
+            compose.mainClock.advanceTimeBy(48)
+            frame("4_end_pull")
+            val end = x("Release 3")
+            row.performTouchInput { up() }
+            compose.mainClock.advanceTimeBy(1800)
+            frame("5_end")
+            check(x("Release 3") > end + 10f)
+            compose.mainClock.autoAdvance = true
+        }
+    }
+
+    @Test fun glassControlsUnderFinger() {
+        val checked = mutableStateOf(false)
+        val value = mutableStateOf(0.35f)
+        var commits = 0
+        withMotion {
             compose.runOnUiThread {
                 compose.activity.setContent {
                     Dialog(onDismissRequest = {}, properties = DialogProperties(usePlatformDefaultWidth = false)) {
@@ -661,6 +746,13 @@ class QueueHeaderScreenshotTest {
             sample("3_cross", 80)
             sample("4_release", 96)
             sample("5_settle", 400)
+            toggle.assertIsOn()
+            toggle.performTouchInput { click() }
+            sample("reverse_1", 64)
+            toggle.performTouchInput { click() }
+            sample("reverse_2", 48)
+            sample("reverse_3", 96)
+            sample("reverse_4", 400)
             toggle.assertIsOn()
             slider.performTouchInput { down(Offset(width * 0.35f, center.y)) }
             sample("6_press", 120)
@@ -702,9 +794,6 @@ class QueueHeaderScreenshotTest {
             if (before) row.assertIsOff() else row.assertIsOn()
             row.performTouchInput { click(Offset(70.dp.toPx(), center.y)) }
             compose.waitUntil(5000) { model.theme.value.uiHaptics == before }
-        } finally {
-            compose.mainClock.autoAdvance = true
-            if (emulate) scale(original)
         }
     }
 
@@ -742,6 +831,15 @@ class QueueHeaderScreenshotTest {
                 }
             }
             open("ROOT", R.string.set_cat_appear)
+            val iosTitle = context.getString(R.string.settings_ios_theme)
+            val iosSummary = context.getString(R.string.settings_ios_theme_sub)
+            compose.onNodeWithTag("settings_list_APPEARANCE").performScrollToNode(hasText(iosTitle))
+            compose.onNodeWithText(iosTitle).assertIsDisplayed()
+                .performSemanticsAction(SemanticsActions.OnLongClick) { it() }
+            compose.onAllNodesWithText(iosSummary).assertCountEquals(2)
+            instrumentation.sendKeyDownUpSync(KeyEvent.KEYCODE_BACK)
+            compose.waitForIdle()
+            compose.onNodeWithText(iosSummary).assertIsDisplayed()
             open("APPEARANCE", R.string.settings_lyrics_settings)
             open("LYRICS", R.string.settings_lyrics_provider)
             val description = compose.onNodeWithText(context.getString(R.string.settings_lyrics_provider_desc))
