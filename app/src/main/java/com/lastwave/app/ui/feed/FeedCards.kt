@@ -1,5 +1,8 @@
 package com.lastwave.app.ui.feed
 
+import androidx.compose.foundation.rememberOverscrollEffect
+import com.lastwave.app.ui.player.rememberPlayerReduceMotion
+import com.lastwave.app.ui.theme.LocalRenderingPolicy
 import com.lastwave.app.ui.common.trackClicks
 import com.lastwave.app.ui.common.ExplicitTitle
 import com.lastwave.app.ui.skin.SkinCornerShape
@@ -395,10 +398,14 @@ internal fun CommunityItemCard(
 internal fun FeedMediaRow(
     content: LazyListScope.() -> Unit,
 ) {
+    val state = rememberLazyListState()
+    val elastic = LocalRenderingPolicy.current.decorativeMotion && !rememberPlayerReduceMotion()
     LazyRow(
+        state = state,
+        overscrollEffect = if (elastic) null else rememberOverscrollEffect(),
         contentPadding = PaddingValues(horizontal = 16.dp),
         horizontalArrangement = Arrangement.spacedBy(CardTokens.cardGap),
-        modifier = Modifier.padding(top = 10.dp),
+        modifier = Modifier.padding(top = 10.dp).then(if (elastic) Modifier.shelfMotion(state) else Modifier),
         content = content,
     )
 }
