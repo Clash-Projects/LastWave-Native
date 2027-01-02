@@ -109,7 +109,7 @@ class SearchRepository @Inject constructor(
     internal suspend fun searchPage(tab: SearchTab, query: String, continuation: String? = null): SearchPage {
         val trimmed = query.trim()
         if (trimmed.isBlank()) return SearchPage(emptyList())
-        val cacheKey = "${tab.name}:${trimmed.lowercase()}"
+        val cacheKey = "${tab.name}:$trimmed"
         if (tab != SearchTab.LOCAL && tab != SearchTab.VIDEOS) {
             synchronized(cacheLock) {
                 searchCache[cacheKey]

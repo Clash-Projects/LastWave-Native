@@ -2254,11 +2254,7 @@ class InnerTubeMusicApi @Inject constructor(
 
                         // YouTube Music artist overview only embeds 5 preview tracks in the initial shelf.
                         // Follow the shelf's "Show all" / "More" endpoint (e.g. VLOLAK... or FEmusic_artist_more_tracks) to get full top tracks.
-                        val moreEndpoint = shelf.obj("bottomEndpoint")?.obj("browseEndpoint")
-                            ?: shelf.obj("bottomText")?.array("runs")?.firstOrNull()?.asObject()?.obj("navigationEndpoint")?.obj("browseEndpoint")
-                            ?: shelf.obj("title")?.array("runs")?.firstOrNull()?.asObject()?.obj("navigationEndpoint")?.obj("browseEndpoint")
-                            ?: shelf.obj("header")?.obj("musicShelfHeaderRenderer")?.obj("title")?.array("runs")?.firstOrNull()?.asObject()?.obj("navigationEndpoint")?.obj("browseEndpoint")
-                            ?: shelf.obj("header")?.obj("musicCarouselShelfBasicHeaderRenderer")?.obj("moreContentButton")?.obj("buttonRenderer")?.obj("navigationEndpoint")?.obj("browseEndpoint")
+                        val moreEndpoint = artistShelfMoreEndpoint(shelf)
 
                         val moreBrowseId = moreEndpoint?.string("browseId")
                         val moreParams = moreEndpoint?.string("params")
@@ -2518,6 +2514,7 @@ class InnerTubeMusicApi @Inject constructor(
             ?: shelf.obj("bottomEndpoint")?.obj("browseEndpoint")
             ?: shelf.obj("title")?.array("runs")?.firstOrNull()?.asObject()?.obj("navigationEndpoint")?.obj("browseEndpoint")
             ?: shelf.obj("bottomText")?.array("runs")?.firstOrNull()?.asObject()?.obj("navigationEndpoint")?.obj("browseEndpoint")
+            ?: shelf.obj("header")?.obj("musicShelfHeaderRenderer")?.obj("title")?.array("runs")?.firstOrNull()?.asObject()?.obj("navigationEndpoint")?.obj("browseEndpoint")
 
     /**
      * Full artist discography grid (e.g. "Singles & EPs" -> all releases)
@@ -2870,6 +2867,8 @@ class InnerTubeMusicApi @Inject constructor(
                     isExplicit = watchTrack?.isExplicit == true,
                 )
             }
+        } catch (cancellation: kotlinx.coroutines.CancellationException) {
+            throw cancellation
         } catch (_: Exception) {}
 
         // 2. Fallback: YouTube oEmbed
@@ -2879,8 +2878,7 @@ class InnerTubeMusicApi @Inject constructor(
                 .url(oembedUrl)
                 .header("User-Agent", "Mozilla/5.0 (Windows NT 10.0; Win64; x64)")
                 .build()
-            val resp = innerTubeClient.newCall(request).execute()
-            val jsonStr = resp.use { it.body?.string().orEmpty() }
+            val jsonStr = innerTubeClient.newCall(request).readResponse { it.body?.string().orEmpty() }
             if (jsonStr.isNotBlank()) {
                 val obj = json.parseToJsonElement(jsonStr).jsonObject
                 val rawTitle = obj["title"]?.jsonPrimitive?.contentOrNull.orEmpty()
@@ -2904,6 +2902,8 @@ class InnerTubeMusicApi @Inject constructor(
                     )
                 }
             }
+        } catch (cancellation: kotlinx.coroutines.CancellationException) {
+            throw cancellation
         } catch (_: Exception) {}
 
         null

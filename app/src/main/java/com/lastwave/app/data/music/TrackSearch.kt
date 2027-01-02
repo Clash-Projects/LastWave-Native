@@ -1,5 +1,6 @@
 package com.lastwave.app.data.music
 
+import com.lastwave.app.data.video.extractYoutubeVideoId
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
@@ -17,12 +18,18 @@ private val OFFICIAL_RELEASE_TYPES = setOf(
 
 /** How long finished Songs results wait for the top results before showing without them. */
 private const val TOP_RESULTS_GRACE_MS = 2_500L
+private val PLAIN_WORD_QUERY = Regex("[a-z]+|[A-Z]+|[A-Z][a-z]+")
 
 /**
  * Song search for the search screen. YTM's Songs filter leaves out releases that only exist as a
  * music video (a new collab is often one), so the unfiltered top results are read alongside it.
  */
 internal suspend fun InnerTubeMusicApi.searchTracks(query: String): List<YouTubeMusicTrack> = coroutineScope {
+    extractYoutubeVideoId(query)?.takeUnless { videoId ->
+        query.trim() == videoId && PLAIN_WORD_QUERY.matches(videoId)
+    }?.let { videoId ->
+        fetchSongDetails(videoId)?.let { return@coroutineScope listOf(it) }
+    }
     val top = async(Dispatchers.IO) {
         try {
             val config = getWebConfig()
