@@ -1030,7 +1030,6 @@
     <string name="set_sys_fx_on">جلوه های خارجی فعال • EQ درون برنامه ای دور زده شد</string>
     <string name="set_sys_fx_off">به برنامه‌های Dolby/Equalizer اجازه دهید بازپخش را پردازش کنند</string>
     <string name="set_clarity_row">%1$s • %2$s</string>
-    <string name="set_usb_old">به اندروید 10 یا جدیدتر نیاز دارد</string>
     <string name="set_yt_hist_on">در • آهنگ هایی که در LastWave به آنها گوش می دهید، از جمله دانلودهای &amp; بدون ضرر، در سابقه YouTube Music شما ظاهر می شوند</string>
     <string name="set_yt_hist_off">خاموش • گوش دادن در LastWave از سابقه YouTube Music شما خارج می شود</string>
     <string name="set_discord_title">حضور غنی Discord</string>
@@ -1075,7 +1074,6 @@
     <string name="toast_yt_channels_fail">کانال‌های YouTube بارگیری نشد. لطفا دوباره امتحان کنید.</string>
     <string name="toast_yt_switched">به %1$s تغییر وضعیت داد — کتابخانه در حال تازه سازی…</string>
     <string name="toast_usb_on">انحصاری USB روشن است - Bit-Perfect از usbdevfs استفاده می کند که DAC اعطا شود</string>
-    <string name="toast_usb_old">انحصاری USB به اندروید 10 یا جدیدتر نیاز دارد</string>
     <string name="toast_backup_ok">پشتیبان گیری با موفقیت ذخیره شد (%1$d کیلوبایت)</string>
     <string name="toast_backup_fail">پشتیبان‌گیری انجام نشد: %1$s</string>
     <string name="toast_backup_empty">ایجاد پشتیبان انجام نشد: داده خالی است</string>
