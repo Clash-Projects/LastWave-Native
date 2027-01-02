@@ -267,7 +267,6 @@
     <string name="player_speed_and_pitch" formatted="false">"速度与音高"</string>
     <string name="set_spotify_account" formatted="false">"Spotify 账号"</string>
     <string name="set_canvas" formatted="false">"Spotify Canvas（循环视频背景）"</string>
-    <string name="set_standard_320_kbps_mp3" formatted="false">"标准（320 kbps MP3）"</string>
     <string name="player_standard_definition" formatted="false">"标清"</string>
     <string name="set_standard_quality" formatted="false">"标准音质"</string>
     <string name="player_standby_deck_empty" formatted="false">"待播轨道为空"</string>
@@ -325,7 +324,6 @@
     <string name="set_import" formatted="false">"你的 Spotify 播放列表"</string>
     <string name="profile_top_artists_tracks_recaps" formatted="false">"热门艺人、曲目与收听回顾"</string>
     <string name="set_youtube_music_account" formatted="false">"YouTube Music 账号"</string>
-    <string name="set_download_quality_fallback_sub" formatted="false">"YouTube Music 下载保持原始音质，不会升级。仅在选中 Dolby Atmos 时下载该格式，否则不会下载。Atmos 依次回退到 Hi-Res、CD、320 kbps、YouTube；Hi-Res 逐级降低音质，最后使用 YouTube。"</string>
     <string name="set_streaming_quality_fallback_sub" formatted="false">"YouTube Music 播放保持原始音质，不会升级。仅在选中 Dolby Atmos 时播放该格式，否则不会播放。Atmos 依次回退到 Hi-Res、CD、320 kbps、YouTube；Hi-Res 逐级降低无损音质，最后使用 YouTube。"</string>
     <string name="player_youtube_video_link_or_id" formatted="false">"YouTube 视频链接或 ID"</string>
     <string name="pl_value_folders">"%1$s 个文件夹"</string>
