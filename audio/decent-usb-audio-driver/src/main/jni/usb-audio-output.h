@@ -88,6 +88,8 @@ struct UsbAudioContext {
     bool flushPending = false;
     bool eosPending = false;
     bool isDop = false;
+    uint8_t lastDopMarker = 0xFA;
+    std::atomic<bool> submittingUrb{false};
     std::thread workerThread;
 
     // ── URB ring (owned by workerThread while running) ──────────

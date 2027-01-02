@@ -561,8 +561,17 @@ static bool submitAvailableUrbs(UsbAudioContext *ctx) {
                 if (static_cast<size_t>(urbBytes) > first) {
                     memcpy(slotPcm + first, ctx->pcmFifo, static_cast<size_t>(urbBytes) - first);
                 }
+                if (ctx->isDop && (ctx->bytesPerSample == 3 || ctx->bytesPerSample == 4) &&
+                    urbBytes >= ctx->bytesPerFrame) {
+                    const size_t lastMarkerIdx =
+                            static_cast<size_t>(urbBytes - ctx->bytesPerFrame + ctx->bytesPerSample - 1);
+                    const uint8_t m = slotPcm[lastMarkerIdx];
+                    if (m == 0x05 || m == 0xFA) ctx->lastDopMarker = m;
+                }
                 ctx->fifoHead = (ctx->fifoHead + urbBytes) % ctx->fifoCapacity;
                 ctx->fifoSize -= static_cast<size_t>(urbBytes);
+                // Mark submitting under ioMutex before fifoSize drops so hasQueuedData never dips false.
+                ctx->submittingUrb.store(true, std::memory_order_release);
                 copied = true;
                 copiedBytes = urbBytes;
             } else if (ctx->eosPending) {
@@ -570,7 +579,7 @@ static bool submitAvailableUrbs(UsbAudioContext *ctx) {
                     ctx->eosPending = false;
                     return true;
                 }
-                // Pad the final partial transfer with silence to keep a full 8-packet URB
+                // Pad the final partial transfer to keep a full 8-packet URB
                 // while counting only real music frames in framesWritten.
                 const size_t tailBytes = ctx->fifoSize;
                 uint8_t *slotPcm = ctx->ringPcm + ctx->submitIdx * ctx->slotBytes;
@@ -580,19 +589,21 @@ static bool submitAvailableUrbs(UsbAudioContext *ctx) {
                     memcpy(slotPcm + first, ctx->pcmFifo, tailBytes - first);
                 }
                 if (tailBytes < static_cast<size_t>(urbBytes)) {
-                    const size_t padBytes = static_cast<size_t>(urbBytes) - tailBytes;
                     if (ctx->isDop && (ctx->bytesPerSample == 3 || ctx->bytesPerSample == 4) &&
-                        ctx->channelCount > 0 && (padBytes % static_cast<size_t>(ctx->bytesPerFrame)) == 0) {
-                        // Continue alternating DoP v1.0 markers (0x05 / 0xFA) with 0x69 DSD silence.
-                        uint8_t marker = 0x05;
-                        if (tailBytes >= static_cast<size_t>(ctx->bytesPerFrame)) {
+                        ctx->channelCount > 0) {
+                        // Round to whole DoP frames and continue alternating 0x05/0xFA with 0x69 DSD silence.
+                        const size_t bpf = static_cast<size_t>(ctx->bytesPerFrame);
+                        const size_t wholeBytes = tailBytes - (tailBytes % bpf);
+                        uint8_t lastMarker = ctx->lastDopMarker;
+                        if (wholeBytes >= bpf) {
                             const size_t lastMarkerIdx =
-                                    tailBytes - static_cast<size_t>(ctx->bytesPerFrame) +
-                                    static_cast<size_t>(ctx->bytesPerSample - 1);
-                            marker = slotPcm[lastMarkerIdx] == 0x05 ? 0xFA : 0x05;
+                                    wholeBytes - bpf + static_cast<size_t>(ctx->bytesPerSample - 1);
+                            const uint8_t m = slotPcm[lastMarkerIdx];
+                            if (m == 0x05 || m == 0xFA) lastMarker = m;
                         }
-                        size_t pos = tailBytes;
-                        while (pos + static_cast<size_t>(ctx->bytesPerFrame) <= static_cast<size_t>(urbBytes)) {
+                        uint8_t marker = lastMarker == 0x05 ? 0xFA : 0x05;
+                        size_t pos = wholeBytes;
+                        while (pos + bpf <= static_cast<size_t>(urbBytes)) {
                             for (int ch = 0; ch < ctx->channelCount; ++ch) {
                                 if (ctx->bytesPerSample == 3) {
                                     slotPcm[pos] = 0x69;
@@ -606,17 +617,22 @@ static bool submitAvailableUrbs(UsbAudioContext *ctx) {
                                 }
                                 pos += static_cast<size_t>(ctx->bytesPerSample);
                             }
+                            ctx->lastDopMarker = marker;
                             marker = marker == 0x05 ? 0xFA : 0x05;
                         }
+                        copiedBytes = static_cast<int>(wholeBytes);
                     } else {
-                        memset(slotPcm + tailBytes, 0, padBytes);
+                        memset(slotPcm + tailBytes, 0, static_cast<size_t>(urbBytes) - tailBytes);
+                        copiedBytes = static_cast<int>(tailBytes);
                     }
+                } else {
+                    copiedBytes = static_cast<int>(tailBytes);
                 }
                 ctx->fifoHead = (ctx->fifoHead + tailBytes) % ctx->fifoCapacity;
                 ctx->fifoSize = 0;
                 ctx->eosPending = false;
+                ctx->submittingUrb.store(true, std::memory_order_release);
                 copied = true;
-                copiedBytes = static_cast<int>(tailBytes);
             }
         }
 
@@ -631,7 +647,9 @@ static bool submitAvailableUrbs(UsbAudioContext *ctx) {
         ctx->spaceCv.notify_all();
         ctx->frameAccumulator = acc;
 
-        if (submitRingUrb(ctx, pktSizes, USB_AUDIO_PACKETS_PER_URB, urbBytes) < 0) {
+        const int submitRet = submitRingUrb(ctx, pktSizes, USB_AUDIO_PACKETS_PER_URB, urbBytes);
+        ctx->submittingUrb.store(false, std::memory_order_release);
+        if (submitRet < 0) {
             LOGE("submitAvailableUrbs: submit failed, stopping stream");
             markStopped(ctx);
             return false;
@@ -930,6 +948,8 @@ Java_com_decent_usbaudio_UsbAudioStream_nativeUsbAudioStart(
     ctx->urbsInFlight = 0;
     ctx->hadSubmittedUrb = false;
     ctx->starvedLatched = false;
+    ctx->lastDopMarker = 0xFA;
+    ctx->submittingUrb.store(false, std::memory_order_release);
     ctx->feedbackErrors = 0;
     ctx->captureErrors = 0;
     ctx->captureWindowFrames = 0;
@@ -1141,7 +1161,8 @@ Java_com_decent_usbaudio_UsbAudioStream_nativeHasQueuedData(
     auto *ctx = reinterpret_cast<UsbAudioContext *>(h);
     if (!ctx) return JNI_FALSE;
     std::lock_guard<std::mutex> lock(ctx->ioMutex);
-    return (ctx->fifoSize > 0 || ctx->urbsInFlight.load(std::memory_order_relaxed) > 0)
+    return (ctx->fifoSize > 0 || ctx->submittingUrb.load(std::memory_order_acquire) ||
+            ctx->urbsInFlight.load(std::memory_order_acquire) > 0)
             ? JNI_TRUE : JNI_FALSE;
 }
 
