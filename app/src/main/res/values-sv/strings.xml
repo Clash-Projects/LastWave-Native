@@ -1030,7 +1030,6 @@
     <string name="set_sys_fx_on">Externa effekter aktiva • i appen EQ förbigått</string>
     <string name="set_sys_fx_off">Låt Dolby / equalizer behandla uppspelning</string>
     <string name="set_clarity_row">%1$s • %2$s</string>
-    <string name="set_usb_old">Kräver Android 10 eller nyare</string>
     <string name="set_yt_hist_on">På • låtar du lyssnar på i LastWave, inklusive förlustfri &amp; nedladdningar, visas i din YouTube Musikhistorik</string>
     <string name="set_yt_hist_off">• lyssna i LastWave stannar utanför din YouTube Musikhistorik</string>
     <string name="set_discord_title">Discord Rich Presence</string>
@@ -1075,7 +1074,6 @@
     <string name="toast_yt_channels_fail">Kunde inte ladda YouTube-kanaler. Försök igen.</string>
     <string name="toast_yt_switched">Växlade till %1$s — uppfriskande bibliotek…</string>
     <string name="toast_usb_on">USB exklusivt på — Bit-Perfect kommer att använda usbdevfs när en DAC beviljas</string>
-    <string name="toast_usb_old">USB-exklusiv behöver Android 10 eller nyare</string>
     <string name="toast_backup_ok">Säkerhetskopieringen har sparats (%1$d KB)</string>
     <string name="toast_backup_fail">Säkerhetskopiering misslyckades: %1$s</string>
     <string name="toast_backup_empty">Skapandet av säkerhetskopiering misslyckades: tom data</string>
